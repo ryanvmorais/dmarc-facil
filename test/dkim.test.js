@@ -62,6 +62,8 @@ describe("RF-03 — escolher o registro DKIM entre os TXT", () => {
     ["texto vazio", [""]],
     ["só TXT alheios", ["v=spf1 -all", "google-site-verification=abc"]],
     ["TXT curinga qualquer", ["qualquer texto sob _domainkey"]],
+    ["primeira tag que não é v, com valor dkim", ["x=DKIM1"]],
+    ["tag v com dkim fora do começo do valor", ["v=xDKIM1"]],
     ["lista que não é lista", "v=DKIM1; p=abc"],
     ["indefinido", undefined],
     ["nulo", null],
@@ -100,6 +102,14 @@ describe("RF-03 — escolher o registro DKIM entre os TXT", () => {
 
   it("ignora o fragmento sem igual e o sem nome", () => {
     assert.equal(lerDkim([`v=DKIM1; solto; =valor; p=${CHAVE}`]).situacao, "valido");
+    // Sem `=`, `px` não vira a tag `p`.
+    assert.deepEqual(codigos(lerDkim(["v=DKIM1; k=rsa; px"])), ["chave-ausente"]);
+  });
+
+  it("divide cada fragmento no primeiro =", () => {
+    // Dividido no último `=`, o nome seria `k=ed25519` e o tipo ficaria o padrão (rsa).
+    const resultado = lerDkim([`v=DKIM1; k=ed25519=x; p=${CHAVE}`]);
+    assert.equal(resultado.situacao === "valido" && resultado.tipo, "desconhecido");
   });
 });
 
@@ -233,11 +243,18 @@ describe("RF-04 e RF-05 — chave revogada, tipo e tamanho", () => {
   });
 
   it("lê a chave Ed25519 de 32 bytes, sem tamanho nem achado", () => {
-    const resultado = lerDkim([`v=DKIM1; k=ed25519; p=${chaveEd25519()}`]);
-    assert.equal(resultado.situacao, "valido");
-    assert.equal(resultado.situacao === "valido" && resultado.tipo, "ed25519");
-    assert.equal(resultado.situacao === "valido" && resultado.tamanhoBits, undefined);
-    assert.deepEqual(codigos(resultado), []);
+    const texto = `v=DKIM1; k=ed25519; p=${chaveEd25519()}`;
+    // O resultado inteiro: sem a chave `tamanhoBits`, nem com valor `undefined`.
+    assert.deepEqual(lerDkim([texto]), {
+      situacao: "valido",
+      registro: texto,
+      versao: "DKIM1",
+      tipo: "ed25519",
+      hashes: null,
+      servicos: ["*"],
+      flags: [],
+      achados: [],
+    });
   });
 
   it("aponta a chave Ed25519 de 31 e de 33 bytes", () => {
@@ -271,9 +288,13 @@ describe("RF-04 e RF-05 — chave revogada, tipo e tamanho", () => {
 
 describe("RF-04 — h, s, t e n", () => {
   it("avisa quando h só tem sha1", () => {
-    for (const h of ["sha1", "sha1:foo", " sha1 ", "foo:sha1"]) {
+    for (const h of ["sha1", "sha1:foo", " sha1 ", "foo:sha1", "sha1 : foo"]) {
       const resultado = lerDkim([registro(`; h=${h}`)]);
-      assert.deepEqual(codigos(resultado), ["so-sha1"], h);
+      assert.deepEqual(
+        resultado.situacao === "valido" && resultado.achados,
+        [{ codigo: "so-sha1", gravidade: "aviso", tag: "h" }],
+        h,
+      );
     }
   });
 
@@ -287,7 +308,12 @@ describe("RF-04 — h, s, t e n", () => {
 
   it("avisa quando s não lista email nem *", () => {
     for (const s of ["outro", "", "sms:outro"]) {
-      assert.deepEqual(codigos(lerDkim([registro(`; s=${s}`)])), ["servico-nao-e-email"], s);
+      const resultado = lerDkim([registro(`; s=${s}`)]);
+      assert.deepEqual(
+        resultado.situacao === "valido" && resultado.achados,
+        [{ codigo: "servico-nao-e-email", gravidade: "aviso", tag: "s" }],
+        s,
+      );
     }
   });
 
@@ -300,7 +326,11 @@ describe("RF-04 — h, s, t e n", () => {
   it("avisa o modo de teste quando t tem y", () => {
     for (const t of ["y", "y:s", "s:y"]) {
       const resultado = lerDkim([registro(`; t=${t}`)]);
-      assert.deepEqual(codigos(resultado), ["modo-de-teste"], t);
+      assert.deepEqual(
+        resultado.situacao === "valido" && resultado.achados,
+        [{ codigo: "modo-de-teste", gravidade: "aviso", tag: "t" }],
+        t,
+      );
     }
   });
 
@@ -362,12 +392,26 @@ describe("RF-08 — entrada hostil", () => {
     const resultado = lerDkim([`v=DKIM1; ${tags}; p=${CHAVE.slice(0, 20)}`]);
     assert.ok(performance.now() - inicio < 200);
     assert.equal(resultado.situacao, "invalido");
-    assert.deepEqual(codigos(resultado), ["registro-grande-demais"]);
+    assert.deepEqual(resultado.situacao === "invalido" && resultado.achados, [
+      { codigo: "registro-grande-demais", gravidade: "erro" },
+    ]);
   });
 
-  it("aceita o registro com exatamente o teto de tags", () => {
-    const extras = Array.from({ length: MAXIMO_TAGS - 3 }, (_, i) => `x${i}=1`).join("; ");
-    assert.equal(lerDkim([`v=DKIM1; k=rsa; ${extras}; p=${CHAVE}`]).situacao, "valido");
+  it("o teto de tags é 32: aceita 32 e recusa 33", () => {
+    assert.equal(MAXIMO_TAGS, 32);
+    const com = (/** @type {number} */ total) => {
+      const extras = Array.from({ length: total - 3 }, (_, i) => `x${i}=1`).join("; ");
+      return lerDkim([`v=DKIM1; k=rsa; ${extras}; p=${CHAVE}`]);
+    };
+    assert.equal(com(32).situacao, "valido");
+    assert.deepEqual(codigos(com(33)), ["registro-grande-demais"]);
+  });
+
+  it("lê o registro de exatamente MAXIMO_TEXTO caracteres", () => {
+    const base = registro("; x=");
+    const texto = base + "a".repeat(MAXIMO_TEXTO - base.length);
+    assert.equal(texto.length, MAXIMO_TEXTO);
+    assert.equal(lerDkim([texto]).situacao, "valido");
   });
 
   it("recusa o registro acima de MAXIMO_TEXTO e corta o texto guardado", () => {
@@ -377,20 +421,61 @@ describe("RF-08 — entrada hostil", () => {
     assert.deepEqual(codigos(resultado), ["registro-grande-demais"]);
   });
 
+  it("o texto grande só é registro se começa pela tag v com valor dkim, com espaços", () => {
+    const enchimento = "A".repeat(MAXIMO_TEXTO);
+    for (const inicio of [" \tv = DKIM1;", "v\t=\tdkim1;"]) {
+      assert.deepEqual(
+        codigos(lerDkim([`${inicio} p=${enchimento}`])),
+        ["registro-grande-demais"],
+        JSON.stringify(inicio),
+      );
+    }
+    for (const inicio of ["x; v=DKIM1;", "v=spf1;"]) {
+      assert.deepEqual(lerDkim([`${inicio} p=${enchimento}`]), { situacao: "ausente" }, inicio);
+    }
+  });
+
   it("trata o texto enorme que não começa como DKIM como ausente", () => {
     assert.deepEqual(lerDkim([`p=${"A".repeat(MAXIMO_TEXTO + 100)}`]), { situacao: "ausente" });
   });
 
-  it("recusa o valor de tag lida acima do limite", () => {
-    const k = lerDkim([`v=DKIM1; k=${"a".repeat(256)}; p=${CHAVE}`]);
-    assert.deepEqual(k.situacao === "invalido" && k.achados, [
-      { codigo: "valor-grande-demais", gravidade: "erro", tag: "k" },
+  it("recusa o valor de cada tag lida acima do limite: 255 passa e 256 não", () => {
+    // Na ordem da lista do código: v, h, k, s e t têm 255 caracteres; p tem 2048.
+    for (const nome of ["h", "k", "s", "t"]) {
+      const resultado = lerDkim([`v=DKIM1; ${nome}=${"a".repeat(256)}; p=${CHAVE}`]);
+      assert.deepEqual(
+        resultado.situacao === "invalido" && resultado.achados,
+        [{ codigo: "valor-grande-demais", gravidade: "erro", tag: nome }],
+        nome,
+      );
+    }
+    // A tag v sozinha, com 256 e com 255: o tamanho vem antes da conferência da versão.
+    assert.deepEqual(codigos(lerDkim([`v=${"a".repeat(256)}; p=${CHAVE}`])), [
+      "valor-grande-demais",
     ]);
+    assert.deepEqual(codigos(lerDkim([`v=dkim${"a".repeat(251)}; p=${CHAVE}`])), [
+      "versao-invalida",
+    ]);
+    for (const nome of ["h", "k", "s", "t"]) {
+      const resultado = lerDkim([`v=DKIM1; ${nome}=${"a".repeat(255)}; p=${CHAVE}`]);
+      assert.equal(resultado.situacao, "valido", nome);
+    }
 
     const p = lerDkim([`v=DKIM1; p=${"A".repeat(2049)}`]);
     assert.deepEqual(p.situacao === "invalido" && p.achados, [
       { codigo: "valor-grande-demais", gravidade: "erro", tag: "p" },
     ]);
+    assert.equal(lerDkim([`v=DKIM1; p=${"A".repeat(2048)}`]).situacao, "valido");
+  });
+
+  it("os detalhes guardados são cortados em 64 caracteres", () => {
+    const versao = lerDkim([`v=DKIM${"1".repeat(100)}; p=${CHAVE}`]);
+    assert.equal(
+      versao.situacao === "invalido" && versao.achados[0]?.detalhe,
+      `DKIM${"1".repeat(60)}`,
+    );
+    const tipo = lerDkim([`v=DKIM1; k=${"x".repeat(100)}; p=${CHAVE}`]);
+    assert.equal(tipo.situacao === "valido" && tipo.achados[0]?.detalhe, "x".repeat(64));
   });
 
   it("não guarda nem limita o valor de uma tag desconhecida", () => {

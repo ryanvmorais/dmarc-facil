@@ -53,10 +53,12 @@ export const inteiro = (bytes) => der(0x02, (bytes[0] ?? 0) >= 0x80 ? [0, ...byt
  *
  * @param {{
  *   modulo?: number[], moduloDer?: number[], oid?: number[], nulo?: boolean,
- *   bitsSobrando?: number, sobra?: number[], sobraNaChave?: number[], expoente?: number[]
- * }} [opcoes] - O módulo em bytes (ou o INTEGER já pronto), o OID, se leva NULL, o byte de
- *   bits sobrando do BIT STRING, bytes a mais no fim, bytes a mais dentro da sequência da
- *   chave e o INTEGER do expoente já pronto.
+ *   nuloDer?: number[], sobraNoAlgoritmo?: number[], bitsSobrando?: number,
+ *   sobraNoCampo?: number[], sobra?: number[], sobraNaChave?: number[], expoente?: number[]
+ * }} [opcoes] - O módulo em bytes (ou o INTEGER já pronto), o OID, se leva NULL (e o NULL já
+ *   pronto), bytes a mais dentro da sequência do algoritmo, o byte de bits sobrando do BIT
+ *   STRING, bytes a mais no BIT STRING depois da chave, bytes a mais no fim do envelope, bytes a
+ *   mais dentro da sequência da chave e o INTEGER do expoente já pronto.
  * @returns {number[]} O DER inteiro.
  */
 export const spki = ({
@@ -64,14 +66,17 @@ export const spki = ({
   moduloDer,
   oid = OID_RSA,
   nulo = true,
+  nuloDer = [0x05, 0x00],
+  sobraNoAlgoritmo = [],
   bitsSobrando = 0,
+  sobraNoCampo = [],
   sobra = [],
   sobraNaChave = [],
   expoente = der(0x02, [1, 0, 1]),
 } = {}) => {
-  const algoritmo = der(0x30, [...der(0x06, oid), ...(nulo ? [0x05, 0x00] : [])]);
+  const algoritmo = der(0x30, [...der(0x06, oid), ...(nulo ? nuloDer : []), ...sobraNoAlgoritmo]);
   const chave = der(0x30, [...(moduloDer ?? inteiro(bytesModulo)), ...expoente, ...sobraNaChave]);
-  const campo = der(0x03, [bitsSobrando, ...chave]);
+  const campo = der(0x03, [bitsSobrando, ...chave, ...sobraNoCampo]);
   return der(0x30, [...algoritmo, ...campo, ...sobra]);
 };
 

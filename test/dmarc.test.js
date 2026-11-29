@@ -64,10 +64,9 @@ describe("lerDmarc: escolha do registro", () => {
     const resultado = lerDmarc(["google-site-verification=abc", `v=DMARC1; p=none; ${RUA}`]);
     assert.equal(resultado.situacao, "valido");
     assert.equal(resultado.situacao === "valido" && resultado.registro, `v=DMARC1; p=none; ${RUA}`);
-    assert.equal(
-      resultado.situacao === "valido" && !codigos(resultado).includes("tag-duplicada"),
-      true,
-    );
+    assert.deepEqual(resultado.situacao === "valido" && codigos(resultado), [
+      "monitoramento-apenas",
+    ]);
   });
 
   it("lista vazia ou sem candidato é ausente", () => {
@@ -125,6 +124,19 @@ describe("lerDmarc: escolha do registro", () => {
     const resultado = lerInvalido(grande);
     assert.deepEqual(resultado.achados, [{ codigo: "registro-grande-demais", gravidade: "erro" }]);
     assert.equal(resultado.estagio, "nenhum");
+  });
+
+  it("candidato de exatamente o limite ainda é lido", () => {
+    const base = `v=DMARC1; p=reject; ${RUA};`;
+    const registro = base + " ".repeat(MAXIMO_TEXTO - base.length);
+    assert.equal(registro.length, MAXIMO_TEXTO);
+    assert.deepEqual(lerValido(registro).achados, []);
+  });
+
+  it("aceita tabulação ao redor do = e depois de DMARC1", () => {
+    for (const registro of ["v\t=\tDMARC1\t; p=reject", "v=DMARC1\t;p=reject"]) {
+      assert.equal(lerDmarc([`${registro}; ${RUA}`]).situacao, "valido", JSON.stringify(registro));
+    }
   });
 });
 
@@ -187,12 +199,14 @@ describe("lerDmarc: tags", () => {
   });
 
   it("a primeira ocorrência é dividida no primeiro =", () => {
-    const r = lerValido(`v=DMARC1; p=none; rua=mailto:a@exemplo.com.br; x=a=b=c`);
-    assert.equal(r.rua.length, 1);
+    // Dividido no último `=`, o nome seria `fo=0`, tag desconhecida, sem achado.
+    const r = lerValido(`v=DMARC1; p=reject; fo=0=1; ${RUA}`);
+    assert.deepEqual(r.achados, [{ codigo: "valor-invalido", gravidade: "aviso", tag: "fo" }]);
   });
 
   it("pct inválido usa 100, com valor-invalido e pct no padrão", () => {
-    for (const ruim of ["abc", "150", "-1", "", "10.5", "1000", "+5"]) {
+    // `1.5` cabe em 3 caracteres: só o regex de dígitos o recusa (`10.5` cai também no tamanho).
+    for (const ruim of ["abc", "150", "-1", "", "10.5", "1.5", "1000", "+5", "0050"]) {
       const r = lerValido(`v=DMARC1; p=reject; pct=${ruim}; ${RUA}`);
       assert.equal(r.porcentagem, 100, `pct=${ruim}`);
       assert.deepEqual(r.achados, [{ codigo: "valor-invalido", gravidade: "aviso", tag: "pct" }]);
@@ -210,6 +224,10 @@ describe("lerDmarc: tags", () => {
       ["rf=a b", "rf"],
       ["ri=abc", "ri"],
       ["ri=99999999999", "ri"],
+      ["ri=4294967296", "ri"],
+      ["ri=00000000001", "ri"],
+      ["ri=+5", "ri"],
+      ["ri=1e3", "ri"],
       ["sp=bloqueie", "sp"],
     ];
     for (const [tag, nome] of casos) {
@@ -224,12 +242,35 @@ describe("lerDmarc: tags", () => {
   });
 
   it("valores válidos de adkim, aspf, fo, rf e ri são lidos", () => {
-    const r = lerValido(`v=DMARC1; p=reject; adkim=S; aspf=s; fo=1; rf=afrf:iodef; ri=0; ${RUA}`);
+    const r = lerValido(
+      `v=DMARC1; p=reject; adkim=S; aspf=s; fo=1 : d; rf=afrf:iodef; ri=0; ${RUA}`,
+    );
     assert.equal(r.alinhamentoDkim, "s");
     assert.equal(r.alinhamentoSpf, "s");
-    assert.deepEqual(r.opcoesFalha, ["1"]);
+    // Cada item da lista sai aparado.
+    assert.deepEqual(r.opcoesFalha, ["1", "d"]);
     assert.deepEqual(r.formatos, ["afrf", "iodef"]);
     assert.equal(r.intervaloSegundos, 0);
+  });
+
+  it("adkim=r e aspf=r são lidos, sem achado e fora do padrão", () => {
+    const r = lerValido(`v=DMARC1; p=reject; adkim=r; aspf=r; ${RUA}`);
+    assert.equal(r.alinhamentoDkim, "r");
+    assert.equal(r.alinhamentoSpf, "r");
+    assert.deepEqual(r.achados, []);
+    assert.ok(!r.padrao.includes("adkim") && !r.padrao.includes("aspf"));
+  });
+
+  it("ri no teto de 32 bits é lido", () => {
+    assert.equal(
+      lerValido(`v=DMARC1; p=reject; ri=4294967295; ${RUA}`).intervaloSegundos,
+      4294967295,
+    );
+  });
+
+  it("rf aceita dígito e hífen depois da primeira letra, e recusa o que começa por dígito", () => {
+    assert.deepEqual(lerValido(`v=DMARC1; p=reject; rf=x-arf2; ${RUA}`).formatos, ["x-arf2"]);
+    assert.deepEqual(codigos(lerValido(`v=DMARC1; p=reject; rf=2arf; ${RUA}`)), ["valor-invalido"]);
   });
 
   it("caixa: nome de tag e valor de p, sp, adkim e aspf são aceitos e acusados uma vez só", () => {
@@ -239,6 +280,25 @@ describe("lerDmarc: tags", () => {
     assert.equal(r.alinhamentoDkim, "s");
     assert.equal(r.rua.length, 1);
     assert.equal(codigos(r).filter((c) => c === "caixa-fora-do-padrao").length, 1);
+  });
+
+  it("caixa no valor de cada uma de p, sp, adkim e aspf, sozinha, gera o achado", () => {
+    for (const tag of [
+      "p=Reject",
+      "p=reject; sp=Reject",
+      "p=reject; adkim=S",
+      "p=reject; aspf=R",
+    ]) {
+      assert.deepEqual(
+        codigos(lerValido(`v=DMARC1; ${tag}; ${RUA}`)),
+        ["caixa-fora-do-padrao"],
+        tag,
+      );
+    }
+  });
+
+  it("v repetida em outra caixa é ignorada, sem achado de caixa", () => {
+    assert.deepEqual(codigos(lerValido(`v=DMARC1; V=DMARC1; p=reject; ${RUA}`)), []);
   });
 
   it("caixa em tag desconhecida e em valor de fo não gera achado", () => {
@@ -312,11 +372,30 @@ describe("lerDestinos", () => {
     assert.deepEqual(destinos, [{ endereco: "a@exemplo.com.br", tamanhoMaximo: "500" }]);
   });
 
+  it("aceita cada unidade de tamanho (k, m, g, t)", () => {
+    for (const tamanho of ["1k", "10m", "2g", "1t"]) {
+      assert.deepEqual(lerDestinos(`mailto:a@exemplo.com.br!${tamanho}`).destinos, [
+        { endereco: "a@exemplo.com.br", tamanhoMaximo: tamanho },
+      ]);
+    }
+  });
+
+  it("aceita o domínio de dois rótulos", () => {
+    assert.deepEqual(lerDestinos("mailto:a@exemplo.net").destinos, [{ endereco: "a@exemplo.net" }]);
+  });
+
   it("descarta e conta o que não tem a forma de endereço", () => {
     const ruins = [
       "http://exemplo.com.br/relatorio",
       "dmarc@exemplo.com.br",
       "mailto:semarroba",
+      // Sem `@`, mas com um nome de dois rótulos: só a busca do `@` o recusa.
+      "mailto:exemplo.com.br",
+      "mailto:a@b@exemplo.com.br",
+      // Um caractere proibido por caso: `<script>` traz `<` e `>`, e cada um esconderia o outro.
+      "mailto:a<b@exemplo.com.br",
+      "mailto:a>b@exemplo.com.br",
+      'mailto:a"b@exemplo.com.br',
       "mailto:",
       "",
       "mailto:a@localhost",
@@ -347,6 +426,14 @@ describe("lerDestinos", () => {
     const longo = `${"a".repeat(63)}.${"b".repeat(63)}.${"c".repeat(63)}.com`;
     assert.equal(lerDestinos(`mailto:${"u".repeat(64)}@${longo}`).destinos.length, 0);
     assert.equal(lerDestinos(`mailto:u@${longo}`).destinos.length, 1);
+  });
+
+  it("aceita o endereço de exatamente 254 caracteres e recusa o de 255", () => {
+    const dominio = `${"a".repeat(63)}.${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(60)}`;
+    assert.equal(dominio.length, 252);
+    assert.equal(`u@${dominio}`.length, 254);
+    assert.deepEqual(lerDestinos(`mailto:u@${dominio}`).destinos, [{ endereco: `u@${dominio}` }]);
+    assert.deepEqual(lerDestinos(`mailto:uu@${dominio}`), { destinos: [], descartados: 1 });
   });
 
   it("25 endereços válidos devolvem 20, com 5 descartados", () => {
