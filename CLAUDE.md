@@ -102,7 +102,7 @@ public/                  # o site: é o que vai para a hospedagem, sem build
     dom.js               # criar, urlHttps: o único jeito de um texto virar nó (lista fixa de tags e atributos)
     pagina.js            # o único módulo com document/history: `iniciarPagina(textos)` liga o formulário e desenha o resultado, e `ligarLinksDeIdioma` faz os links PT/EN levarem o texto do campo; não faz nada ao ser importado
     entrada-pt.js, entrada-en.js # a entrada de cada HTML: chama iniciarPagina com o catálogo do idioma (três linhas; um idioma, uma entrada)
-test/                    # testes com o runner nativo do Node (node:test); ajudas/ monta chaves, estados, o catálogo (textos.js), a linha de base dos textos e um documento falso
+test/                    # testes com o runner nativo do Node (node:test); ajudas/ monta chaves, estados, o catálogo (textos.js), a linha de base dos textos, um documento falso, o site falso da hospedagem (site-falso.js) e o `fetch` falso com que os testes rodam os scripts de scripts/ num processo filho (fetch-falso.js)
 scripts/                 # scripts em Node (conferir-links-dkim.mjs: links dos provedores; conferir-hospedagem.mjs: o que está no ar)
 docs/                    # documentação do projeto
   stack.md               # mapa de cada tecnologia: o que faz, por que, o que estudar
