@@ -65,13 +65,13 @@ if (modo !== undefined) {
     globalThis.fetch =
       modo === "hospedagem-integra"
         ? criarBuscar()
-        : // A página inicial com outro Referrer-Policy, e uma barra vertical no valor: o resumo
+        : // A página inicial com outro Referrer-Policy, e duas barras verticais no valor: o resumo
           // em tabela Markdown tem de escapá-la.
           criarBuscar(async (url) =>
             url.pathname === "/" && url.protocol === "https:"
               ? resposta(await arquivo("index.html"), 200, {
                   "content-type": "text/html",
-                  "referrer-policy": "origin|unsafe-url",
+                  "referrer-policy": "origin|strict-origin|unsafe-url",
                 })
               : undefined,
           );

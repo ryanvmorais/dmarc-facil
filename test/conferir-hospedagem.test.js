@@ -843,7 +843,7 @@ const executar = (modo, resumo) => {
 };
 
 // O detalhe da página inicial com o Referrer-Policy trocado (modo `hospedagem-quebrada`).
-const QUEBRADO = `referrer-policy: esperado "${GERAIS.get("referrer-policy")}", recebido "origin|unsafe-url"`;
+const QUEBRADO = `referrer-policy: esperado "${GERAIS.get("referrer-policy")}", recebido "origin|strict-origin|unsafe-url"`;
 
 describe("conferir-hospedagem.mjs na linha de comando", () => {
   it("site íntegro: sai com 0, imprime cada verificação e escreve o resumo", async () => {
@@ -899,7 +899,11 @@ describe("conferir-hospedagem.mjs na linha de comando", () => {
         ].join("\n"),
       );
       const linhas = (await readFile(resumo, "utf8")).split("\n");
-      assert.equal(linhas[4], `| ✖ | Página inicial | ${QUEBRADO.replace("|", "\\|")} |`);
+      // Escrita à mão: as duas barras do valor escapadas, não só a primeira.
+      assert.equal(
+        linhas[4],
+        '| ✖ | Página inicial | referrer-policy: esperado "no-referrer", recebido "origin\\|strict-origin\\|unsafe-url" |',
+      );
     } finally {
       await rm(pasta, { recursive: true, force: true });
     }
