@@ -38,6 +38,32 @@ const semComentarios = (yaml) =>
 
 const deploy = semComentarios(await ler(".github/workflows/deploy.yml"));
 
+/** Os passos do job, cada um a partir do nome (o texto depois de `- name: `). */
+const PASSOS = deploy.split(/\n {6}- name: /).slice(1);
+
+/**
+ * @param {string} nome - O nome do passo.
+ * @returns {string} O texto do passo, do nome até o passo seguinte.
+ */
+const passo = (nome) => {
+  const achados = PASSOS.filter((p) => p.split("\n")[0] === nome);
+  assert.equal(achados.length, 1, `passo "${nome}"`);
+  return achados[0] ?? "";
+};
+
+/**
+ * @param {string} texto - O texto de um passo.
+ * @returns {string | null} A condição `if:` do passo, como está escrita, ou `null` sem condição.
+ */
+const condicao = (texto) => /^ {8}if: (.+)$/m.exec(texto)?.[1] ?? null;
+
+// Toda menção a `secrets`, em qualquer grafia que o GitHub aceita: `secrets.X`, `secrets['X']`,
+// `SECRETS.X` (o GitHub não distingue caixa), `${{secrets.X}}` colado e `toJSON(secrets)`.
+const SEGREDO = /\bsecrets\b/gi;
+
+// Um comando que engole a falha do anterior: `|| true`, `|| :` ou `|| exit 0`.
+const ENGOLE = /\|\|\s*(?:true|:|exit 0)(?![\w-])/;
+
 // ---------------------------------------------------------------------------
 // GATILHOS E CONDIÇÃO
 // ---------------------------------------------------------------------------
@@ -61,26 +87,38 @@ describe("deploy.yml: quem dispara", () => {
     assert.doesNotMatch(deploy, /^ {2}push:/m);
   });
 
-  it("só segue com CI bem-sucedido, vindo de push do próprio repositório", () => {
-    assert.match(deploy, /github\.event\.workflow_run\.conclusion == 'success'/);
-    assert.match(deploy, /github\.event\.workflow_run\.event == 'push'/);
-    assert.match(
-      deploy,
-      /github\.event\.workflow_run\.head_repository\.full_name == github\.repository/,
-    );
-  });
+  it("o job só roda à mão na main ou depois de um CI bem-sucedido de push do próprio repositório", () => {
+    const inicio = deploy.indexOf("    if: >-\n");
+    const bloco = deploy.slice(inicio, deploy.indexOf("\n    runs-on:", inicio));
 
-  it("o disparo à mão só vale na main", () => {
-    assert.match(
-      deploy,
-      /github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/,
-    );
+    // A expressão inteira, linha a linha: trocar um `&&` por `||` (o deploy de um CI vermelho,
+    // de PR ou de fork) muda uma linha.
+    assert.deepEqual(bloco.split("\n"), [
+      "    if: >-",
+      "      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||",
+      "      (github.event_name == 'workflow_run' &&",
+      "      github.event.workflow_run.conclusion == 'success' &&",
+      "      github.event.workflow_run.event == 'push' &&",
+      "      github.event.workflow_run.head_repository.full_name == github.repository)",
+    ]);
   });
 
   it("publica o commit que passou no CI, e só se ele ainda for a ponta da main (ADR-5)", () => {
     assert.match(deploy, /ref: \$\{\{ github\.event\.workflow_run\.head_sha \|\| github\.sha \}\}/);
-    assert.match(deploy, /commits\/main/);
-    assert.match(deploy, /steps\.ponta\.outputs\.atual == 'true'/);
+    // O script da conferência inteiro: a comparação, e qual lado escreve `atual=true`.
+    const ponta = passo("Conferir que o commit ainda é a ponta da main");
+    assert.deepEqual(ponta.slice(ponta.indexOf("        run: |\n")).trimEnd().split("\n"), [
+      "        run: |",
+      '          ponta=$(gh api "repos/${{ github.repository }}/commits/main" --jq .sha)',
+      "          atual=$(git rev-parse HEAD)",
+      '          if [ "$ponta" = "$atual" ]; then',
+      '            echo "atual=true" >> "$GITHUB_OUTPUT"',
+      '            echo "Publicando $atual"',
+      "          else",
+      '            echo "atual=false" >> "$GITHUB_OUTPUT"',
+      '            echo "::notice title=Deploy pulado::$atual não é mais a ponta da main ($ponta); o run dela publica."',
+      "          fi",
+    ]);
   });
 });
 
@@ -116,15 +154,32 @@ describe("deploy.yml: segurança", () => {
     assert.match(deploy, /persist-credentials: false/);
   });
 
-  it("os segredos da Cloudflare aparecem só no passo que publica", () => {
-    const passos = deploy.split(/\n {6}- name: /).slice(1);
-    const comSegredo = passos.filter((passo) => passo.includes("secrets."));
-    assert.equal(comSegredo.length, 1);
-    assert.match(comSegredo[0] ?? "", /^Publicar na Cloudflare/);
-    assert.deepEqual([...deploy.matchAll(/secrets\.(\w+)/g)].map((m) => m[1]).sort(), [
-      "CLOUDFLARE_ACCOUNT_ID",
-      "CLOUDFLARE_API_TOKEN",
-    ]);
+  it("o detector de segredo acha toda grafia que o GitHub aceita, e só a palavra inteira", () => {
+    for (const grafia of [
+      "${{ secrets.CLOUDFLARE_API_TOKEN }}",
+      "${{secrets.CLOUDFLARE_API_TOKEN}}",
+      "${{ secrets['CLOUDFLARE_API_TOKEN'] }}",
+      "${{ SECRETS.cloudflare_api_token }}",
+      "${{ toJSON(secrets) }}",
+    ]) {
+      assert.equal(grafia.match(SEGREDO)?.length, 1, grafia);
+    }
+    assert.equal("secretsX segredos my_secrets".match(SEGREDO), null);
+  });
+
+  it("os segredos da Cloudflare aparecem só no passo que publica, em nenhum outro lugar", () => {
+    // O arquivo inteiro: o `env:` do workflow e do job ficam fora dos passos.
+    assert.equal(deploy.match(SEGREDO)?.length, 2);
+    assert.deepEqual(
+      passo("Publicar na Cloudflare")
+        .split("\n")
+        .filter((linha) => new RegExp(SEGREDO.source, "i").test(linha))
+        .map((linha) => linha.trim()),
+      [
+        "CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}",
+        "CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}",
+      ],
+    );
   });
 });
 
@@ -166,6 +221,55 @@ describe("deploy.yml: ferramentas e concorrência", () => {
     }
   });
 
+  it("tem exatamente estes passos, nesta ordem", () => {
+    assert.deepEqual(
+      PASSOS.map((p) => p.split("\n")[0]),
+      [
+        "Baixar o commit que passou no CI",
+        "Conferir que o commit ainda é a ponta da main",
+        "Instalar o Node",
+        "Baixar o wrangler",
+        "Publicar na Cloudflare",
+        "Conferir o que está no ar",
+        "Medir o endereço real no celular",
+        "Medir o endereço real no desktop",
+        "Guardar os relatórios",
+      ],
+    );
+  });
+
+  it("cada passo tem exatamente a sua condição", () => {
+    const ponta = "steps.ponta.outputs.atual == 'true'";
+    const depois = "${{ !cancelled() && steps.deploy.outcome == 'success' }}";
+    assert.deepEqual(
+      PASSOS.map((p) => [p.split("\n")[0], condicao(p)]),
+      [
+        ["Baixar o commit que passou no CI", null],
+        ["Conferir que o commit ainda é a ponta da main", null],
+        ["Instalar o Node", ponta],
+        ["Baixar o wrangler", ponta],
+        ["Publicar na Cloudflare", ponta],
+        ["Conferir o que está no ar", depois],
+        ["Medir o endereço real no celular", depois],
+        ["Medir o endereço real no desktop", depois],
+        ["Guardar os relatórios", depois],
+      ],
+    );
+  });
+
+  it("nenhum passo engole a própria falha", () => {
+    assert.doesNotMatch(deploy, /continue-on-error/);
+    assert.doesNotMatch(deploy, ENGOLE);
+    // Controle: as mesmas buscas acham o que procuram.
+    assert.match("        continue-on-error: true", /continue-on-error/);
+    for (const engole of ["x || true", "x ||true", "x || :", "x || exit 0"]) {
+      assert.match(engole, ENGOLE, engole);
+    }
+    for (const passa of ["a || b", "x || trueish"]) {
+      assert.doesNotMatch(passa, ENGOLE, passa);
+    }
+  });
+
   it("confere o que está no ar e mede os dois modos depois de publicar", () => {
     assert.match(deploy, /run: node scripts\/conferir-hospedagem\.mjs/);
     assert.match(deploy, /--config=\.github\/lighthouse\/producao-mobile\.json/);
@@ -180,7 +284,7 @@ describe("deploy.yml: ferramentas e concorrência", () => {
     assert.match(deploy, /concurrency:\n {2}group: deploy\n {2}cancel-in-progress: false/);
   });
 
-  it("limita o tempo do job", () => {
-    assert.match(deploy, /timeout-minutes: \d+/);
+  it("limita o tempo do job a 30 minutos", () => {
+    assert.deepEqual(deploy.match(/timeout-minutes: \d+/g), ["timeout-minutes: 30"]);
   });
 });

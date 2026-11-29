@@ -14,6 +14,8 @@ O preparo do ambiente e os comandos do portão de qualidade estão na seção [D
 
 Rode o portão de qualidade inteiro e confira que ele está verde: o hook de pre-commit e o CI rodam a mesma sequência. Ative o hook uma vez por clone com `git config core.hooksPath .githooks`.
 
+Todo teste novo ou mudado é visto falhando uma vez antes do commit: sabote a linha que ele guarda, confira que ele fica vermelho e desfaça a sabotagem. Diga no PR o que foi sabotado (a regra completa está em [specs/README.md](specs/README.md#como-uma-spec-é-testada)).
+
 ## Convenções
 
 - **Idioma:** código, comentários, mensagens de commit e documentação são em português. Veja o [CLAUDE.md](CLAUDE.md).

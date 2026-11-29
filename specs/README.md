@@ -17,7 +17,8 @@ O DMARC Fácil é construído com spec-driven development. Cada funcionalidade �
 1. **A lógica tem teste unitário.** Validação, parsing e classificação são testados chamando a função com entradas montadas, nunca pela página inteira.
 2. **Registro DNS em teste é sempre sintético**, montado no próprio teste. Nunca um registro de domínio real.
 3. **Entrada hostil é testada, não presumida:** cada defesa (domínio malformado, registro TXT com marcação) tem pelo menos um teste que alimenta o ataque e espera a recusa.
-4. **O portão de qualidade é a última tarefa de cada etapa**, com o resultado real registrado.
+4. **Todo teste novo ou mudado é visto falhando uma vez.** Antes do commit, sabote a linha que ele guarda (inverta a condição, troque o valor, tire a guarda), confira que ele fica vermelho e desfaça a sabotagem; o PR diz o que foi sabotado e o resultado. Teste de "não acontece" leva um controle positivo: a mesma asserção, numa entrada em que a coisa existe, falha.
+5. **O portão de qualidade é a última tarefa de cada etapa**, com o resultado real registrado.
 
 ## Fluxo
 

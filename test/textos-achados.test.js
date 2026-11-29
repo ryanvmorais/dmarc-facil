@@ -113,6 +113,59 @@ const NAO_ENCONTRADO = {
   en: /not found in these selectors/i,
 };
 
+describe("frases proibidas: o detector acusa cada forma", () => {
+  // Cada alternativa do padrão tem um caso que ele acusa, e o quase-acerto passa: um padrão que
+  // nunca casa também daria "nenhum texto afirma o que a ferramenta não sabe".
+  /** @type {Record<"pt" | "en", [string[], string[]]>} */
+  const CASOS = {
+    pt: [
+      [
+        "Você não tem DKIM.",
+        "Este domínio não tem DKIM.",
+        "O domínio está protegido.",
+        "A caixa fica protegida.",
+        "Isto garante a entrega.",
+        "Não há garantia.",
+        "Resultado garantido.",
+        "Funciona em 100% dos casos.",
+        "Funciona em 100 % dos casos.",
+      ],
+      [
+        "Não encontrei o DKIM nesses seletores.",
+        "A proteção melhora.",
+        "Aplique em 50% das mensagens.",
+      ],
+    ],
+    en: [
+      [
+        "You do not have DKIM.",
+        "You don't have DKIM.",
+        "You have no DKIM.",
+        "No DKIM here.",
+        "The domain is protected.",
+        "This guarantee holds.",
+        "It guarantees delivery.",
+        "Delivery guaranteed.",
+        "Works 100% of the time.",
+        "Works 100 % of the time.",
+      ],
+      ["DKIM not found in these selectors.", "No DKIMs found.", "Protection improves."],
+    ],
+  };
+
+  for (const [idioma, [acusa, deixa]] of Object.entries(CASOS)) {
+    it(`${idioma}: acusa cada frase proibida e deixa passar o quase-acerto`, () => {
+      const padrao = PROIBIDAS[/** @type {"pt" | "en"} */ (idioma)];
+      for (const texto of acusa) {
+        assert.match(texto, padrao, texto);
+      }
+      for (const texto of deixa) {
+        assert.doesNotMatch(texto, padrao, texto);
+      }
+    });
+  }
+});
+
 describe("catálogo de textos: conteúdo", () => {
   for (const [idioma, catalogo] of Object.entries(catalogos)) {
     const porCodigo = catalogo.achados.porCodigo;
@@ -186,7 +239,8 @@ describe("textoDoAchado", () => {
 
     assert.match(visivel.explicacao, /`codigo-que-nao-existe`/);
     assert.equal(visivel.gravidade, "info");
-    assert.ok(visivel.titulo.length > 0 && visivel.acao.length > 0);
+    assert.equal(visivel.titulo, textos.achados.generico.titulo);
+    assert.equal(visivel.acao, textos.achados.generico.acao);
   });
 
   it("nomes que existem em todo objeto não contam como código do catálogo", () => {
@@ -206,6 +260,23 @@ describe("textoDoAchado", () => {
 
     assert.doesNotMatch(visivel.detalhe ?? "", /caractere-invalido/);
     assert.match(visivel.detalhe ?? "", /não aceita/);
+  });
+
+  it("só traduz o detalhe do seletor-invalido, e só quando é texto", () => {
+    // `vazio` é um código de motivo: noutro achado, ele é só o detalhe e passa como está.
+    const outro = textoDoAchado(textos, {
+      codigo: "termo-invalido",
+      gravidade: "erro",
+      detalhe: "vazio",
+    });
+    const numero = textoDoAchado(textos, {
+      codigo: "seletor-invalido",
+      gravidade: "info",
+      detalhe: 5,
+    });
+
+    assert.equal(outro.detalhe, "vazio");
+    assert.equal(numero.detalhe, "5");
   });
 
   it("deixa passar o detalhe de motivo desconhecido como texto", () => {

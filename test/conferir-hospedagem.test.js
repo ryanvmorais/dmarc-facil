@@ -1,18 +1,23 @@
 /**
- * @file Testes da lógica de `scripts/conferir-hospedagem.mjs`, a conferência do que está no ar
- * (RF-06, RF-07, RNF-04 da spec 007; ADR-6 e ADR-7).
+ * @file Testes de `scripts/conferir-hospedagem.mjs`, a conferência do que está no ar (RF-06,
+ * RF-07, RNF-04 da spec 007; ADR-6 e ADR-7).
  *
- * Offline: o `fetch` é um site falso que serve os arquivos reais de `public/` com os cabeçalhos
- * do `_headers` real, e cada teste de falha estraga uma coisa só. O que importa é que cada
- * estrago derrube a verificação certa e que o site íntegro passe em todas.
+ * Offline: o `fetch` é o site falso de `ajudas/site-falso.js`, que serve os arquivos reais de
+ * `public/` com os cabeçalhos do `_headers` real, e cada teste de falha estraga uma coisa só. O
+ * que importa é que cada estrago derrube a verificação certa, que o site íntegro passe em todas
+ * e que a linha de comando transforme o resultado no código de saída, nas anotações e no resumo
+ * do run (rodada num processo filho, com o `fetch` trocado por `ajudas/fetch-falso.js`).
  */
 
 // @ts-check
 
 import assert from "node:assert/strict";
-import { readdir, readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
+import { pathToFileURL } from "node:url";
 
 import {
   compararCabecalhos,
@@ -20,119 +25,33 @@ import {
   enderecoDaRota,
   lerCabecalhosEsperados,
 } from "../scripts/conferir-hospedagem.mjs";
+import {
+  BLOCO_GERENCIADO,
+  ENDERECO,
+  FONTE,
+  FONTES,
+  GERAIS,
+  PASTA,
+  RAIZ,
+  REVALIDAR,
+  TEXTO_HEADERS,
+  arquivo,
+  criarBuscar,
+  resposta,
+} from "./ajudas/site-falso.js";
 
 // ---------------------------------------------------------------------------
-// APOIO: UM SITE FALSO FEITO COM OS ARQUIVOS REAIS
+// APOIO
 // ---------------------------------------------------------------------------
 
-const RAIZ = fileURLToPath(new URL("../", import.meta.url));
-const PASTA = `${RAIZ}public`;
-const ENDERECO = "https://dmarc-facil.ryanmorais.com.br/";
-
-const TEXTO_HEADERS = await readFile(`${PASTA}/_headers`, "utf8");
-const GERAIS = lerCabecalhosEsperados(TEXTO_HEADERS, "/*");
-const FONTES = lerCabecalhosEsperados(TEXTO_HEADERS, "/fonts/*");
-const FONTE = (await readdir(`${PASTA}/fonts`)).filter((f) => f.endsWith(".woff2")).sort()[0];
-// O que a Cloudflare põe na frente do `robots.txt` com o "Bot Preference Sync" ligado.
-const BLOCO_GERENCIADO = [
-  "# As a condition of accessing this website, you agree to abide by the following",
-  "# content signals:",
-  "",
-  "User-agent: *",
-  "Content-Signal: search=yes,ai-train=no",
-  "",
-  "User-agent: GPTBot",
-  "Disallow: /",
-  "",
-  "# END Cloudflare Managed Content",
-  "",
-].join("\n");
-// O código é revalidado a cada visita, sem `max-age` (ADR-4): o padrão da plataforma para assets.
-const REVALIDAR = "public, max-age=0, must-revalidate";
-
-/** @type {Record<string, { arquivo: string, tipo: string }>} */
-const ROTAS = {
-  "/": { arquivo: "index.html", tipo: "text/html; charset=utf-8" },
-  "/en/": { arquivo: "en/index.html", tipo: "text/html; charset=utf-8" },
-  "/js/entrada-pt.js": { arquivo: "js/entrada-pt.js", tipo: "text/javascript; charset=utf-8" },
-  "/js/entrada-en.js": { arquivo: "js/entrada-en.js", tipo: "text/javascript; charset=utf-8" },
-  "/css/pagina.css": { arquivo: "css/pagina.css", tipo: "text/css; charset=utf-8" },
-  [`/fonts/${FONTE}`]: { arquivo: `fonts/${FONTE}`, tipo: "font/woff2" },
-  "/robots.txt": { arquivo: "robots.txt", tipo: "text/plain; charset=utf-8" },
-  "/sitemap.xml": { arquivo: "sitemap.xml", tipo: "application/xml" },
-  "/.well-known/security.txt": {
-    arquivo: ".well-known/security.txt",
-    tipo: "text/plain; charset=utf-8",
-  },
-};
-
 /**
- * @param {string} caminho - Caminho relativo a `public/`.
- * @returns {Promise<Uint8Array<ArrayBuffer>>} Os bytes do arquivo.
- */
-const arquivo = async (caminho) => new Uint8Array(await readFile(`${PASTA}/${caminho}`));
-
-/**
- * @param {Uint8Array<ArrayBuffer> | string} corpo - Corpo da resposta.
- * @param {number} status - Status HTTP.
- * @param {Record<string, string>} cabecalhos - Cabeçalhos da resposta.
- * @returns {Response} A resposta.
- */
-const resposta = (corpo, status, cabecalhos) =>
-  new Response(corpo, { status, headers: { ...Object.fromEntries(GERAIS), ...cabecalhos } });
-
-/** @typedef {(url: URL) => Promise<Response | Error | undefined>} Estrago */
-
-/**
- * O site íntegro, com um estrago opcional.
- *
- * @param {Estrago} [estragar] - Recebe a URL pedida; devolve a resposta que a substitui, um
- *   erro a lançar (conexão recusada) ou `undefined` para deixar o site íntegro responder.
- * @returns {typeof fetch} O `fetch` falso.
- */
-const criarBuscar = (estragar = async () => undefined) =>
-  /** @type {typeof fetch} */ (
-    async (/** @type {string | URL | Request} */ entrada) => {
-      const url = new URL(String(entrada));
-      const estrago = await estragar(url);
-      if (estrago instanceof Error) {
-        throw estrago;
-      }
-      if (estrago !== undefined) {
-        return estrago;
-      }
-      if (url.protocol === "http:") {
-        return new Response(null, { status: 301, headers: { location: `https://${url.host}/` } });
-      }
-      if (url.pathname === "/en") {
-        // A hospedagem manda `/en` para `/en/` (ADR-9 da spec 008).
-        return new Response(null, { status: 308, headers: { location: "/en/" } });
-      }
-      const rota = ROTAS[url.pathname];
-      if (rota === undefined && url.pathname.startsWith("/en/")) {
-        // A 404 mais próxima do caminho: a em inglês, sob `/en/`.
-        return resposta(await arquivo("en/404.html"), 404, { "content-type": "text/html" });
-      }
-      if (rota === undefined) {
-        // Inclui `/_headers`: a plataforma consome o arquivo e responde 404 como em qualquer
-        // caminho que não existe.
-        return resposta(await arquivo("404.html"), 404, { "content-type": "text/html" });
-      }
-      const fonte = url.pathname.startsWith("/fonts/");
-      return resposta(await arquivo(rota.arquivo), 200, {
-        "content-type": rota.tipo,
-        "cache-control": fonte ? (FONTES.get("cache-control") ?? "") : REVALIDAR,
-      });
-    }
-  );
-
-/**
- * @param {Estrago} [estragar] - Ver {@link criarBuscar}.
+ * @param {import("./ajudas/site-falso.js").Estrago} [estragar] - Ver `criarBuscar`.
+ * @param {string} [pasta] - A pasta `public/` a comparar; a do repositório por padrão.
  * @returns {Promise<import("../scripts/conferir-hospedagem.mjs").ResultadoConferencia>} O
  *   resultado da conferência.
  */
-const conferir = (estragar) =>
-  conferirHospedagem({ endereco: ENDERECO, pasta: PASTA, buscar: criarBuscar(estragar) });
+const conferir = (estragar, pasta = PASTA) =>
+  conferirHospedagem({ endereco: ENDERECO, pasta, buscar: criarBuscar(estragar) });
 
 /**
  * @param {import("../scripts/conferir-hospedagem.mjs").ResultadoConferencia} resultado - O
@@ -140,6 +59,34 @@ const conferir = (estragar) =>
  * @returns {string[]} Os nomes das verificações que falharam.
  */
 const falhas = (resultado) => resultado.verificacoes.filter((v) => !v.ok).map((v) => v.nome);
+
+/**
+ * @param {import("../scripts/conferir-hospedagem.mjs").ResultadoConferencia} resultado - O
+ *   resultado.
+ * @param {string} nome - O nome da verificação.
+ * @returns {string | undefined} O detalhe dela.
+ */
+const detalheDe = (resultado, nome) => resultado.verificacoes.find((v) => v.nome === nome)?.detalhe;
+
+// As dez verificações do site íntegro, na ordem, com o detalhe de quando passam.
+const INTEGRO = [
+  ["Página inicial", "200, corpo idêntico ao index.html, cabeçalhos de segurança presentes"],
+  ["Página 404", "status 404, corpo idêntico ao 404.html, cabeçalhos de segurança presentes"],
+  ["Página em inglês", "200, corpo idêntico ao en/index.html, cabeçalhos de segurança presentes"],
+  ["/en sem a barra", "redireciona para /en/ ou serve o en/index.html"],
+  [
+    "Página 404 em inglês",
+    "status 404, corpo idêntico ao en/404.html, cabeçalhos de segurança presentes",
+  ],
+  ["JavaScript e CSS", "200, corpos idênticos, cache revalida"],
+  ["Fonte", "200, corpo idêntico, cache-control igual ao do _headers"],
+  [
+    "robots.txt, sitemap.xml e security.txt",
+    "200, corpos idênticos (o bloco gerenciado da Cloudflare no robots.txt não conta)",
+  ],
+  ["_headers não é público", "o arquivo não é servido"],
+  ["http:// não é servido", "redireciona para https://"],
+];
 
 // ---------------------------------------------------------------------------
 // FUNÇÕES PURAS
@@ -253,19 +200,6 @@ describe("conferirHospedagem: site íntegro", () => {
       url.protocol === "http:" ? new Error("ECONNREFUSED") : undefined,
     );
     assert.deepEqual(falhas(resultado), []);
-  });
-
-  it("pede o endereço da rota e mais nada fora dele", async () => {
-    /** @type {string[]} */
-    const pedidos = [];
-    await conferir(async (url) => {
-      pedidos.push(url.href);
-      return undefined;
-    });
-    assert.ok(pedidos.length >= 8);
-    for (const pedido of pedidos) {
-      assert.equal(new URL(pedido).hostname, "dmarc-facil.ryanmorais.com.br", pedido);
-    }
   });
 });
 
@@ -518,5 +452,493 @@ Disallow: /
       "robots.txt, sitemap.xml e security.txt",
       "_headers não é público",
     ]);
+  });
+});
+
+describe("lerCabecalhosEsperados: o que não fecha nem abre uma regra", () => {
+  it("linha em branco e comentário no meio da regra não a fecham", () => {
+    const texto = [
+      "/*",
+      "  X-Content-Type-Options: nosniff",
+      "",
+      "# a política de referência",
+      "  # nota: isto é comentário, não cabeçalho",
+      "  Referrer-Policy: no-referrer",
+    ].join("\n");
+
+    assert.deepEqual(
+      [...lerCabecalhosEsperados(texto, "/*")],
+      [
+        ["x-content-type-options", "nosniff"],
+        ["referrer-policy", "no-referrer"],
+      ],
+    );
+  });
+
+  it("aceita o recuo por tabulação e a regra com espaço no fim, e ignora linha sem dois-pontos", () => {
+    const texto = "/fonts/*  \n\tCache-Control: immutable\n  linha-sem-separador\n";
+
+    assert.deepEqual(
+      [...lerCabecalhosEsperados(texto, "/fonts/*")],
+      [["cache-control", "immutable"]],
+    );
+  });
+});
+
+describe("conferirHospedagem: o que pede e como", () => {
+  it("dá o detalhe de cada verificação que passa", async () => {
+    const resultado = await conferir();
+
+    assert.deepEqual(
+      resultado.verificacoes.map((v) => [v.nome, v.ok, v.detalhe]),
+      INTEGRO.map(([nome, detalhe]) => [nome, true, detalhe]),
+    );
+  });
+
+  it("pede exatamente estes endereços, sem seguir redirecionamento, com o agente e sem cache", async (t) => {
+    const prazos = t.mock.method(AbortSignal, "timeout");
+    /** @type {import("./ajudas/site-falso.js").Pedido[]} */
+    const pedidos = [];
+    await conferirHospedagem({
+      endereco: ENDERECO,
+      pasta: PASTA,
+      buscar: criarBuscar(undefined, pedidos),
+    });
+
+    assert.deepEqual(
+      pedidos.map((p) => p.url),
+      [
+        ENDERECO,
+        `${ENDERECO}conferencia-caminho-inexistente/a/b`,
+        `${ENDERECO}en/`,
+        `${ENDERECO}en`,
+        `${ENDERECO}en/conferencia-caminho-inexistente/a/b`,
+        `${ENDERECO}css/pagina.css`,
+        `${ENDERECO}js/entrada-pt.js`,
+        `${ENDERECO}js/entrada-en.js`,
+        `${ENDERECO}fonts/${FONTE}`,
+        `${ENDERECO}robots.txt`,
+        `${ENDERECO}sitemap.xml`,
+        `${ENDERECO}.well-known/security.txt`,
+        `${ENDERECO}_headers`,
+        "http://dmarc-facil.ryanmorais.com.br/",
+      ],
+    );
+    for (const { url, opcoes } of pedidos) {
+      const { signal, ...resto } = opcoes ?? {};
+      assert.ok(signal instanceof AbortSignal, url);
+      assert.deepEqual(
+        resto,
+        {
+          redirect: "manual",
+          headers: {
+            "user-agent":
+              "dmarc-facil-conferir-hospedagem (+https://github.com/ryanvmorais/dmarc-facil)",
+            "cache-control": "no-cache",
+          },
+        },
+        url,
+      );
+    }
+    // Um prazo de 20 s por pedido, e o sinal de cada pedido é o do prazo.
+    assert.deepEqual(
+      prazos.mock.calls.map((c) => c.arguments),
+      pedidos.map(() => [20_000]),
+    );
+    assert.deepEqual(
+      pedidos.map((p) => p.opcoes?.signal),
+      prazos.mock.calls.map((c) => c.result),
+    );
+  });
+
+  it("sem fonte em public/fonts/, a verificação da fonte falha sem pedir nada", async () => {
+    const pasta = await mkdtemp(join(tmpdir(), "conferir-hospedagem-"));
+    try {
+      await cp(PASTA, pasta, { recursive: true, filter: (origem) => !origem.endsWith(".woff2") });
+      /** @type {import("./ajudas/site-falso.js").Pedido[]} */
+      const pedidos = [];
+      const resultado = await conferirHospedagem({
+        endereco: ENDERECO,
+        pasta,
+        buscar: criarBuscar(undefined, pedidos),
+      });
+
+      assert.deepEqual(falhas(resultado), ["Fonte"]);
+      assert.equal(
+        detalheDe(resultado, "Fonte"),
+        "public/fonts/ não tem nenhuma fonte .woff2 para conferir",
+      );
+      assert.equal(pedidos.filter((p) => p.url.includes("/fonts/")).length, 0);
+      assert.equal(pedidos.length, 13);
+    } finally {
+      await rm(pasta, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("conferirHospedagem: cada página e cada arquivo", () => {
+  // Cada página com cabeçalhos é conferida por conta própria: tirar os cabeçalhos de uma só
+  // derruba só a dela.
+  for (const [nome, pagina, caminho] of /** @type {const} */ ([
+    [
+      "Página inicial",
+      "index.html",
+      (/** @type {URL} */ u) => u.pathname === "/" && u.protocol === "https:",
+    ],
+    ["Página 404", "404.html", (/** @type {URL} */ u) => u.pathname.startsWith("/conferencia-")],
+    ["Página em inglês", "en/index.html", (/** @type {URL} */ u) => u.pathname === "/en/"],
+    [
+      "Página 404 em inglês",
+      "en/404.html",
+      (/** @type {URL} */ u) => u.pathname.startsWith("/en/conferencia-"),
+    ],
+  ])) {
+    it(`${nome} sem o Content-Security-Policy`, async () => {
+      const status = pagina.includes("404") ? 404 : 200;
+      const resultado = await conferir(async (url) =>
+        caminho(url)
+          ? new Response(await arquivo(pagina), {
+              status,
+              headers: { ...Object.fromEntries(GERAIS), "content-security-policy": "" },
+            })
+          : undefined,
+      );
+
+      assert.deepEqual(falhas(resultado), [nome]);
+      assert.match(detalheDe(resultado, nome) ?? "", /^content-security-policy: esperado "/);
+    });
+  }
+
+  it("o CSS reescrito pela hospedagem", async () => {
+    const resultado = await conferir(async (url) =>
+      url.pathname === "/css/pagina.css"
+        ? resposta("body{}", 200, { "content-type": "text/css", "cache-control": REVALIDAR })
+        : undefined,
+    );
+
+    assert.deepEqual(falhas(resultado), ["JavaScript e CSS"]);
+    assert.match(
+      detalheDe(resultado, "JavaScript e CSS") ?? "",
+      /^css\/pagina\.css: o corpo difere/,
+    );
+  });
+
+  it("o CSS que não abre", async () => {
+    const resultado = await conferir(async (url) =>
+      url.pathname === "/css/pagina.css" ? new Error("ECONNRESET") : undefined,
+    );
+
+    assert.equal(
+      detalheDe(resultado, "JavaScript e CSS"),
+      "css/pagina.css: não foi possível abrir o endereço",
+    );
+  });
+
+  it("a entrada em inglês reescrita, e a em português que não abre", async () => {
+    const resultado = await conferir(async (url) => {
+      if (url.pathname === "/js/entrada-pt.js") {
+        return new Error("ECONNRESET");
+      }
+      return url.pathname === "/js/entrada-en.js"
+        ? resposta("export {};", 200, {
+            "content-type": "text/javascript",
+            "cache-control": REVALIDAR,
+          })
+        : undefined;
+    });
+
+    const detalhe = detalheDe(resultado, "JavaScript e CSS") ?? "";
+    assert.deepEqual(falhas(resultado), ["JavaScript e CSS"]);
+    assert.match(
+      detalhe,
+      /^js\/entrada-pt\.js: não foi possível abrir o endereço; js\/entrada-en\.js: o corpo difere/,
+    );
+  });
+
+  it("o JavaScript com content-type de texto comum, com o tipo no detalhe", async () => {
+    const resultado = await conferir(async (url) =>
+      url.pathname === "/js/entrada-pt.js"
+        ? resposta(await arquivo("js/entrada-pt.js"), 200, {
+            "content-type": "text/plain",
+            "cache-control": REVALIDAR,
+          })
+        : undefined,
+    );
+
+    assert.equal(
+      detalheDe(resultado, "JavaScript e CSS"),
+      'js/entrada-pt.js: content-type "text/plain" não é JavaScript',
+    );
+  });
+
+  // Cada forma de obrigar a revalidar basta sozinha; `immutable` derruba qualquer uma delas.
+  for (const [cache, passa] of /** @type {const} */ ([
+    ["no-cache", true],
+    ["public, must-revalidate", true],
+    ["max-age=0", true],
+    ["public, max-age=0, must-revalidate, immutable", false],
+    ["no-cache, immutable", false],
+    ["public, max-age=3600", false],
+    ["", false],
+  ])) {
+    it(`o código com cache-control "${cache}" ${passa ? "passa" : "falha"}`, async () => {
+      const resultado = await conferir(async (url) =>
+        url.pathname === "/js/entrada-pt.js"
+          ? new Response(await arquivo("js/entrada-pt.js"), {
+              status: 200,
+              headers: {
+                ...Object.fromEntries(GERAIS),
+                "content-type": "text/javascript",
+                ...(cache === "" ? {} : { "cache-control": cache }),
+              },
+            })
+          : undefined,
+      );
+
+      assert.deepEqual(falhas(resultado), passa ? [] : ["JavaScript e CSS"]);
+      if (!passa) {
+        assert.equal(
+          detalheDe(resultado, "JavaScript e CSS"),
+          `js/entrada-pt.js: cache-control "${cache}" não obriga a revalidar`,
+        );
+      }
+    });
+  }
+
+  it("o sitemap.xml alterado", async () => {
+    const resultado = await conferir(async (url) =>
+      url.pathname === "/sitemap.xml"
+        ? resposta("<urlset/>", 200, { "content-type": "application/xml" })
+        : undefined,
+    );
+
+    assert.deepEqual(falhas(resultado), ["robots.txt, sitemap.xml e security.txt"]);
+    assert.match(
+      detalheDe(resultado, "robots.txt, sitemap.xml e security.txt") ?? "",
+      /^sitemap\.xml: o corpo difere/,
+    );
+  });
+
+  it("/_headers respondendo 200 com outro corpo não conta como publicado", async () => {
+    const resultado = await conferir(async (url) =>
+      url.pathname === "/_headers" ? resposta(await arquivo("index.html"), 200, {}) : undefined,
+    );
+
+    assert.deepEqual(falhas(resultado), []);
+  });
+});
+
+describe("conferirHospedagem: redirecionamentos", () => {
+  for (const status of [301, 302, 307, 308]) {
+    it(`aceita o http:// e o /en redirecionados com ${status}`, async () => {
+      const resultado = await conferir(async (url) => {
+        if (url.protocol === "http:") {
+          return new Response(null, { status, headers: { location: ENDERECO } });
+        }
+        return url.pathname === "/en"
+          ? new Response(null, { status, headers: { location: "/en/" } })
+          : undefined;
+      });
+
+      assert.deepEqual(falhas(resultado), []);
+    });
+  }
+
+  it("recusa o http:// e o /en com 303, que não é redirecionamento permanente nem temporário", async () => {
+    const resultado = await conferir(async (url) => {
+      if (url.protocol === "http:") {
+        return new Response(null, { status: 303, headers: { location: ENDERECO } });
+      }
+      return url.pathname === "/en"
+        ? new Response(null, { status: 303, headers: { location: "/en/" } })
+        : undefined;
+    });
+
+    assert.deepEqual(falhas(resultado), ["/en sem a barra", "http:// não é servido"]);
+    assert.equal(
+      detalheDe(resultado, "http:// não é servido"),
+      "http:// respondeu 303 sem redirecionar para https://",
+    );
+  });
+
+  it("o http:// servido em 200 falha mesmo com um Location para https://", async () => {
+    const resultado = await conferir(async (url) =>
+      url.protocol === "http:"
+        ? resposta(await arquivo("index.html"), 200, { location: ENDERECO })
+        : undefined,
+    );
+
+    assert.deepEqual(falhas(resultado), ["http:// não é servido"]);
+  });
+
+  it("o http:// redirecionado sem Location falha em vez de quebrar", async () => {
+    const resultado = await conferir(async (url) =>
+      url.protocol === "http:" ? new Response(null, { status: 301 }) : undefined,
+    );
+
+    assert.equal(
+      detalheDe(resultado, "http:// não é servido"),
+      "http:// respondeu 301 sem redirecionar para https://",
+    );
+  });
+
+  it("o http:// recusado passa com o detalhe de conexão recusada", async () => {
+    const resultado = await conferir(async (url) =>
+      url.protocol === "http:" ? new Error("ECONNREFUSED") : undefined,
+    );
+
+    assert.equal(detalheDe(resultado, "http:// não é servido"), "conexão recusada");
+  });
+
+  it("o /en redirecionado sem Location falha, com o destino vazio no detalhe", async () => {
+    const resultado = await conferir(async (url) =>
+      url.pathname === "/en" ? new Response(null, { status: 301 }) : undefined,
+    );
+
+    assert.equal(
+      detalheDe(resultado, "/en sem a barra"),
+      '/en redirecionou para "" em vez de /en/',
+    );
+  });
+
+  it("o /en servido em 200 com a página em português falha", async () => {
+    const resultado = await conferir(async (url) =>
+      url.pathname === "/en"
+        ? resposta(await arquivo("index.html"), 200, { "content-type": "text/html" })
+        : undefined,
+    );
+
+    assert.deepEqual(falhas(resultado), ["/en sem a barra"]);
+    assert.match(detalheDe(resultado, "/en sem a barra") ?? "", /^o corpo difere/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// LINHA DE COMANDO
+// ---------------------------------------------------------------------------
+
+const SCRIPT = join(RAIZ, "scripts", "conferir-hospedagem.mjs");
+const FETCH_FALSO = pathToFileURL(join(RAIZ, "test", "ajudas", "fetch-falso.js")).href;
+
+/**
+ * Roda o script num processo filho, com o `fetch` do site falso.
+ *
+ * @param {string} modo - O `FETCH_FALSO` (ver `ajudas/fetch-falso.js`).
+ * @param {string} [resumo] - O `GITHUB_STEP_SUMMARY`; sem ele, a variável não existe.
+ * @returns {import("node:child_process").SpawnSyncReturns<string>} O resultado.
+ */
+const executar = (modo, resumo) => {
+  // O resumo do run de quem roda os testes (no CI, o do próprio job) nunca chega ao filho.
+  const ambiente = { ...process.env };
+  delete ambiente["GITHUB_STEP_SUMMARY"];
+  return spawnSync(process.execPath, ["--import", FETCH_FALSO, SCRIPT], {
+    cwd: RAIZ,
+    encoding: "utf8",
+    env: {
+      ...ambiente,
+      FETCH_FALSO: modo,
+      ...(resumo === undefined ? {} : { GITHUB_STEP_SUMMARY: resumo }),
+    },
+  });
+};
+
+// O detalhe da página inicial com o Referrer-Policy trocado (modo `hospedagem-quebrada`).
+const QUEBRADO = `referrer-policy: esperado "${GERAIS.get("referrer-policy")}", recebido "origin|strict-origin|unsafe-url"`;
+
+describe("conferir-hospedagem.mjs na linha de comando", () => {
+  it("site íntegro: sai com 0, imprime cada verificação e escreve o resumo", async () => {
+    const pasta = await mkdtemp(join(tmpdir(), "conferir-hospedagem-"));
+    try {
+      const resumo = join(pasta, "resumo.md");
+      await writeFile(resumo, "antes\n");
+      const r = executar("hospedagem-integra", resumo);
+
+      assert.equal(r.stderr, "");
+      assert.equal(r.status, 0);
+      assert.equal(
+        r.stdout,
+        [
+          `Conferindo ${ENDERECO}`,
+          ...INTEGRO.map(([nome, detalhe]) => `✔ ${nome}: ${detalhe}`),
+          "",
+        ].join("\n"),
+      );
+      assert.equal(
+        await readFile(resumo, "utf8"),
+        [
+          "antes",
+          `### Conferência de ${ENDERECO}`,
+          "",
+          "| | Verificação | Resultado |",
+          "| --- | --- | --- |",
+          ...INTEGRO.map(([nome, detalhe]) => `| ✔ | ${nome} | ${detalhe} |`),
+          "",
+        ].join("\n"),
+      );
+    } finally {
+      await rm(pasta, { recursive: true, force: true });
+    }
+  });
+
+  it("uma verificação falha: sai com 1, anota o erro e escapa a barra vertical no resumo", async () => {
+    const pasta = await mkdtemp(join(tmpdir(), "conferir-hospedagem-"));
+    try {
+      const resumo = join(pasta, "resumo.md");
+      const r = executar("hospedagem-quebrada", resumo);
+      const [, ...resto] = INTEGRO;
+
+      assert.equal(r.status, 1);
+      assert.equal(
+        r.stdout,
+        [
+          `Conferindo ${ENDERECO}`,
+          `✖ Página inicial: ${QUEBRADO}`,
+          `::error title=Hospedagem::Página inicial: ${QUEBRADO}`,
+          ...resto.map(([nome, detalhe]) => `✔ ${nome}: ${detalhe}`),
+          "",
+        ].join("\n"),
+      );
+      const linhas = (await readFile(resumo, "utf8")).split("\n");
+      // Escrita à mão: as duas barras do valor escapadas, não só a primeira.
+      assert.equal(
+        linhas[4],
+        '| ✖ | Página inicial | referrer-policy: esperado "no-referrer", recebido "origin\\|strict-origin\\|unsafe-url" |',
+      );
+    } finally {
+      await rm(pasta, { recursive: true, force: true });
+    }
+  });
+
+  it("sem GITHUB_STEP_SUMMARY, ou com ele vazio, não escreve resumo e não quebra", () => {
+    for (const resumo of [undefined, ""]) {
+      const r = executar("hospedagem-integra", resumo);
+
+      assert.equal(r.stderr, "", String(resumo));
+      assert.equal(r.status, 0, String(resumo));
+    }
+  });
+
+  it("importado por outro módulo, não roda a conferência", async () => {
+    const pasta = await mkdtemp(join(tmpdir(), "conferir-hospedagem-"));
+    try {
+      const importador = join(pasta, "importador.mjs");
+      await writeFile(importador, `import ${JSON.stringify(pathToFileURL(SCRIPT).href)};\n`);
+      for (const argumentos of [
+        [importador],
+        ["--input-type=module", "-e", `import ${JSON.stringify(pathToFileURL(SCRIPT).href)};`],
+      ]) {
+        const r = spawnSync(process.execPath, ["--import", FETCH_FALSO, ...argumentos], {
+          cwd: RAIZ,
+          encoding: "utf8",
+          env: { ...process.env, FETCH_FALSO: "proibido" },
+        });
+
+        assert.equal(r.stderr, "", argumentos.join(" "));
+        assert.equal(r.stdout, "", argumentos.join(" "));
+        assert.equal(r.status, 0, argumentos.join(" "));
+      }
+    } finally {
+      await rm(pasta, { recursive: true, force: true });
+    }
   });
 });
