@@ -78,13 +78,41 @@ const semRede = () => {
 /**
  * Resposta que só termina quando o tempo limite aborta a requisição.
  *
+ * Sem `signal`, a promessa nunca terminaria e o teste travaria em vez de falhar: o falso lança na
+ * hora.
+ *
  * @param {RequestInit} opcoes - Opções recebidas pelo `fetch` falso.
  * @returns {Promise<Response>} Promessa que rejeita quando o sinal aborta.
+ * @throws {assert.AssertionError} Se a requisição veio sem `signal`.
  */
-const travado = (opcoes) =>
-  new Promise((_resolver, rejeitar) => {
-    opcoes.signal?.addEventListener("abort", () => rejeitar(opcoes.signal?.reason));
+const travado = (opcoes) => {
+  const sinal = opcoes.signal;
+  if (!sinal) {
+    throw new assert.AssertionError({ message: "requisição sem signal: nada a aborta" });
+  }
+  return new Promise((_resolver, rejeitar) => {
+    sinal.addEventListener("abort", () => rejeitar(sinal.reason));
   });
+};
+
+/**
+ * Troca o `AbortSignal.timeout` por um que guarda o prazo pedido e aborta na volta seguinte do
+ * laço de eventos: o caminho do tempo esgotado roda sem espera real. Desfaça com
+ * `mock.restoreAll()`.
+ *
+ * @returns {number[]} Os prazos pedidos, em ms, na ordem.
+ */
+const tempoFalso = () => {
+  /** @type {number[]} */
+  const prazos = [];
+  mock.method(AbortSignal, "timeout", (/** @type {number} */ ms) => {
+    prazos.push(ms);
+    const controle = new AbortController();
+    setImmediate(() => controle.abort(new DOMException("tempo esgotado", "TimeoutError")));
+    return controle.signal;
+  });
+  return prazos;
+};
 
 // ---------------------------------------------------------------------------
 // CAMINHO FELIZ
@@ -170,7 +198,9 @@ describe("consultarTxt: fallback para o Google", () => {
     });
   }
 
-  it("cai para o Google quando o tempo esgota", async () => {
+  it("cai para o Google quando o tempo esgota", async (t) => {
+    t.after(() => mock.restoreAll());
+    const prazos = tempoFalso();
     const { buscar } = criarBuscar({
       cloudflare: travado,
       google: () => respostaJson({ Status: 0, Answer: [{ type: 16, data: "v=spf1 -all" }] }),
@@ -184,6 +214,8 @@ describe("consultarTxt: fallback para o Google", () => {
       registros: ["v=spf1 -all"],
       resolvedor: "google",
     });
+    // O prazo pedido vale para cada resolvedor.
+    assert.deepEqual(prazos, [10, 10]);
   });
 
   it("devolve o código resolvedores-indisponiveis quando os dois falham", async () => {
@@ -202,12 +234,68 @@ describe("consultarTxt: fallback para o Google", () => {
     assert.equal(chamadas.length, 2);
   });
 
-  it("devolve falha quando os dois travam até o tempo esgotar", async () => {
-    const { buscar } = criarBuscar({ cloudflare: travado, google: travado });
+  it("devolve falha quando os dois travam até o tempo esgotar", async (t) => {
+    t.after(() => mock.restoreAll());
+    const prazos = tempoFalso();
+    const { buscar, chamadas } = criarBuscar({ cloudflare: travado, google: travado });
 
     const resultado = await consultarTxt("_dmarc.exemplo.com.br", { buscar, tempoLimiteMs: 10 });
 
-    assert.equal(resultado.ok, false);
+    assert.deepEqual(resultado, { ok: false, motivo: "resolvedores-indisponiveis" });
+    assert.equal(chamadas.length, 2);
+    assert.deepEqual(prazos, [10, 10]);
+  });
+
+  it("sem tempoLimiteMs, cada resolvedor tem 5 s", async (t) => {
+    t.after(() => mock.restoreAll());
+    const prazos = tempoFalso();
+    const { buscar } = criarBuscar({
+      cloudflare: semRede,
+      google: () => respostaJson({ Status: 0 }),
+    });
+
+    await consultarTxt("_dmarc.exemplo.com.br", { buscar });
+
+    assert.deepEqual(prazos, [5000, 5000]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// FETCH DA PLATAFORMA
+// ---------------------------------------------------------------------------
+
+describe("consultarTxt: sem buscar, usa o fetch global", () => {
+  it("chama o fetch global com a URL e as opções de privacidade", async (t) => {
+    t.after(() => mock.restoreAll());
+    /** @type {Chamada[]} */
+    const chamadas = [];
+    mock.method(
+      globalThis,
+      "fetch",
+      async (/** @type {string} */ url, /** @type {RequestInit} */ opcoes) => {
+        chamadas.push({ url: String(url), opcoes });
+        return respostaJson(comTxt("v=DMARC1; p=none"));
+      },
+    );
+
+    const resultado = await consultarTxt("_dmarc.exemplo.com.br");
+
+    assert.deepEqual(resultado, {
+      ok: true,
+      situacao: "encontrado",
+      registros: ["v=DMARC1; p=none"],
+      resolvedor: "cloudflare",
+    });
+    assert.equal(chamadas.length, 1);
+    assert.equal(
+      chamadas[0]?.url,
+      "https://cloudflare-dns.com/dns-query?name=_dmarc.exemplo.com.br&type=TXT",
+    );
+    const opcoes = chamadas[0]?.opcoes;
+    assert.equal(opcoes?.credentials, "omit");
+    assert.equal(opcoes?.referrerPolicy, "no-referrer");
+    assert.equal(opcoes?.redirect, "error");
+    assert.ok(opcoes?.signal instanceof AbortSignal);
   });
 });
 
@@ -246,32 +334,35 @@ describe("consultarTxt: respostas definitivas não fazem fallback", () => {
 // ---------------------------------------------------------------------------
 
 describe("consultarTxt: nome malformado", () => {
-  /** @type {string[]} */
+  /** @type {Array<[string, string]>} Nome malformado e o código da recusa de `validarNomeDns`. */
   const nomes = [
-    "",
-    "exemplo .com.br",
-    "exemplo.com&name=outro.com",
-    "exemplo.com?x=1",
-    "exemplo.com#topo",
-    "exemplo.com/pagina",
-    "exemplo%2ecom",
-    "a..b",
-    `${"a".repeat(64)}.com`,
+    ["", "nome-vazio"],
+    ["exemplo .com.br", "nome-caractere-invalido"],
+    ["exemplo.com&name=outro.com", "nome-caractere-invalido"],
+    ["exemplo.com?x=1", "nome-caractere-invalido"],
+    ["exemplo.com#topo", "nome-caractere-invalido"],
+    ["exemplo.com/pagina", "nome-caractere-invalido"],
+    ["exemplo%2ecom", "nome-caractere-invalido"],
+    ["a..b", "nome-parte-vazia"],
+    [`${"a".repeat(64)}.com`, "nome-parte-comprida-demais"],
   ];
 
-  for (const nome of nomes) {
-    it(`recusa "${nome.slice(0, 30)}" sem chamar o fetch`, async () => {
+  for (const [nome, motivo] of nomes) {
+    it(`recusa "${nome.slice(0, 30)}" com ${motivo}, sem chamar o fetch`, async () => {
       const { buscar, chamadas } = criarBuscar({ cloudflare: () => respostaJson({ Status: 0 }) });
 
       const resultado = await consultarTxt(nome, { buscar });
 
-      assert.equal(resultado.ok, false);
+      assert.deepEqual(resultado, { ok: false, motivo });
       assert.equal(chamadas.length, 0);
     });
   }
 
   it("lança TypeError se o nome nem é texto (erro de programação)", async () => {
-    await assert.rejects(() => consultarTxt(/** @type {any} */ (42)), TypeError);
+    await assert.rejects(() => consultarTxt(/** @type {any} */ (42)), {
+      name: "TypeError",
+      message: "consultarTxt espera o nome como texto.",
+    });
   });
 });
 
@@ -342,8 +433,10 @@ describe("consultarUm: o código de cada falha de um resolvedor", () => {
     });
   });
 
-  it("rede fora do ar, tempo esgotado ou corpo torto devolvem consulta-falhou", async () => {
-    for (const rede of [semRede, () => new Response("<html>não é json</html>")]) {
+  it("rede fora do ar, tempo esgotado ou corpo torto devolvem consulta-falhou", async (t) => {
+    t.after(() => mock.restoreAll());
+    tempoFalso();
+    for (const rede of [semRede, travado, () => new Response("<html>não é json</html>")]) {
       assert.deepEqual(await consultar(rede), { ok: false, motivo: "consulta-falhou" });
     }
   });

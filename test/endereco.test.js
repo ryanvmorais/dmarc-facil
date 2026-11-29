@@ -51,7 +51,7 @@ describe("lerDominioDoEndereco", () => {
   it("corta um parâmetro gigante", () => {
     const busca = `?dominio=${"a".repeat(100_000)}`;
 
-    assert.ok(lerDominioDoEndereco(busca).length <= 512);
+    assert.equal(lerDominioDoEndereco(busca), "a".repeat(512));
   });
 });
 

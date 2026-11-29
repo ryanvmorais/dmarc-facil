@@ -235,6 +235,26 @@ describe("lerResposta: entrada torta ou hostil", () => {
     assert.deepEqual(resultado, { ok: true, situacao: "sem-registro", registros: [] });
   });
 
+  it("o teto do data bruto decide sozinho: texto curto com data acima de 8.192 é descartado", () => {
+    // Aspas e espaços contam no bruto e somem no texto: o texto lido (4.000 caracteres) cabe no
+    // teto do texto, então só o teto do bruto separa os dois casos.
+    const conteudo = "a".repeat(4000);
+    const noTeto = `"${conteudo}"${" ".repeat(8192 - conteudo.length - 2)}`;
+    const umAcima = `${noTeto} `;
+    assert.equal(noTeto.length, 8192);
+
+    assert.deepEqual(lerResposta(comResposta([txt(noTeto)]), "cloudflare"), {
+      ok: true,
+      situacao: "encontrado",
+      registros: [conteudo],
+    });
+    assert.deepEqual(lerResposta(comResposta([txt(umAcima)]), "cloudflare"), {
+      ok: true,
+      situacao: "sem-registro",
+      registros: [],
+    });
+  });
+
   it("devolve marcação HTML intacta, como texto", () => {
     const hostil = "<script>alert(1)</script><img src=x onerror=alert(2)>";
     const resultado = lerResposta(comResposta([txt(`"${hostil}"`)]), "cloudflare");

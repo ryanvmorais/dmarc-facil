@@ -82,10 +82,24 @@ describe("_headers: regra /*", () => {
   });
 
   it("desliga os recursos de hardware que a página não usa", async () => {
-    const politica = (await cabecalhosGerais()).get("permissions-policy") ?? "";
-    for (const recurso of ["camera", "microphone", "geolocation", "payment", "usb"]) {
-      assert.match(politica, new RegExp(`${recurso}=\\(\\)`));
-    }
+    // O valor inteiro: cada recurso desligado, na ordem do arquivo. Tirar um da lista, ou trocar
+    // `()` por `(self)`, muda o valor.
+    assert.equal(
+      (await cabecalhosGerais()).get("permissions-policy"),
+      [
+        "camera=()",
+        "microphone=()",
+        "geolocation=()",
+        "payment=()",
+        "usb=()",
+        "bluetooth=()",
+        "serial=()",
+        "accelerometer=()",
+        "gyroscope=()",
+        "magnetometer=()",
+        "interest-cohort=()",
+      ].join(", "),
+    );
   });
 
   it("manda o HSTS por um ano, sem includeSubDomains e sem preload (ADR-3)", async () => {
@@ -126,6 +140,18 @@ describe("_headers: Content-Security-Policy", () => {
     ];
     for (const politica of politicas) {
       assert.doesNotMatch(politica, /unsafe-inline|unsafe-eval/);
+    }
+  });
+
+  it("a <meta> da 404 é a política decidida, sem script nem conexão", async () => {
+    // Diretiva que falta afrouxa sem que nenhum valor apareça: `base-uri` e `form-action` não
+    // herdam do `default-src`. Por isso o valor inteiro, e não só "os valores que estão lá".
+    for (const pagina of ["404.html", "en/404.html"]) {
+      assert.equal(
+        cspDaMeta(await ler(pagina)),
+        "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'",
+        pagina,
+      );
     }
   });
 
