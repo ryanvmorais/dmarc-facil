@@ -35,8 +35,13 @@ describe("urlHttps", () => {
     ["relativa", "/pagina"],
     ["malformada", "https://"],
     ["com credencial", "https://usuario:senha@exemplo.com.br/"],
+    // Cada parte da credencial sozinha: a recusa de uma não pode depender da outra.
+    ["só com usuário", "https://usuario@exemplo.com.br/"],
+    ["só com senha", "https://:senha@exemplo.com.br/"],
     ["vazia", ""],
     ["não é texto", 42],
+    // Um `URL` https válido: só a guarda de tipo o recusa (o `new URL` o aceitaria).
+    ["não é texto, mesmo sendo uma URL https", new URL("https://exemplo.com.br/")],
   ];
 
   for (const [rotulo, entrada] of recusadas) {
@@ -59,31 +64,153 @@ describe("criar: tags e atributos", () => {
     );
 
     assert.equal(no.tag, "div");
+    // Elemento HTML nasce de `createElement` (sem namespace), não de `createElementNS`.
+    assert.equal(no.namespace, "");
     assert.deepEqual(no.atributos, { class: "cartao", "aria-live": "polite" });
     assert.equal(no.texto(), "texto dentro");
   });
 
+  // As listas de `dom.js`, escritas aqui na mesma ordem: tirar uma tag ou um atributo da lista
+  // quebra o desenho da página, e acrescentar um é decisão consciente que muda este teste também.
   /** @type {string[]} */
-  const tagsRecusadas = ["script", "iframe", "img", "style", "object", "link", "meta", "SCRIPT"];
+  const tagsHtml = [
+    "div",
+    "section",
+    "p",
+    "h2",
+    "h3",
+    "ol",
+    "ul",
+    "li",
+    "span",
+    "strong",
+    "code",
+    "a",
+    "details",
+    "summary",
+    "button",
+    "form",
+    "label",
+    "input",
+  ];
 
-  for (const tag of tagsRecusadas) {
-    it(`recusa a tag ${tag}`, () => {
-      assert.throws(() => criar(criarDocumentoFalso(), tag), TypeError);
+  for (const tag of tagsHtml) {
+    it(`aceita a tag ${tag}, como elemento HTML`, () => {
+      const no = falso(criar(criarDocumentoFalso(), tag));
+
+      assert.equal(no.tag, tag);
+      assert.equal(no.namespace, "");
     });
   }
 
   /** @type {string[]} */
-  const atributosRecusados = ["onclick", "onerror", "ONLOAD", "style", "srcdoc", "src", "target"];
+  const tagsRecusadas = [
+    "script",
+    "iframe",
+    "img",
+    "style",
+    "object",
+    "link",
+    "meta",
+    "SCRIPT",
+    // Quase-acertos das tags aceitas.
+    "h1",
+    "DIV",
+    "sections",
+  ];
 
-  for (const nome of atributosRecusados) {
-    it(`recusa o atributo ${nome}`, () => {
-      assert.throws(() => criar(criarDocumentoFalso(), "div", { [nome]: "x" }), TypeError);
+  for (const tag of tagsRecusadas) {
+    it(`recusa a tag ${tag}`, () => {
+      assert.throws(() => criar(criarDocumentoFalso(), tag), {
+        name: "TypeError",
+        message: `Tag fora da lista: "${tag}".`,
+      });
+    });
+  }
+
+  /** @type {string[]} */
+  const atributos = [
+    "class",
+    "id",
+    "href",
+    "rel",
+    "type",
+    "value",
+    "for",
+    "name",
+    "role",
+    "disabled",
+    "hidden",
+    "tabindex",
+    "autocomplete",
+    "placeholder",
+    "viewBox",
+    "d",
+    "fill",
+    "fill-rule",
+    "width",
+    "height",
+    "stroke",
+    "stroke-width",
+    "stroke-linecap",
+    "stroke-linejoin",
+    "focusable",
+    "aria-label",
+    "aria-live",
+  ];
+
+  for (const nome of atributos) {
+    it(`aceita o atributo ${nome}`, () => {
+      // `href` só aceita https; o resto recebe um valor qualquer.
+      const valor = nome === "href" ? "https://exemplo.com.br/" : "1";
+      const no = falso(criar(criarDocumentoFalso(), "a", { [nome]: valor, rel: "noopener" }));
+
+      assert.equal(no.atributos[nome], nome === "rel" ? "noopener" : valor);
+    });
+  }
+
+  // `on*` e `style` caem na guarda própria, antes da lista: a mensagem diz qual guarda recusou.
+  /** @type {string[]} */
+  const atributosPerigosos = ["onclick", "onerror", "ONLOAD", "onAuxClick", "style", "STYLE"];
+
+  for (const nome of atributosPerigosos) {
+    it(`recusa o atributo ${nome} pela guarda de evento e estilo`, () => {
+      assert.throws(() => criar(criarDocumentoFalso(), "div", { [nome]: "x" }), {
+        name: "TypeError",
+        message: `Atributo recusado: "${nome}".`,
+      });
+    });
+  }
+
+  /** @type {string[]} */
+  const atributosForaDaLista = [
+    "srcdoc",
+    "src",
+    "target",
+    // Quase-acertos do `aria-*`: prefixo antes, número, hífen a mais e o prefixo sozinho.
+    "data-aria-label",
+    "aria-label1",
+    "aria-label-x",
+    "aria-",
+  ];
+
+  for (const nome of atributosForaDaLista) {
+    it(`recusa o atributo ${nome} pela lista`, () => {
+      assert.throws(() => criar(criarDocumentoFalso(), "div", { [nome]: "x" }), {
+        name: "TypeError",
+        message: `Atributo fora da lista: "${nome}".`,
+      });
     });
   }
 
   it("omite o atributo com false, null e undefined, e deixa true sem valor", () => {
     const no = falso(
-      criar(criarDocumentoFalso(), "button", { disabled: true, hidden: false, id: null }),
+      criar(criarDocumentoFalso(), "button", {
+        disabled: true,
+        hidden: false,
+        id: null,
+        class: undefined,
+      }),
     );
 
     assert.deepEqual(no.atributos, { disabled: "" });
@@ -118,6 +245,20 @@ describe("criar: href", () => {
 
     assert.equal(no.atributos["href"], "https://exemplo.com.br/");
     assert.equal(no.atributos["rel"], "noopener noreferrer");
+  });
+
+  it("grava o href normalizado pelo URL, não o texto recebido", () => {
+    const no = falso(criar(criarDocumentoFalso(), "a", { href: "HTTPS://Exemplo.com.br" }, "doc"));
+
+    assert.equal(no.atributos["href"], "https://exemplo.com.br/");
+  });
+
+  it("mantém o rel que o chamador deu", () => {
+    const no = falso(
+      criar(criarDocumentoFalso(), "a", { href: "https://exemplo.com.br/", rel: "noreferrer" }),
+    );
+
+    assert.equal(no.atributos["rel"], "noreferrer");
   });
 
   /** @type {string[]} */
