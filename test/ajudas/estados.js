@@ -23,17 +23,28 @@ import { chaveRsa } from "./chave-sintetica.js";
 export const DOMINIO = "exemplo.com.br";
 // Registro DKIM sintético (chave RSA de 2048 bits fabricada em chave-sintetica.js).
 export const REGISTRO_DKIM = `v=DKIM1; k=rsa; p=${chaveRsa(2048)}`;
+// Mais consultas do que qualquer estado montado aqui pede (a busca do DKIM faz até 40, a
+// caminhada do SPF dos testes, menos de 20).
+const TETO_DE_CONSULTAS = 100;
 
 /**
  * Consulta falsa: nome → registros TXT; o nome que falta não tem registro, e `FALHA` faz a
  * consulta falhar como falha a rede.
  *
+ * A resposta não espera relógio nenhum, então um laço que não para de consultar nunca cederia a
+ * vez ao prazo do teste: passado o teto de consultas, a falsa lança e o teste falha.
+ *
  * @param {Record<string, string[] | "FALHA">} [mapa] - Registros por nome DNS.
  * @returns {Consulta} A função de consulta.
  */
-export const consultaDe =
-  (mapa = {}) =>
-  async (nome) => {
+export const consultaDe = (mapa = {}) => {
+  let consultas = 0;
+  /** @type {Consulta} */
+  const consulta = async (nome) => {
+    consultas += 1;
+    if (consultas > TETO_DE_CONSULTAS) {
+      throw new Error(`consulta além do teto de ${TETO_DE_CONSULTAS}: ${nome}`);
+    }
     const resposta = mapa[nome];
     if (resposta === "FALHA") {
       return {
@@ -48,6 +59,8 @@ export const consultaDe =
       resolvedor: "cloudflare",
     };
   };
+  return consulta;
+};
 
 /**
  * @param {string[]} registros - Textos TXT de `_dmarc.exemplo.com.br`.

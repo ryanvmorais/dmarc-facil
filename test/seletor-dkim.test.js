@@ -134,6 +134,16 @@ describe("juntarSeletores", () => {
     assert.equal(resultado.cortados, 51 - MAXIMO_SELETORES);
   });
 
+  it("o teto é de 40 seletores: o 40º entra e o 41º é cortado", () => {
+    // Número escrito à mão: a constante importada mudaria junto com o teto.
+    const digitados = Array.from({ length: 41 }, (_, i) => `sel${i}`);
+    const resultado = juntarSeletores([], digitados);
+
+    assert.equal(resultado.seletores.length, 40);
+    assert.equal(resultado.seletores.at(-1), "sel39");
+    assert.equal(resultado.cortados, 1);
+  });
+
   it("não conta como cortado o repetido nem o inválido", () => {
     const comuns = Array.from({ length: MAXIMO_SELETORES }, (_, i) => `c${i}`);
     assert.deepEqual(juntarSeletores(comuns, ["c0", "a/b", "novo"]), {

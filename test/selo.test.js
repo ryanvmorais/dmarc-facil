@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { calcularSelo } from "../public/js/selo.js";
+import { chaveRsa } from "./ajudas/chave-sintetica.js";
 import {
   DOMINIO,
   estadoDkim,
@@ -167,6 +168,18 @@ describe("calcularSelo: SPF", () => {
 
     assert.equal(calcularSelo(textos, "spf", estado).estado, "atencao");
   });
+
+  it("leitura incompleta com erro continua problema", async () => {
+    const estado = await estadoSpf({
+      [DOMINIO]: ["v=spf1 include:filho.exemplo.com.br +all"],
+      "filho.exemplo.com.br": "FALHA",
+    });
+    assert.ok(estado.fase === "pronto");
+    assert.equal(estado.resultado.consultas.incompleta, true);
+    assert.ok(estado.resultado.achados.some((achado) => achado.gravidade === "erro"));
+
+    assert.equal(calcularSelo(textos, "spf", estado).estado, "problema");
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -228,6 +241,19 @@ describe("calcularSelo: DKIM", () => {
     assert.equal(estado.resultado.situacao, "encontrado");
     assert.equal(estado.resultado.incompleta, true);
 
-    assert.notEqual(calcularSelo(textos, "dkim", estado).estado, "ok");
+    assert.deepEqual(calcularSelo(textos, "dkim", estado), { estado: "atencao", texto: "Atenção" });
+  });
+
+  it("encontrado com erro e parte dos seletores sem verificar continua problema", async () => {
+    const estado = await estadoDkim(["google", "a"], {
+      [NOME_GOOGLE]: [`v=DKIM1; k=rsa; p=${chaveRsa(512)}`],
+      "a._domainkey.exemplo.com.br": "FALHA",
+    });
+    assert.ok(estado.fase === "pronto");
+    assert.equal(estado.resultado.situacao, "encontrado");
+    assert.equal(estado.resultado.incompleta, true);
+    assert.equal(estado.resultado.achados[0]?.gravidade, "erro");
+
+    assert.equal(calcularSelo(textos, "dkim", estado).estado, "problema");
   });
 });

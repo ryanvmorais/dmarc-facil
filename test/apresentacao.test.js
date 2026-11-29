@@ -70,6 +70,19 @@ describe("cortarTexto", () => {
     assert.equal(texto, "a�b�c�d�e");
   });
 
+  it("troca cada ponta das faixas de inversão e deixa os vizinhos de fora", () => {
+    // As faixas são U+202A a U+202E e U+2066 a U+2069: as quatro pontas viram o marcador.
+    for (const ponta of ["‪", "‮", "⁦", "⁩", "\u007F", "\u009F"]) {
+      const codigo = ponta.codePointAt(0)?.toString(16) ?? "";
+      assert.equal(cortarTexto(`a${ponta}b`, 100).texto, "a�b", codigo);
+    }
+    // O vizinho de fora de cada ponta é texto comum e passa igual.
+    for (const vizinho of [" ", " ", "⁥", "⁪"]) {
+      const codigo = vizinho.codePointAt(0)?.toString(16) ?? "";
+      assert.equal(cortarTexto(`a${vizinho}b`, 100).texto, `a${vizinho}b`, codigo);
+    }
+  });
+
   it("não parte um emoji ao meio", () => {
     const { texto } = cortarTexto("😀😀😀", 2);
 
@@ -122,13 +135,22 @@ describe("partirCodigo", () => {
 // ---------------------------------------------------------------------------
 
 describe("lerSeletoresDigitados", () => {
-  it("separa por vírgula, espaço e quebra de linha", () => {
+  it("separa por vírgula, ponto e vírgula, espaço, tabulação e quebra de linha", () => {
     const { validos, recusados } = lerSeletoresDigitados(
       textos,
-      "k1, meuprovedor\nsel2   sel3,,\n",
+      "k1, meuprovedor\nsel2   sel3,,\nsel4;sel5\tsel6,sel7",
     );
 
-    assert.deepEqual(validos, ["k1", "meuprovedor", "sel2", "sel3"]);
+    assert.deepEqual(validos, [
+      "k1",
+      "meuprovedor",
+      "sel2",
+      "sel3",
+      "sel4",
+      "sel5",
+      "sel6",
+      "sel7",
+    ]);
     assert.deepEqual(recusados, []);
   });
 
@@ -161,7 +183,7 @@ describe("lerSeletoresDigitados", () => {
 
     assert.deepEqual(validos, []);
     assert.equal(recusados[0]?.texto, "<script>alert(1)</script>");
-    assert.ok((recusados[1]?.texto.length ?? 0) <= 41);
+    assert.equal(recusados[1]?.texto, `${"x".repeat(40)}…`);
   });
 });
 
@@ -288,8 +310,8 @@ describe("apresentarDmarc", () => {
     const cartao = apresentarDmarc(textos, estadoDmarc([hostil]));
 
     assert.equal(cartao.registro?.cortado, true);
-    assert.ok((cartao.registro?.texto.length ?? 0) <= 1001);
-    assert.match(cartao.registro?.texto ?? "", /^v=DMARC1; p=none; <script>/);
+    // Os primeiros 1000 caracteres, intactos, e as reticências.
+    assert.equal(cartao.registro?.texto, `${hostil.slice(0, 1000)}…`);
   });
 
   it("rua aparece como texto no registro e nenhum campo do cartão é link mailto:", () => {
@@ -311,7 +333,7 @@ describe("apresentarDmarc", () => {
     const cartao = apresentarDmarc(textos, estado);
     const ultimo = cartao.achados.at(-1);
 
-    assert.ok((ultimo?.detalhe?.length ?? 0) <= 121);
+    assert.equal(ultimo?.detalhe, `${"z".repeat(120)}…`);
   });
 
   it("mantém os achados na ordem do módulo", () => {

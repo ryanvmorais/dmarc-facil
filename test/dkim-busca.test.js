@@ -64,6 +64,11 @@ const criarConsulta = (respostas = {}, { atrasos = {}, atrasoPadrao = 1 } = {}) 
 
   /** @type {Consulta} */
   const consulta = async (pedido) => {
+    // Uma busca consulta no máximo MAXIMO_SELETORES nomes. Passado o teto, o laço dos
+    // trabalhadores não parou: a falsa lança, e o teste falha em vez de rodar para sempre.
+    if (chamadas.length >= MAXIMO_SELETORES) {
+      throw new Error(`consulta além do teto de ${MAXIMO_SELETORES}: ${pedido}`);
+    }
     chamadas.push(pedido);
     emAndamento += 1;
     pico = Math.max(pico, emAndamento);
@@ -113,7 +118,17 @@ describe("RF-06 — concorrência limitada", () => {
     });
   }
 
-  for (const concorrencia of [0, -1, 2.5, 99, "3", null, NaN]) {
+  it("aceita a concorrencia máxima de 10", async () => {
+    const falsa = criarConsulta({}, { atrasoPadrao: 3 });
+    aceita(
+      await buscarDkim("exemplo.com.br", seletoresNumerados(12), falsa.consulta, {
+        concorrencia: 10,
+      }),
+    );
+    assert.equal(falsa.pico(), 10);
+  });
+
+  for (const concorrencia of [0, -1, 2.5, 11, 99, "3", null, NaN]) {
     it(`volta ao padrão de 6 com concorrencia ${String(concorrencia)}`, async () => {
       const falsa = criarConsulta({}, { atrasoPadrao: 3 });
       aceita(
@@ -237,6 +252,15 @@ describe("RF-06 — resumo da busca", () => {
     assert.deepEqual(busca.achados, []);
   });
 
+  it("a falha sem valor não ganha o campo valor", async () => {
+    const falsa = criarConsulta({ [nome("a")]: { ok: false, motivo: "tempo-esgotado" } });
+    const busca = aceita(await buscarDkim("exemplo.com.br", ["a"], falsa.consulta));
+
+    assert.deepEqual(busca.seletores, [
+      { seletor: "a", nome: nome("a"), estado: "nao-verificado", motivo: "tempo-esgotado" },
+    ]);
+  });
+
   it("continua encontrado, mas incompleta, quando um seletor falhou e outro tem registro", async () => {
     const falsa = criarConsulta({
       [nome("a")]: { ok: false, motivo: "resolvedor-http", valor: 503 },
@@ -274,10 +298,20 @@ describe("RF-06 — falhas de rede", () => {
       busca.seletores.map((item) => item.interrompido === true),
       seletores.map((_, i) => i >= 3),
     );
-    assert.equal(busca.seletores[0]?.motivo, "resolvedor-http");
-    assert.equal(busca.seletores[0]?.valor, 503);
-    assert.equal(busca.seletores[5]?.motivo, undefined);
-    assert.equal(busca.seletores[5]?.valor, undefined);
+    // O que falhou guarda o motivo; o que nem foi tentado sai não verificado e interrompido.
+    assert.deepEqual(busca.seletores[0], {
+      seletor: "s0",
+      nome: nome("s0"),
+      estado: "nao-verificado",
+      motivo: "resolvedor-http",
+      valor: 503,
+    });
+    assert.deepEqual(busca.seletores[5], {
+      seletor: "s5",
+      nome: nome("s5"),
+      estado: "nao-verificado",
+      interrompido: true,
+    });
     assert.deepEqual(busca.achados, [{ codigo: "busca-interrompida", gravidade: "aviso" }]);
   });
 
@@ -309,6 +343,27 @@ describe("RF-06 — falhas de rede", () => {
     );
     assert.equal(falsa.chamadas.length, 1);
   });
+
+  // Com todo seletor falhando e uma consulta por vez, o número de chamadas é o limite usado.
+  for (const [maximoFalhas, chamadas] of /** @type {const} */ ([
+    [10, 10],
+    [11, 3],
+    [0, 3],
+    [2.5, 3],
+    ["5", 3],
+  ])) {
+    it(`com maximoFalhas ${String(maximoFalhas)}, para depois de ${chamadas} falhas`, async () => {
+      const seletores = seletoresNumerados(12);
+      const falsa = criarConsulta(Object.fromEntries(seletores.map((s) => [nome(s), falha])));
+      aceita(
+        await buscarDkim("exemplo.com.br", seletores, falsa.consulta, {
+          concorrencia: 1,
+          maximoFalhas: /** @type {*} */ (maximoFalhas),
+        }),
+      );
+      assert.equal(falsa.chamadas.length, chamadas);
+    });
+  }
 
   it("não abre consulta nova depois da terceira falha, só deixa terminar as em andamento", async () => {
     // As três primeiras falham cedo e as outras demoram: quando a terceira falha chega, duas
@@ -393,37 +448,39 @@ describe("RF-08 — domínio", () => {
     assert.deepEqual(falsa.chamadas, [nome("google")]);
   });
 
-  for (const dominio of [
-    "",
-    "exemplo",
-    "localhost",
-    "192.0.2.1",
-    "exemplo.com.br:8080",
-    "a b.com",
+  for (const [dominio, motivo] of [
+    ["", "dominio-vazio"],
+    ["exemplo", "dominio-incompleto"],
+    ["localhost", "dominio-incompleto"],
+    ["192.0.2.1", "dominio-e-ip"],
+    ["exemplo.com.br:8080", "dominio-com-porta-ou-ipv6"],
+    ["a b.com", "dominio-invalido"],
   ]) {
-    it(`recusa o domínio "${dominio}" sem consultar`, async () => {
+    it(`recusa o domínio "${dominio}" com ${motivo}, sem consultar`, async () => {
       const falsa = criarConsulta();
       const busca = await buscarDkim(dominio, ["google"], falsa.consulta);
-      assert.equal(busca.ok, false);
-      assert.ok(!busca.ok && busca.motivo.startsWith("dominio-"));
+      assert.deepEqual(busca, { ok: false, motivo });
       assert.equal(falsa.chamadas.length, 0);
     });
   }
 
-  it("recusa o que não é texto sem consultar", async () => {
+  it("recusa o que não é texto como domínio vazio, sem consultar", async () => {
     for (const dominio of [undefined, null, 42, {}, ["exemplo.com.br"]]) {
       const falsa = criarConsulta();
       const busca = await buscarDkim(dominio, ["google"], falsa.consulta);
-      assert.equal(busca.ok, false);
+      assert.deepEqual(busca, { ok: false, motivo: "dominio-vazio" }, String(dominio));
       assert.equal(falsa.chamadas.length, 0);
     }
   });
 
-  it("lança TypeError se a consulta não é função (erro de programação)", async () => {
-    await assert.rejects(
-      buscarDkim("exemplo.com.br", ["google"], /** @type {*} */ (undefined)),
-      TypeError,
-    );
+  it("lança TypeError se a consulta não é função (erro de programação), antes de olhar o domínio", async () => {
+    // Com o domínio vazio, sem a guarda a função devolveria a recusa em vez de lançar.
+    for (const dominio of ["exemplo.com.br", ""]) {
+      await assert.rejects(buscarDkim(dominio, ["google"], /** @type {*} */ (undefined)), {
+        name: "TypeError",
+        message: "buscarDkim espera a função de consulta.",
+      });
+    }
   });
 });
 
