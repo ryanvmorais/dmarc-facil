@@ -92,12 +92,27 @@ describe("lerChaveRsa: chaves recusadas", () => {
     ["base64 com `=` no meio", "AAAA=AAA"],
     ["base64 com três `=`", "AAA==="],
     ["texto que não é DER", "bm90IGEga2V5"],
-    ["acima do tamanho máximo", "A".repeat(MAXIMO_BASE64 + 1)],
+    // Múltiplo de 4, para o `atob` não recusar antes pelo resto impossível.
+    ["acima do tamanho máximo", "A".repeat(MAXIMO_BASE64 + 4)],
     ["OID de outro algoritmo", emBase64(spki({ oid: [0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01] }))],
     ["OID de RSA com um byte a menos", emBase64(spki({ oid: OID_RSA.slice(0, -1) }))],
+    ["OID de RSA com um byte a mais", emBase64(spki({ oid: [...OID_RSA, 0x01] }))],
+    // sha1WithRSAEncryption (1.2.840.113549.1.1.5): o mesmo tamanho, só o último byte muda.
+    [
+      "OID de mesmo tamanho e último byte diferente",
+      emBase64(spki({ oid: [...OID_RSA.slice(0, -1), 0x05] })),
+    ],
     ["sem o NULL do algoritmo", emBase64(spki({ nulo: false }))],
+    ["NULL com conteúdo", emBase64(spki({ nuloDer: [0x05, 0x01, 0x00] }))],
+    ["NULL com comprimento indefinido", emBase64(spki({ nuloDer: [0x05, 0x80] }))],
+    [
+      "bytes a mais no algoritmo depois do NULL",
+      emBase64(spki({ sobraNoAlgoritmo: [0x05, 0x00] })),
+    ],
     ["com bits sobrando no BIT STRING", emBase64(spki({ bitsSobrando: 1 }))],
-    ["com bytes a mais no fim", emBase64(spki({ sobra: [0x00] }))],
+    ["bytes a mais no BIT STRING depois da chave", emBase64(spki({ sobraNoCampo: [0x00] }))],
+    ["com bytes a mais dentro do envelope", emBase64(spki({ sobra: [0x00] }))],
+    ["com bytes a mais depois do envelope", emBase64([...spki(), 0x00])],
     ["módulo negativo", emBase64(spki({ moduloDer: der(0x02, modulo(1024, 0x80)) }))],
     ["módulo só de zeros", emBase64(spki({ moduloDer: der(0x02, [0, 0, 0, 0]) }))],
     ["bytes a mais depois do expoente", emBase64(spki({ sobraNaChave: [0x00] }))],
@@ -125,6 +140,19 @@ describe("lerChaveRsa: chaves recusadas", () => {
     for (const entrada of [undefined, null, 42, {}, ["AAAA"]]) {
       assert.deepEqual(lerChaveRsa(/** @type {*} */ (entrada)), recusada);
     }
+  });
+
+  it("recusa 0x80 (indefinido) e o comprimento de 3 bytes, mesmo quando o conteúdo caberia", () => {
+    // A chave de 800 bits tem o envelope de 128 bytes, escrito `0x81 0x80`. Lido como curto,
+    // `0x80` seria 128; com três bytes, `0x83 00 00 80` diria o mesmo tamanho.
+    const certa = spki({ modulo: modulo(800) });
+    assert.deepEqual(certa.slice(0, 3), [0x30, 0x81, 0x80]);
+    assert.deepEqual(lerChaveRsa(emBase64(certa)), { ok: true, bits: 800 });
+    assert.deepEqual(lerChaveRsa(emBase64([0x30, 0x80, ...certa.slice(3)])), recusada);
+    assert.deepEqual(
+      lerChaveRsa(emBase64([0x30, 0x83, 0x00, 0x00, 0x80, ...certa.slice(3)])),
+      recusada,
+    );
   });
 
   it("recusa um comprimento interno maior que o do pai", () => {
@@ -190,8 +218,13 @@ describe("decodificarChave", () => {
   });
 
   it("devolve `undefined` para o que não decodifica", () => {
-    for (const entrada of ["", "   ", "!!!", "A".repeat(MAXIMO_BASE64 + 1), undefined, 7]) {
+    for (const entrada of ["", "   ", "!!!", "A".repeat(MAXIMO_BASE64 + 4), undefined, 7]) {
       assert.equal(decodificarChave(/** @type {*} */ (entrada)), undefined);
     }
+  });
+
+  it("aceita o base64 de exatamente o tamanho máximo", () => {
+    assert.equal(MAXIMO_BASE64 % 4, 0);
+    assert.equal(decodificarChave("A".repeat(MAXIMO_BASE64))?.length, (MAXIMO_BASE64 / 4) * 3);
   });
 });

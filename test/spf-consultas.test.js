@@ -126,21 +126,35 @@ describe("constantes exportadas", () => {
 describe("domínio digitado", () => {
   it("domínio inválido volta ok: false e não consulta", async () => {
     const { consultar, chamadas } = montar({});
-    for (const dominio of ["", "a&b=c.exemplo.net", "exemplo..net", "exemplo net"]) {
+    for (const [dominio, motivo] of /** @type {Array<[string, string]>} */ ([
+      ["", "nome-vazio"],
+      ["a&b=c.exemplo.net", "nome-caractere-invalido"],
+      ["exemplo..net", "nome-parte-vazia"],
+      ["exemplo net", "nome-caractere-invalido"],
+    ])) {
       const r = await lerSpfComConsultas(dominio, consultar);
-      assert.equal(r.ok, false, dominio);
+      assert.deepEqual(r, { ok: false, motivo }, dominio);
     }
     assert.deepEqual(chamadas, []);
   });
 
   it("o que não é texto é erro de programação", async () => {
     const { consultar } = montar({});
-    await assert.rejects(lerSpfComConsultas(/** @type {any} */ (42), consultar), TypeError);
+    await assert.rejects(lerSpfComConsultas(/** @type {any} */ (42), consultar), {
+      name: "TypeError",
+      message: "lerSpfComConsultas espera o domínio como texto.",
+    });
   });
 
   it("falha na consulta do domínio digitado volta ok: false com o motivo", async () => {
     const r = await lerSpfComConsultas(RAIZ, montar({ [RAIZ]: FALHA }).consultar);
     assert.deepEqual(r, { ok: false, motivo: "resolvedor-http", valor: 503 });
+    // Sem `valor` na falha, o resultado não ganha a chave.
+    const semValor = await lerSpfComConsultas(
+      RAIZ,
+      montar({ [RAIZ]: { ok: false, motivo: "rede" } }).consultar,
+    );
+    assert.deepEqual(semValor, { ok: false, motivo: "rede" });
   });
 
   it("o domínio é normalizado antes de consultar", async () => {
@@ -155,8 +169,16 @@ describe("domínio digitado", () => {
       const { r, chamadas } = await caminhar({ [RAIZ]: resposta });
       assert.deepEqual(r.spf, { situacao: "ausente", estagio: "nenhum" });
       assert.equal(r.estagio, "nenhum");
-      assert.equal(r.consultas.total, 0);
+      assert.deepEqual(r.consultas, {
+        total: 0,
+        limite: 10,
+        passouDoLimite: false,
+        incompleta: false,
+        interrompida: false,
+        itens: [],
+      });
       assert.deepEqual(r.achados, []);
+      assert.deepEqual(r.resolvedores, ["cloudflare"]);
       assert.deepEqual(chamadas, [RAIZ]);
     }
   });
@@ -332,12 +354,31 @@ describe("RF-04 — contagem das consultas", () => {
   it("os resolvedores que responderam vêm sem repetição, na ordem", async () => {
     const google = (/** @type {string} */ registro) => ({ ...txt(registro), resolvedor: "google" });
     const { r } = await caminhar({
-      [RAIZ]: "v=spf1 include:a.exemplo.net include:b.exemplo.net include:c.exemplo.net -all",
+      [RAIZ]: google(
+        "v=spf1 include:a.exemplo.net include:b.exemplo.net include:c.exemplo.net -all",
+      ),
       "a.exemplo.net": "v=spf1 -all",
       "b.exemplo.net": google("v=spf1 -all"),
       "c.exemplo.net": "v=spf1 -all",
     });
-    assert.deepEqual(r.resolvedores, ["cloudflare", "google"]);
+    // O da raiz vem primeiro, mesmo sendo o mesmo de um incluído.
+    assert.deepEqual(r.resolvedores, ["google", "cloudflare"]);
+  });
+
+  it("resposta sem resolvedor não entra na lista", async () => {
+    /** @type {(registro: string) => Resposta} */
+    const semResolvedor = (registro) => ({
+      ok: true,
+      situacao: "encontrado",
+      registros: [registro],
+    });
+    const { r } = await caminhar({
+      [RAIZ]: "v=spf1 include:a.exemplo.net -all",
+      "a.exemplo.net": semResolvedor("v=spf1 -all"),
+    });
+    assert.deepEqual(r.resolvedores, ["cloudflare"]);
+    const raiz = await caminhar({ [RAIZ]: semResolvedor("v=spf1 -all") });
+    assert.deepEqual(raiz.r.resolvedores, []);
   });
 });
 
@@ -513,6 +554,26 @@ describe("RF-04 — alvos sem registro, com vários ou inválidos", () => {
       })
     ).r;
     assert.equal(achadosDe(repetido, "modificador-repetido")[0]?.dominio, "rep.exemplo.net");
+  });
+
+  it("achados de mesmo código e domínio que diferem no detalhe ou na tag ficam todos", async () => {
+    // Dois termos repetidos diferentes no registro digitado: o detalhe os distingue.
+    const repetidos = await caminhar({
+      [RAIZ]: "v=spf1 ip4:203.0.113.1 ip4:203.0.113.1 ip4:203.0.113.2 ip4:203.0.113.2 -all",
+    });
+    assert.deepEqual(
+      achadosDe(repetidos.r, "termo-repetido").map((achado) => achado.detalhe),
+      ["ip4:203.0.113.1", "ip4:203.0.113.2"],
+    );
+    // O ciclo pelo include e pelo redirect no mesmo registro: a tag os distingue.
+    const ciclos = await caminhar({
+      [RAIZ]: "v=spf1 include:b.exemplo.net -all",
+      "b.exemplo.net": `v=spf1 include:${RAIZ} redirect=${RAIZ}`,
+    });
+    assert.deepEqual(achadosDe(ciclos.r, "ciclo"), [
+      { codigo: "ciclo", gravidade: "erro", tag: "include", dominio: "b.exemplo.net" },
+      { codigo: "ciclo", gravidade: "erro", tag: "redirect", dominio: "b.exemplo.net" },
+    ]);
   });
 
   it("o achado de um registro que aparece em dois ramos sai uma vez", async () => {
@@ -719,10 +780,17 @@ describe("RF-06 — teto e entrada hostil", () => {
     const { r, chamadas } = await caminhar(mapa);
     assert.equal(r.consultas.total, TETO_CONSULTAS);
     assert.equal(r.consultas.interrompida, true);
-    assert.ok(chamadas.length <= TETO_CONSULTAS + 1);
-    assert.ok(semRepeticao(chamadas));
-    const fundo = r.consultas.itens.at(-1)?.caminho.length ?? 0;
-    assert.ok(fundo <= TETO_CONSULTAS);
+    // A raiz e os 30 incluídos contados; o 31º include já não é contado nem consultado.
+    assert.deepEqual(chamadas, [
+      RAIZ,
+      ...Array.from({ length: 30 }, (_, i) => `n${i + 1}.exemplo.net`),
+    ]);
+    // O último item contado é o include de n30, feito no registro de n29.
+    assert.deepEqual(r.consultas.itens.at(-1), {
+      tipo: "include",
+      alvo: "n30.exemplo.net",
+      caminho: [RAIZ, ...Array.from({ length: 29 }, (_, i) => `n${i + 1}.exemplo.net`)],
+    });
   });
 
   it("diamantes que dariam milhares de contagens param em 30, sem repetir consulta", async () => {

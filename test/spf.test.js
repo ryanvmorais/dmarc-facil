@@ -207,6 +207,8 @@ describe("RF-02 — leitura dos termos", () => {
       "ip6:1::",
       "ip6:::ffff:203.0.113.5",
       "ip6:64:ff9b::203.0.113.5/96",
+      // Sete grupos e o `::`, que vale um grupo zerado: o máximo com `::`.
+      "ip6:1:2:3:4:5:6::7",
       "exists:exemplo.net",
       "include:spf.exemplo.net",
     ];
@@ -247,6 +249,8 @@ describe("RF-02 — leitura dos termos", () => {
       ["include", "redirect"],
     );
     assert.deepEqual(codigos(resultado), ["caixa-fora-do-padrao"]);
+    // O redirect sozinho, sem outro termo em outra caixa que já ligasse o achado.
+    assert.deepEqual(codigos(lerValido("v=spf1 Redirect=exemplo.net")), ["caixa-fora-do-padrao"]);
     assert.ok(codigos(lerValido("v=spf1 IP4:203.0.113.1 -ALL")).includes("caixa-fora-do-padrao"));
     assert.ok(
       codigos(lerValido("v=spf1 -all EXP=aviso.exemplo.net")).includes("caixa-fora-do-padrao"),
@@ -260,7 +264,10 @@ describe("RF-02 — leitura dos termos", () => {
   });
 
   it("ignora o modificador desconhecido, sem achado", () => {
-    const resultado = lerValido("v=spf1 foo=bar Outro.Mod=%{d} vazio= -all");
+    // Nome de modificador: letra e depois letras, dígitos, `.`, `_` e `-` (RFC 7208, seção 12).
+    const resultado = lerValido(
+      "v=spf1 foo=bar Outro.Mod=%{d} vazio= meu_mod=1 meu-mod=1 mod2=1 -all",
+    );
     assert.deepEqual(
       resultado.termos.map((termo) => termo.tipo),
       ["all"],
@@ -309,6 +316,14 @@ describe("RF-02 — leitura dos termos", () => {
       "ip6::1",
       "ip6:1:",
       "ip6:::::",
+      // O quarteto IPv4 só fecha o endereço; no meio, é grupo inválido.
+      "ip6:::203.0.113.5:1",
+      // Sem o `:` depois do nome do mecanismo.
+      "ip4/203.0.113.1",
+      "ip6/2001:db8::1",
+      "include.exemplo.net",
+      "exists/exemplo.net",
+      "ptr.exemplo.net",
       "include:",
       "include",
       "include:exemplo",
@@ -402,15 +417,64 @@ describe("RF-02 — leitura dos termos", () => {
     assert.equal(termos[3]?.macro, undefined);
   });
 
+  it("aceita cada forma de macro da RFC (seção 7)", () => {
+    // Na ordem do padrão do código: as oito letras, os três escapes, dígitos, `r` e cada
+    // delimitador; a letra em maiúscula também vale.
+    for (const macro of [
+      "%{s}",
+      "%{l}",
+      "%{o}",
+      "%{d}",
+      "%{i}",
+      "%{p}",
+      "%{v}",
+      "%{h}",
+      "%%",
+      "%_",
+      "%-",
+      "%{d2}",
+      "%{dr}",
+      "%{d2r}",
+      "%{d.}",
+      "%{d-}",
+      "%{d+}",
+      "%{d,}",
+      "%{d/}",
+      "%{d_}",
+      "%{d=}",
+      "%{D}",
+    ]) {
+      const { termos } = lerValido(`v=spf1 include:${macro}.exemplo.net -all`);
+      assert.equal(termos[0]?.macro, true, macro);
+    }
+  });
+
+  it("o resto do alvo de uma macro aceita os caracteres de nome DNS, em qualquer caixa", () => {
+    for (const alvo of ["%{d}.meu-dominio.exemplo.net", "%{d}.mx1.Exemplo.NET", "%{d}._spf"]) {
+      assert.equal(lerValido(`v=spf1 include:${alvo} -all`).termos[0]?.macro, true, alvo);
+    }
+  });
+
+  it("aceita a macro de 253 caracteres e recusa a de 254", () => {
+    const alvo = (/** @type {number} */ tamanho) => `%{d}.${"a".repeat(tamanho - 5)}`;
+    assert.equal(alvo(253).length, 253);
+    assert.equal(lerValido(`v=spf1 include:${alvo(253)} -all`).termos[0]?.macro, true);
+    assert.equal(lerSpf([`v=spf1 include:${alvo(254)} -all`]).situacao, "invalido");
+  });
+
   it("macro mal formada invalida o registro", () => {
     for (const alvo of [
       "%{d._spf.exemplo.net",
       "%{x}.exemplo.net",
       "%.exemplo.net",
+      "%a.exemplo.net",
       "%{d}%.exemplo.net",
       "%{dd}.exemplo.net",
+      "%{dr2}.exemplo.net",
+      "%{d;}.exemplo.net",
       "%{d}.exemplo.net/24",
       "%{d}<b>.exemplo.net",
+      "%{d}.ex!mplo.net",
     ]) {
       assert.equal(lerSpf([`v=spf1 include:${alvo} -all`]).situacao, "invalido", alvo);
     }
@@ -557,8 +621,41 @@ describe("RF-05 — higiene do registro", () => {
     assert.ok(!codigos(resultado).includes("termo-repetido"));
   });
 
+  it("o termo repetido vai em detalhe cortado em 64 caracteres", () => {
+    const termo = `include:${"a".repeat(60)}.exemplo.net`;
+    const { achados } = lerValido(`v=spf1 ${termo} ${termo} -all`);
+    assert.equal(
+      achados.find((achado) => achado.codigo === "termo-repetido")?.detalhe,
+      termo.slice(0, 64),
+    );
+  });
+
   it("a e mx repetidos não são avisados", () => {
     assert.ok(!codigos(lerValido("v=spf1 a a mx mx -all")).includes("termo-repetido"));
+  });
+
+  it("a repetição é pelo alvo ou pela rede, não pelo texto", () => {
+    /** @param {string} registro @returns {Array<string | number | undefined>} */
+    const repetidos = (registro) =>
+      lerValido(registro)
+        .achados.filter((achado) => achado.codigo === "termo-repetido")
+        .map((achado) => achado.detalhe);
+    // O mesmo alvo, um com o ponto final; a mesma rede, uma com o `+` escrito.
+    assert.deepEqual(repetidos("v=spf1 include:a.exemplo.net include:a.exemplo.net. -all"), [
+      "include:a.exemplo.net.",
+    ]);
+    assert.deepEqual(repetidos("v=spf1 ip4:203.0.113.1 +ip4:203.0.113.1 -all"), [
+      "+ip4:203.0.113.1",
+    ]);
+    // Macro não tem alvo nem rede: a repetição é pelo texto.
+    assert.deepEqual(
+      repetidos("v=spf1 include:%{d}.a.exemplo.net include:%{d}.b.exemplo.net -all"),
+      [],
+    );
+    assert.deepEqual(
+      repetidos("v=spf1 include:%{d}.a.exemplo.net include:%{d}.a.exemplo.net -all"),
+      ["include:%{d}.a.exemplo.net"],
+    );
   });
 
   it("os achados vêm por gravidade e, dentro dela, na ordem de geração", () => {
