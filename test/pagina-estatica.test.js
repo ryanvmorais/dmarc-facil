@@ -82,6 +82,26 @@ const arquivosDeTexto = async (pasta) => {
   return lista.flat();
 };
 
+// ---------------------------------------------------------------------------
+// DETECTORES
+// ---------------------------------------------------------------------------
+
+// O que os testes de `public/` procuram e esperam não achar. Cada detector tem, mais abaixo, um
+// caso que ele acusa por alternativa e um quase-acerto que ele deixa passar: um padrão que nunca
+// casa também daria "nada achado".
+const GUARDA_NO_NAVEGADOR =
+  /localStorage|sessionStorage|document\.cookie|indexedDB|caches\.|navigator\.sendBeacon/i;
+const REDE_FORA_DO_DOH = /\bfetch\s*\(|XMLHttpRequest|WebSocket/;
+const CONSOLE = /\bconsole\./;
+const CSP_INSEGURA = /unsafe-(inline|eval)/;
+const ATRIBUTO_STYLE = /<[^>]*\sstyle\s*=/i;
+const TAG_STYLE = /<style\b/i;
+const ATRIBUTO_DE_EVENTO = /<[^>]*\son[a-z]+\s*=/i;
+const IMPORT_CSS = /@import/;
+const URL_DE_FORA_NO_CSS = /url\(\s*["']?(?:https?:)?\/\//;
+const CARREGA_DE_FORA = /<(?:script|img|iframe|link)\b[^>]*(?:src|href)="(?:https?:)?\/\//i;
+const SRC_LOCAL = /\bsrc="\/[^"/]/;
+
 /**
  * @param {string} html - Conteúdo de um HTML.
  * @param {string} diretiva - Nome da diretiva da CSP.
@@ -95,6 +115,101 @@ const diretivaDaCsp = (html, diretiva) => {
     .find(([nome]) => nome === diretiva);
   return achada === undefined ? null : achada.slice(1);
 };
+
+describe("os detectores acusam o que procuram", () => {
+  // [detector, o que ele acusa (um caso por alternativa), o que ele deixa passar]
+  /** @type {Array<[string, RegExp, string[], string[]]>} */
+  const CASOS = [
+    [
+      "guarda no navegador",
+      GUARDA_NO_NAVEGADOR,
+      [
+        "localStorage.setItem(a, b)",
+        "window.sessionStorage",
+        "document.cookie = x",
+        "indexedDB.open(n)",
+        "caches.open(n)",
+        "navigator.sendBeacon(u, d)",
+      ],
+      ["cookie", "os caches de DNS", "navigator.onLine", "storage"],
+    ],
+    [
+      "rede fora do doh.js",
+      REDE_FORA_DO_DOH,
+      ["fetch(url)", "fetch (url)", "new XMLHttpRequest()", "new WebSocket(u)"],
+      ["prefetch(url)", "fetcher(url)", "const f = fetch;"],
+    ],
+    ["console", CONSOLE, ["console.log(x)"], ["myconsole.log(x)", "o console do navegador"]],
+    [
+      "CSP insegura",
+      CSP_INSEGURA,
+      ["script-src 'unsafe-inline'", "script-src 'unsafe-eval'"],
+      ["script-src 'self'", "'unsafe-hashes'"],
+    ],
+    [
+      "atributo style",
+      ATRIBUTO_STYLE,
+      ['<p style="x">', '<P STYLE = "x">'],
+      ['<p data-style="x">', '<link rel="stylesheet">'],
+    ],
+    ["tag style", TAG_STYLE, ["<style>", "<STYLE media=x>"], ["<stylesheet>"]],
+    [
+      "atributo de evento",
+      ATRIBUTO_DE_EVENTO,
+      ['<img onerror="x">', "<body ONLOAD = x>"],
+      ['<p data-onclick="x">', "<p>on=sem tag</p>"],
+    ],
+    ["@import no CSS", IMPORT_CSS, ["@import url(x.css);"], ["/* importa nada */"]],
+    [
+      "url de fora no CSS",
+      URL_DE_FORA_NO_CSS,
+      ["url(https://x/a.woff2)", 'url("//x/a.png")', "url( 'http://x/a')"],
+      ['url("../fonts/a.woff2")', "url(/a.png)"],
+    ],
+    [
+      "carga de fora no HTML",
+      CARREGA_DE_FORA,
+      [
+        '<script src="https://x/a.js">',
+        '<img src="//x/a.png">',
+        '<iframe src="http://x/">',
+        '<link rel="stylesheet" href="https://x/a.css">',
+      ],
+      ['<a href="https://x/">', '<img src="/a.png">', '<video src="https://x/a.mp4">'],
+    ],
+    [
+      "src local",
+      SRC_LOCAL,
+      ['src="/js/a.js"'],
+      ['src="//x/a.js"', 'src="https://x/a.js"', 'src="js/a.js"'],
+    ],
+  ];
+
+  for (const [nome, detector, acusa, deixa] of CASOS) {
+    it(`${nome}: acusa cada forma e deixa passar o quase-acerto`, () => {
+      for (const texto of acusa) {
+        assert.match(texto, detector, texto);
+      }
+      for (const texto of deixa) {
+        assert.doesNotMatch(texto, detector, texto);
+      }
+    });
+  }
+
+  it("a varredura de public/ desce às subpastas e acha os três tipos de arquivo", async () => {
+    const arquivos = await arquivosDeTexto(PUBLIC);
+
+    for (const esperado of [
+      "index.html",
+      "en/404.html",
+      "css/pagina.css",
+      "js/textos/pt/index.js",
+    ]) {
+      assert.ok(arquivos.includes(`${PUBLIC}${esperado}`), esperado);
+    }
+    assert.ok(!arquivos.some((arquivo) => arquivo.endsWith(".png")));
+  });
+});
 
 // ---------------------------------------------------------------------------
 // index.html
@@ -227,7 +342,7 @@ describe("Content-Security-Policy", () => {
     for (const arquivo of PAGINAS) {
       const html = await ler(arquivo);
 
-      assert.doesNotMatch(html, /unsafe-(inline|eval)/, arquivo);
+      assert.doesNotMatch(html, CSP_INSEGURA, arquivo);
     }
   });
 
@@ -259,10 +374,10 @@ describe("public/: nada de fora e nada inline", () => {
     for (const arquivo of PAGINAS) {
       const html = semComentarios(await ler(arquivo));
 
-      assert.doesNotMatch(html, /<[^>]*\sstyle\s*=/i, `${arquivo} tem style=`);
-      assert.doesNotMatch(html, /<style\b/i, `${arquivo} tem <style>`);
+      assert.doesNotMatch(html, ATRIBUTO_STYLE, `${arquivo} tem style=`);
+      assert.doesNotMatch(html, TAG_STYLE, `${arquivo} tem <style>`);
       for (const script of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi)) {
-        assert.match(script[1] ?? "", /\bsrc="\/[^"/]/, `${arquivo}: script sem caminho local`);
+        assert.match(script[1] ?? "", SRC_LOCAL, `${arquivo}: script sem caminho local`);
         assert.equal((script[2] ?? "").trim(), "", `${arquivo}: script inline`);
       }
     }
@@ -270,7 +385,7 @@ describe("public/: nada de fora e nada inline", () => {
 
   it("nenhum atributo de evento on* nos HTML", async () => {
     for (const arquivo of PAGINAS) {
-      assert.doesNotMatch(semComentarios(await ler(arquivo)), /<[^>]*\son[a-z]+\s*=/i, arquivo);
+      assert.doesNotMatch(semComentarios(await ler(arquivo)), ATRIBUTO_DE_EVENTO, arquivo);
     }
   });
 
@@ -281,8 +396,8 @@ describe("public/: nada de fora e nada inline", () => {
       }
       const texto = semComentarios(await readFile(arquivo, "utf8"));
 
-      assert.doesNotMatch(texto, /@import/, arquivo);
-      assert.doesNotMatch(texto, /url\(\s*["']?(?:https?:)?\/\//, arquivo);
+      assert.doesNotMatch(texto, IMPORT_CSS, arquivo);
+      assert.doesNotMatch(texto, URL_DE_FORA_NO_CSS, arquivo);
       // Âncora para fora (rodapé, MailVigil) é link que o visitante clica; o que o navegador
       // carrega sozinho (script, imagem, moldura, folha de estilo) nunca é de fora. O
       // `<link rel="canonical">` (spec 007, ADR-8) e os `rel="alternate" hreflang` (spec 008, ADR-7)
@@ -290,18 +405,15 @@ describe("public/: nada de fora e nada inline", () => {
       // nada deles.
       assert.doesNotMatch(
         texto.replace(/<link\s+rel="(?:canonical|alternate)"[^>]*>/gi, ""),
-        /<(?:script|img|iframe|link)\b[^>]*(?:src|href)="(?:https?:)?\/\//i,
+        CARREGA_DE_FORA,
         arquivo,
       );
     }
   });
 
   it("nenhum módulo guarda dado do visitante no navegador", async () => {
-    const proibidos =
-      /localStorage|sessionStorage|document\.cookie|indexedDB|caches\.|navigator\.sendBeacon/i;
-
     for (const arquivo of await arquivosDeTexto(`${PUBLIC}js/`)) {
-      assert.doesNotMatch(await readFile(arquivo, "utf8"), proibidos, arquivo);
+      assert.doesNotMatch(await readFile(arquivo, "utf8"), GUARDA_NO_NAVEGADOR, arquivo);
     }
   });
 
@@ -310,17 +422,13 @@ describe("public/: nada de fora e nada inline", () => {
       if (arquivo.endsWith("/doh.js")) {
         continue;
       }
-      assert.doesNotMatch(
-        await readFile(arquivo, "utf8"),
-        /\bfetch\s*\(|XMLHttpRequest|WebSocket/,
-        arquivo,
-      );
+      assert.doesNotMatch(await readFile(arquivo, "utf8"), REDE_FORA_DO_DOH, arquivo);
     }
   });
 
   it("nenhum módulo imprime no console (sem log de domínio consultado)", async () => {
     for (const arquivo of await arquivosDeTexto(`${PUBLIC}js/`)) {
-      assert.doesNotMatch(await readFile(arquivo, "utf8"), /\bconsole\./, arquivo);
+      assert.doesNotMatch(await readFile(arquivo, "utf8"), CONSOLE, arquivo);
     }
   });
 });
@@ -433,14 +541,58 @@ describe("páginas em inglês", () => {
     assert.deepEqual(esqueleto(await ler("en/404.html")), esqueleto(await ler("404.html")));
   });
 
-  it("o texto da página em inglês não é o da portuguesa", async () => {
-    const texto = async (/** @type {string} */ arquivo) =>
-      semComentarios(await ler(arquivo))
-        .replace(/<[^>]+>/g, " ")
-        .replace(/\s+/g, " ");
+  it("a página em inglês só divide com a portuguesa os nomes e os códigos", async () => {
+    /** @param {string} arquivo @returns {Promise<Set<string>>} Os trechos de texto da página. */
+    const trechos = async (arquivo) =>
+      new Set(
+        semComentarios(await ler(arquivo))
+          .split(/<[^>]+>/)
+          .map((trecho) => trecho.replace(/\s+/g, " ").trim())
+          .filter((trecho) => trecho !== ""),
+      );
+    /** @param {string} pt @param {string} en @returns {Promise<string[]>} Os trechos iguais. */
+    const comuns = async (pt, en) => {
+      const ingles = await trechos(en);
+      return [...(await trechos(pt))].filter((trecho) => ingles.has(trecho)).sort();
+    };
 
-    assert.doesNotMatch(await texto("en/index.html"), /Verificar|Domínio|Próximo|seletores/);
-    assert.doesNotMatch(await texto("en/404.html"), /Voltar|Erro 404|não achei/i);
+    // Uma frase em português esquecida na página inglesa (o texto copiado e não traduzido)
+    // entra nesta lista e derruba o teste.
+    assert.deepEqual(await comuns("index.html", "en/index.html"), [
+      "DKIM",
+      "DMARC",
+      "DMARC Fácil",
+      "DMARC Fácil · Apache-2.0",
+      "EN",
+      "GitHub",
+      "MailVigil",
+      "PT",
+      "SPF",
+      "p=none",
+      "p=quarantine",
+      "p=reject",
+    ]);
+    assert.deepEqual(await comuns("404.html", "en/404.html"), ["DMARC Fácil"]);
+  });
+
+  it("o texto das páginas em inglês não tem acento do português, fora o nome do site", async () => {
+    // Pega a frase em português reescrita ou cortada, que não é igual a um trecho da outra página.
+    const ACENTO = /[ãõçáéíóúâêôà]/i;
+    assert.match("O domínio não é válido.", ACENTO);
+    assert.doesNotMatch("The domain is not valid.", ACENTO);
+
+    for (const arquivo of ["en/index.html", "en/404.html"]) {
+      const palavras = semComentarios(await ler(arquivo))
+        .split(/<[^>]+>/)
+        .join(" ")
+        .replaceAll("DMARC Fácil", "")
+        .split(/\s+/);
+      assert.deepEqual(
+        palavras.filter((palavra) => ACENTO.test(palavra)),
+        [],
+        arquivo,
+      );
+    }
   });
 });
 

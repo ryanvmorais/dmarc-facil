@@ -138,6 +138,29 @@ describe("tokens do tema escuro", () => {
 // CONTRASTE
 // ---------------------------------------------------------------------------
 
+describe("a conta do contraste", () => {
+  // Valores conhecidos da WCAG 2: a conta que afrouxasse (outra folga, outro peso de canal, outra
+  // curva) aprovaria um par reprovado e passaria em todos os testes de tema.
+  it("dá 21:1 para preto e branco, 1:1 para a mesma cor e não depende da ordem", () => {
+    assert.equal(contraste("#000000", "#ffffff"), 21);
+    assert.equal(contraste("#ffffff", "#000000"), 21);
+    assert.equal(contraste("#2563eb", "#2563eb"), 1);
+  });
+
+  it("separa os cinzas na fronteira de 4,5:1 sobre o branco", () => {
+    assert.equal(contraste("#767676", "#ffffff").toFixed(2), "4.54");
+    assert.equal(contraste("#777777", "#ffffff").toFixed(2), "4.48");
+  });
+
+  it("pesa cada canal como a WCAG (o verde mais que o vermelho, o vermelho mais que o azul)", () => {
+    assert.equal(contraste("#ff0000", "#000000").toFixed(2), "5.25");
+    assert.equal(contraste("#00ff00", "#000000").toFixed(2), "15.30");
+    assert.equal(contraste("#0000ff", "#000000").toFixed(2), "2.44");
+    // Um canal escuro, abaixo do joelho da curva (0,03928), cai no trecho linear.
+    assert.equal(contraste("#0a0a0a", "#000000").toFixed(3), "1.061");
+  });
+});
+
 /**
  * Texto: pares de [primeiro plano, fundo], mínimo de 4,5:1.
  *
@@ -229,8 +252,8 @@ for (const [tema, tokens] of /** @type {const} */ ([
 // ---------------------------------------------------------------------------
 
 describe("páginas e favicon aceitam os dois temas", () => {
-  it("index e 404 declaram color-scheme: light dark", async () => {
-    for (const arquivo of ["index.html", "404.html"]) {
+  it("as quatro páginas declaram color-scheme: light dark", async () => {
+    for (const arquivo of ["index.html", "404.html", "en/index.html", "en/404.html"]) {
       assert.match(
         await ler(arquivo),
         /<meta name="color-scheme" content="light dark" \/>/,

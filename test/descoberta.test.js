@@ -120,11 +120,12 @@ describe("hreflang", () => {
 });
 
 describe("robots.txt", () => {
-  it("libera tudo e aponta para o sitemap do endereço da rota", async () => {
-    const linhas = (await ler("public/robots.txt")).split("\n").map((l) => l.trim());
-    assert.ok(linhas.includes("User-agent: *"));
-    assert.ok(linhas.includes("Allow: /"));
-    assert.ok(linhas.includes(`Sitemap: ${await enderecoDaRota()}sitemap.xml`));
+  it("libera tudo e aponta para o sitemap do endereço da rota, e só", async () => {
+    // O arquivo inteiro: um `Disallow: /` a mais tiraria o site da busca com o `Allow` ainda lá.
+    assert.equal(
+      await ler("public/robots.txt"),
+      `User-agent: *\nAllow: /\n\nSitemap: ${await enderecoDaRota()}sitemap.xml\n`,
+    );
   });
 });
 
@@ -152,11 +153,10 @@ describe("security.txt", () => {
 
   it("tem Contact https e um Expires só, e o Canonical é o endereço da rota", async () => {
     const lidos = await campos();
-    const contatos = lidos.get("Contact") ?? [];
-    assert.ok(contatos.length >= 1);
-    for (const contato of contatos) {
-      assert.match(contato, /^https:\/\//);
-    }
+    // O contato é o aviso privado de vulnerabilidade do próprio repositório (SECURITY.md).
+    assert.deepEqual(lidos.get("Contact"), [
+      "https://github.com/ryanvmorais/dmarc-facil/security/advisories/new",
+    ]);
     assert.equal(lidos.get("Expires")?.length, 1);
     assert.deepEqual(lidos.get("Canonical"), [`${await enderecoDaRota()}.well-known/security.txt`]);
     assert.deepEqual(lidos.get("Preferred-Languages"), ["pt, en"]);
