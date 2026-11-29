@@ -43,6 +43,38 @@ const ehDataConferida = (texto) => {
   );
 };
 
+// Os dois oráculos acima só veem dados bons nos testes de baixo; sem estes casos, um termo
+// tirado deles deixaria passar o dado ruim sem nenhuma falha.
+describe("os oráculos deste teste", () => {
+  it("ehLinkSeguro recusa cada forma de link fraco e aceita o https limpo", () => {
+    assert.equal(ehLinkSeguro("https://exemplo.com.br/dkim"), true);
+    for (const ruim of [
+      "http://exemplo.com.br/dkim",
+      "https://usuario@exemplo.com.br/dkim",
+      "https://:senha@exemplo.com.br/dkim",
+      "https://exemplo.com.br/dkim#parte",
+      "não é endereço",
+    ]) {
+      assert.equal(ehLinkSeguro(ruim), false, ruim);
+    }
+  });
+
+  it("ehDataConferida recusa formato errado, data que não existe e data futura", () => {
+    assert.equal(ehDataConferida("2026-01-31"), true);
+    const amanha = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    for (const ruim of [
+      "2026-1-31",
+      "31/01/2026",
+      "2026-02-30",
+      "2026-13-01",
+      "9999-99-99",
+      amanha,
+    ]) {
+      assert.equal(ehDataConferida(ruim), false, ruim);
+    }
+  });
+});
+
 describe("SELETORES_COMUNS", () => {
   it("tem de 15 a 20 seletores", () => {
     assert.ok(SELETORES_COMUNS.length >= 15 && SELETORES_COMUNS.length <= 20);

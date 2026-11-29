@@ -77,6 +77,15 @@ describe("montarEscada: registro válido", () => {
     assert.equal(atual?.etiqueta, "você está aqui");
     assert.equal(proximo?.etiqueta, "Próximo passo");
     assert.equal(outro?.etiqueta, undefined);
+    // Sem ação nem etiqueta, o campo nem existe (não vem como `undefined`).
+    assert.deepEqual(Object.keys(atual ?? {}), [
+      "politica",
+      "papel",
+      "titulo",
+      "resumo",
+      "etiqueta",
+    ]);
+    assert.deepEqual(Object.keys(outro ?? {}), ["politica", "papel", "titulo", "resumo"]);
   });
 
   it("textoDoFim só existe no degrau final", () => {

@@ -78,6 +78,13 @@ const criarConsulta = (roteiro = {}) => {
 
   /** @type {Consulta} */
   const consulta = async (nome) => {
+    // Sem relógio na resposta, um laço que não para nunca cederia a vez ao PRAZO. Lançar não
+    // adianta: o verificador transforma a exceção da consulta em falha e o laço seguiria. Passado
+    // o teto (muito acima das consultas de qualquer teste daqui), a falsa nunca responde: o laço
+    // para, e o PRAZO derruba o teste.
+    if (chamadas.length >= 200) {
+      return new Promise(() => {});
+    }
     chamadas.push(nome);
     const indice = contagem[nome] ?? 0;
     contagem[nome] = indice + 1;
@@ -92,31 +99,39 @@ const criarConsulta = (roteiro = {}) => {
  * Cria o verificador e guarda tudo o que `aoMudar` recebeu.
  *
  * @param {Consulta} consulta - A consulta falsa.
+ * @param {string[]} [seletoresComuns=COMUNS] - A lista comum de seletores.
  * @returns {{
  *   verificador: ReturnType<typeof criarVerificador>, estados: EstadoVerificacao[],
  *   ultimo: () => EstadoVerificacao
  * }} O verificador e o histórico de estados.
  */
-const criar = (consulta) => {
+const criar = (consulta, seletoresComuns = COMUNS) => {
   /** @type {EstadoVerificacao[]} */
   const estados = [];
   const verificador = criarVerificador({
     consulta,
-    seletoresComuns: COMUNS,
+    seletoresComuns,
     aoMudar: (estado) => estados.push(estado),
   });
   const ultimo = () => /** @type {EstadoVerificacao} */ (estados.at(-1));
   return { verificador, estados, ultimo };
 };
 
-/** Cede a vez para as consultas que não estão presas num portão terminarem. */
-const aguardar = () => new Promise((resolver) => setTimeout(resolver, 15));
+/**
+ * Cede a vez para as consultas que não estão presas num portão terminarem. A consulta falsa só
+ * espera em portão, então tudo o mais termina em microtarefas, antes do `setImmediate`.
+ */
+const aguardar = () => new Promise((resolver) => setImmediate(resolver));
+
+// Uma resposta que o código nunca pede deixa um portão fechado para sempre: com o prazo, o teste
+// falha em vez de travar a suíte.
+const PRAZO = { timeout: 5000 };
 
 // ---------------------------------------------------------------------------
 // FLUXO
 // ---------------------------------------------------------------------------
 
-describe("criarVerificador: as três partes", () => {
+describe("criarVerificador: as três partes", PRAZO, () => {
   it("começa com as três em verificando e termina com as três prontas", async () => {
     const { consulta } = criarConsulta({
       "_dmarc.exemplo.com.br": [
@@ -130,16 +145,65 @@ describe("criarVerificador: as três partes", () => {
     const resultado = await verificador.verificar("exemplo.com.br");
 
     assert.deepEqual(resultado, { ok: true, dominio: "exemplo.com.br" });
-    assert.deepEqual(
-      Object.values(estados[0]?.partes ?? {}).map((parte) => parte.fase),
-      ["verificando", "verificando", "verificando"],
-    );
+    assert.deepEqual(estados[0]?.partes, {
+      dmarc: { parte: "dmarc", fase: "verificando" },
+      spf: { parte: "spf", fase: "verificando" },
+      dkim: { parte: "dkim", fase: "verificando" },
+    });
     assert.equal(ultimo().dominio, "exemplo.com.br");
-    assert.deepEqual(
-      Object.values(ultimo().partes).map((parte) => parte.fase),
-      ["pronto", "pronto", "pronto"],
-    );
     assert.equal(ultimo().dominioInexistente, false);
+
+    // Cada parte pronta traz o resultado do seu leitor e quem respondeu.
+    const { dmarc, spf, dkim } = /** @type {any} */ (ultimo().partes);
+    assert.deepEqual(
+      [dmarc.parte, dmarc.fase, dmarc.resultado.situacao, dmarc.resultado.estagio],
+      ["dmarc", "pronto", "valido", "reject"],
+    );
+    assert.deepEqual(
+      [spf.parte, spf.fase, spf.resultado.spf.situacao, spf.resultado.spf.registro],
+      ["spf", "pronto", "valido", "v=spf1 -all"],
+    );
+    assert.deepEqual(
+      [dkim.parte, dkim.fase, dkim.resultado.situacao, dkim.resultado.seletores.length],
+      ["dkim", "pronto", "encontrado", COMUNS.length],
+    );
+    for (const parte of [dmarc, spf, dkim]) {
+      assert.deepEqual(parte.resolvedores, ["cloudflare"], parte.parte);
+    }
+  });
+
+  it("o DMARC de uma resposta sem a informação do resolvedor não lista resolvedor", async () => {
+    const semResolvedor = /** @type {*} */ ({
+      ok: true,
+      situacao: "encontrado",
+      registros: ["v=DMARC1; p=none"],
+    });
+    const { consulta } = criarConsulta({ "_dmarc.exemplo.com.br": [{ resposta: semResolvedor }] });
+    const { verificador, ultimo } = criar(consulta);
+
+    await verificador.verificar("exemplo.com.br");
+
+    const dmarc = /** @type {any} */ (ultimo().partes.dmarc);
+    assert.equal(dmarc.fase, "pronto");
+    assert.deepEqual(dmarc.resolvedores, []);
+  });
+
+  it("sem seletor nenhum, o DKIM vira falha da parte com o motivo, e as outras seguem", async () => {
+    const { consulta, chamadas } = criarConsulta();
+    const { verificador, ultimo } = criar(consulta, []);
+
+    await verificador.verificar("exemplo.com.br");
+
+    assert.deepEqual(ultimo().partes.dkim, {
+      parte: "dkim",
+      fase: "falha",
+      motivo: "sem-seletores",
+    });
+    assert.equal(ultimo().partes.spf.fase, "pronto");
+    assert.equal(
+      chamadas.some((nome) => nome.includes("._domainkey.")),
+      false,
+    );
   });
 
   it("dispara as três ao mesmo tempo, sem esperar uma terminar para começar a outra", async () => {
@@ -237,7 +301,7 @@ describe("criarVerificador: as três partes", () => {
 // DOMÍNIO DIGITADO
 // ---------------------------------------------------------------------------
 
-describe("criarVerificador: o domínio digitado", () => {
+describe("criarVerificador: o domínio digitado", PRAZO, () => {
   it("normaliza antes de consultar", async () => {
     const { consulta, chamadas } = criarConsulta();
     const { verificador, ultimo } = criar(consulta);
@@ -249,18 +313,24 @@ describe("criarVerificador: o domínio digitado", () => {
     assert.ok(chamadas.every((nome) => nome === nome.toLowerCase() && !nome.includes("/")));
   });
 
-  /** @type {string[]} */
-  const recusados = ["", "   ", "localhost", "192.168.0.1", "exemplo.com.br:8080", "a b.com.br"];
+  /** @type {Array<[string, string]>} */
+  const recusados = [
+    ["", "dominio-vazio"],
+    ["   ", "dominio-vazio"],
+    ["localhost", "dominio-incompleto"],
+    ["192.168.0.1", "dominio-e-ip"],
+    ["exemplo.com.br:8080", "dominio-com-porta-ou-ipv6"],
+    ["a b.com.br", "dominio-invalido"],
+  ];
 
-  for (const entrada of recusados) {
-    it(`recusa "${entrada}" sem consultar nem mudar o estado`, async () => {
+  for (const [entrada, motivo] of recusados) {
+    it(`recusa "${entrada}" com ${motivo}, sem consultar nem mudar o estado`, async () => {
       const { consulta, chamadas } = criarConsulta();
       const { verificador, estados } = criar(consulta);
 
       const resultado = await verificador.verificar(entrada);
 
-      assert.equal(resultado.ok, false);
-      assert.ok(!resultado.ok && resultado.motivo.startsWith("dominio-"));
+      assert.deepEqual(resultado, { ok: false, motivo });
       assert.deepEqual(chamadas, []);
       assert.deepEqual(estados, []);
     });
@@ -272,7 +342,8 @@ describe("criarVerificador: o domínio digitado", () => {
 
     const resultado = await verificador.verificar(/** @type {any} */ (undefined));
 
-    assert.equal(resultado.ok, false);
+    // `String(undefined)` é "undefined": um rótulo só, sem ponto.
+    assert.deepEqual(resultado, { ok: false, motivo: "dominio-incompleto" });
     assert.deepEqual(chamadas, []);
   });
 
@@ -296,7 +367,7 @@ describe("criarVerificador: o domínio digitado", () => {
 // CANCELAMENTO POR GERAÇÃO
 // ---------------------------------------------------------------------------
 
-describe("criarVerificador: nunca mistura dois domínios", () => {
+describe("criarVerificador: nunca mistura dois domínios", PRAZO, () => {
   it("a resposta da verificação anterior nunca chega ao aoMudar", async () => {
     const preso = portao();
     const { consulta } = criarConsulta({
@@ -395,13 +466,56 @@ describe("criarVerificador: nunca mistura dois domínios", () => {
 
     assert.equal(chamadas.length, primeiras * 2);
   });
+
+  it("o fim de uma verificação antiga não esquece a que está em andamento", async () => {
+    const velhoPreso = portao();
+    const novoPreso = portao();
+    const { consulta, chamadas } = criarConsulta({
+      "_dmarc.velho.com.br": [{ resposta: SEM_REGISTRO, portao: velhoPreso }],
+      "_dmarc.novo.com.br": [{ resposta: SEM_REGISTRO, portao: novoPreso }],
+    });
+    const { verificador } = criar(consulta);
+
+    const velho = verificador.verificar("velho.com.br");
+    await aguardar();
+    const novo = verificador.verificar("novo.com.br");
+    await aguardar();
+    velhoPreso.abrir();
+    await velho;
+    await aguardar();
+    const pedidosAntes = chamadas.length;
+
+    // A nova continua em andamento: pedi-la de novo não consulta outra vez.
+    const repetida = verificador.verificar("novo.com.br");
+    await aguardar();
+    assert.equal(chamadas.length, pedidosAntes);
+    novoPreso.abrir();
+    assert.deepEqual(await repetida, await novo);
+  });
+
+  it("seletores extras diferentes nunca contam como a mesma verificação", async () => {
+    const preso = portao();
+    const { consulta, chamadas } = criarConsulta({
+      "_dmarc.exemplo.com.br": [{ resposta: SEM_REGISTRO, portao: preso }],
+    });
+    const { verificador } = criar(consulta);
+
+    const primeira = verificador.verificar("exemplo.com.br", ["a", "b"]);
+    await aguardar();
+    const segunda = verificador.verificar("exemplo.com.br", ["ab"]);
+    await aguardar();
+
+    assert.ok(chamadas.includes("ab._domainkey.exemplo.com.br"));
+    preso.abrir();
+    await Promise.all([primeira, segunda]);
+  });
 });
 
 // ---------------------------------------------------------------------------
 // DOMÍNIO QUE NÃO EXISTE
 // ---------------------------------------------------------------------------
 
-describe("criarVerificador: domínio inexistente (ADR-5)", () => {
+describe("criarVerificador: domínio inexistente (ADR-5)", PRAZO, () => {
   it("NXDOMAIN só em _dmarc. e nos seletores não marca o domínio como inexistente", async () => {
     const { consulta } = criarConsulta({
       "_dmarc.exemplo.com.br": [{ resposta: INEXISTENTE }],
@@ -457,7 +571,7 @@ describe("criarVerificador: domínio inexistente (ADR-5)", () => {
 // REFAZER UMA PARTE
 // ---------------------------------------------------------------------------
 
-describe("criarVerificador: refazer uma parte só", () => {
+describe("criarVerificador: refazer uma parte só", PRAZO, () => {
   it("refazer('spf') consulta só o SPF e deixa DMARC e DKIM como estavam", async () => {
     const { consulta, chamadas } = criarConsulta({
       "exemplo.com.br": [{ resposta: FALHA }, { resposta: com(["v=spf1 -all"]) }],
@@ -522,7 +636,7 @@ describe("criarVerificador: refazer uma parte só", () => {
     const refeito = verificador.refazer("dmarc");
     await aguardar();
 
-    assert.equal(ultimo().partes.dmarc.fase, "verificando");
+    assert.deepEqual(ultimo().partes.dmarc, { parte: "dmarc", fase: "verificando" });
     assert.equal(ultimo().geracao, geracao);
     preso.abrir();
     await refeito;
@@ -562,6 +676,20 @@ describe("criarVerificador: refazer uma parte só", () => {
 
     assert.equal(ultimo().dominioInexistente, false);
   });
+
+  for (const parte of /** @type {const} */ (["dmarc", "dkim"])) {
+    it(`refazer o ${parte} mantém o domínio inexistente, que é do SPF`, async () => {
+      const { consulta } = criarConsulta({ "exemplo.com.br": [{ resposta: INEXISTENTE }] });
+      const { verificador, ultimo } = criar(consulta);
+      await verificador.verificar("exemplo.com.br");
+      assert.equal(ultimo().dominioInexistente, true);
+
+      await verificador.refazer(parte);
+
+      assert.equal(ultimo().partes[parte].fase, "pronto");
+      assert.equal(ultimo().dominioInexistente, true);
+    });
+  }
 
   it("refazer sem verificação anterior não faz nada", async () => {
     const { consulta, chamadas } = criarConsulta();
