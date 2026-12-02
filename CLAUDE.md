@@ -145,7 +145,18 @@ Camadas: a lógica de parsing (DMARC, SPF, DKIM) e de validação mora em módul
 
 ## Fluxo de trabalho
 
-Desenvolvimento guiado por specs: requirements, design e tasks, cada um aprovado antes do seguinte, numa pasta `specs/NNN-nome/` por marco. Convenções de numeração e status em [specs/README.md](specs/README.md). Uma issue, uma branch, um PR; o PR é mesclado pelo mantenedor depois da revisão. Antes de abrir o PR, rode o portão de qualidade e confira se o README (nas duas línguas), este arquivo e `docs/stack.md` refletem a mudança.
+Desenvolvimento guiado por specs: requirements, design e tasks, cada um aprovado antes do seguinte, numa pasta `specs/NNN-nome/` por marco. Convenções de numeração e status em [specs/README.md](specs/README.md). Uma branch por PR; o PR é mesclado pelo mantenedor depois da revisão. Antes de abrir o PR, rode o portão de qualidade e confira se o README (nas duas línguas), este arquivo e `docs/stack.md` refletem a mudança.
+
+**Issue, PR ou spec, conforme o tamanho da mudança:**
+
+- **Simples** (escopo evidente pelo diff, sem decisão a discutir: texto, docs, dependência, CI,
+  correção pontual): direto num PR.
+- **Complexa** (pede contexto, tem mais de uma solução, muda comportamento visível ou cabe em mais
+  de um PR): uma issue antes, e o PR a fecha com `Closes #N`.
+- **Grande** (funcionalidade nova, arquitetura, contrato público, migração): uma spec em `specs/`
+  (requirements → design → tasks, cada fase aprovada antes da seguinte), acompanhada por uma issue.
+
+Na dúvida, o nível de cima.
 
 ## Gestão de dependências
 
