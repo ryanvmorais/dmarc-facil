@@ -11,7 +11,12 @@
 
 **Use agora:** [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br). Não precisa instalar nada nem criar conta.
 
-![O topo do DMARC Fácil: a pergunta "Alguém pode enviar e-mail em nome do seu domínio?", o campo do domínio e a escada do DMARC, com example.com em p=quarantine e o próximo passo em p=reject](docs/images/dmarc-facil-dmarc-spf-dkim-checker-hero.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/dmarc-facil-dmarc-spf-dkim-checker-hero.png">
+  <img alt="Animação do DMARC Fácil em cinco passos: digitar example.com, clicar em Verificar, a espera das três consultas, a escada do DMARC em p=quarantine com o próximo passo em p=reject e o cartão do SPF com o erro do +all" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-demo.gif">
+</picture>
+
+_Uma verificação do começo ao fim na página real, rodando o código deste repositório, com um domínio de exemplo (`example.com`, com registros DNS montados para mostrar cada tipo de alerta); a faixa de legenda, o anel no clique e o ritmo dos quadros foram compostos por script._
 
 Quem pesquisa "verificar DMARC" ou "meu e-mail cai no spam" encontra, quase sempre, ferramentas em inglês que mostram o registro e deixam o resto por conta de quem lê. Aqui cada registro vem explicado, com o estado de cada parte e a escada do DMARC (`p=none`, `p=quarantine`, `p=reject`) mostrando em que degrau o domínio está e o que fazer para subir.
 
@@ -22,7 +27,7 @@ Ele é feito para donos de site, desenvolvedores e agências pequenas, no Brasil
 <details>
 <summary>Ver a página inteira do resultado</summary>
 
-![Verificador de DMARC, SPF e DKIM: resultado do DMARC Fácil para example.com, com a escada do DMARC (domínio em p=quarantine, próximo passo em p=reject, ressalva de pct=50) e os cartões de DMARC (Atenção, com um aviso), SPF (Problema, com um erro) e DKIM (OK, com uma informação e as chaves de dois seletores)](docs/images/dmarc-facil-dmarc-spf-dkim-checker-result.png)
+![Verificador de DMARC, SPF e DKIM: resultado do DMARC Fácil para example.com, com a escada do DMARC (domínio em p=quarantine, próximo passo em p=reject, ressalva de pct=50) e os cartões de DMARC (Atenção, com um aviso), SPF (Problema, com um erro) e DKIM (OK, com uma informação e as chaves de dois seletores)](docs/images/dmarc-facil-dmarc-spf-dkim-checker-full-page.png)
 
 _A página inteira com um domínio de exemplo (`example.com`, com registros montados para mostrar cada tipo de alerta): o DMARC está em `p=quarantine` com `pct=50` (aviso), o SPF termina em `+all` (erro) e o DKIM tem uma chave de 1024 bits do Resend, que o provedor não deixa trocar (informação)._
 

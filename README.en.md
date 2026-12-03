@@ -11,7 +11,12 @@
 
 **Use it now:** [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br). No install and no account needed.
 
-![The top of DMARC Fácil: the question "Can someone send email on behalf of your domain?", the domain field and the DMARC ladder, with example.com at p=quarantine and the next step at p=reject](docs/images/dmarc-facil-dmarc-spf-dkim-checker-hero-en.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/dmarc-facil-dmarc-spf-dkim-checker-hero-en.png">
+  <img alt="DMARC Fácil animation in five steps: typing example.com, clicking Check, the wait for the three lookups, the DMARC ladder at p=quarantine with the next step at p=reject and the SPF card with the +all error" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-demo-en.gif">
+</picture>
+
+_A check from start to finish on the real page, running this repository's code, with an example domain (`example.com`, with DNS records set up to show each kind of alert); the caption bar, the click ring and the frame timing were composed by script._
 
 Most DMARC checkers show the raw record and leave the rest to the reader, and nearly all of them are in English only, which leaves out anyone searching for "verificar DMARC" or "meu e-mail cai no spam". Here each record comes explained in plain language, with the state of each part and the DMARC ladder (`p=none`, `p=quarantine`, `p=reject`) showing which step the domain is on and what to do to move up.
 
@@ -22,7 +27,7 @@ It is built for site owners, developers and small agencies who work in Portugues
 <details>
 <summary>See the whole result page</summary>
 
-![DMARC, SPF and DKIM checker: DMARC Fácil result for example.com, with the DMARC ladder (domain at p=quarantine, next step at p=reject, pct=50 caveat) and the DMARC (Attention, with a warning), SPF (Problem, with an error) and DKIM (OK, with an information note and the keys of two selectors) cards](docs/images/dmarc-facil-dmarc-spf-dkim-checker-result-en.png)
+![DMARC, SPF and DKIM checker: DMARC Fácil result for example.com, with the DMARC ladder (domain at p=quarantine, next step at p=reject, pct=50 caveat) and the DMARC (Attention, with a warning), SPF (Problem, with an error) and DKIM (OK, with an information note and the keys of two selectors) cards](docs/images/dmarc-facil-dmarc-spf-dkim-checker-full-page-en.png)
 
 _The whole page with an example domain (`example.com`, with records set up to show each kind of alert): DMARC is at `p=quarantine` with `pct=50` (warning), SPF ends in `+all` (error) and DKIM has a 1024-bit key from Resend, which the provider does not let you change (information)._
 
