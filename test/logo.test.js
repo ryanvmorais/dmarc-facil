@@ -24,6 +24,21 @@ const CAMINHO_LOGO = new URL(
   import.meta.url,
 );
 
+// O ícone do título do README: o mesmo desenho, em branco, num quadrado da cor da marca.
+const CAMINHO_ICONE = new URL(
+  "../docs/images/dmarc-facil-dmarc-spf-dkim-checker-icon.svg",
+  import.meta.url,
+);
+
+/**
+ * @param {URL} caminho - Um SVG que desenha o escudo.
+ * @returns {Promise<string | undefined>} O `d` do caminho com `fill-rule="evenodd"`.
+ */
+const lerDesenho = async (caminho) => {
+  const svg = await readFile(caminho, "utf8");
+  return svg.match(/<path\b[^>]*?fill-rule="evenodd"[^>]*?\sd="([^"]+)"/s)?.[1];
+};
+
 describe("logo oficial", () => {
   it("usa um único <path> com fill-rule evenodd", async () => {
     const svg = await readFile(CAMINHO_LOGO, "utf8");
@@ -45,5 +60,14 @@ describe("logo oficial", () => {
     assert.match(svg, /role="img"/);
     assert.match(svg, /aria-label="[^"]+"/);
     assert.match(svg, /<title>DMARC Fácil<\/title>/);
+  });
+});
+
+describe("ícone do README", () => {
+  it("desenha o mesmo caminho do logo oficial", async () => {
+    const oficial = await lerDesenho(CAMINHO_LOGO);
+
+    assert.ok(oficial);
+    assert.equal(await lerDesenho(CAMINHO_ICONE), oficial);
   });
 });

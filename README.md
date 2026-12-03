@@ -1,4 +1,4 @@
-# <img align="bottom" alt="Logotipo do DMARC Fácil: um escudo com um olho aberto" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-logo.svg" width="29"> DMARC Fácil
+# <img align="absmiddle" alt="Logotipo do DMARC Fácil: um escudo com um olho aberto" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-icon.svg" width="30"> DMARC Fácil
 
 **Português (Brasil)** · [English](README.en.md)
 
