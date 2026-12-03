@@ -1,4 +1,4 @@
-# <img align="bottom" alt="DMARC Fácil logo: a shield with an open eye" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-logo.svg" width="29"> DMARC Fácil
+# <img align="absmiddle" alt="DMARC Fácil logo: a shield with an open eye" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-icon.svg" width="30"> DMARC Fácil
 
 [Português (Brasil)](README.md) · **English**
 

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="DMARC Fácil: um escudo com um olho aberto">
+  <title>DMARC Fácil</title>
+  <rect width="64" height="64" rx="14" fill="#2563eb"/>
+  <svg x="10" y="10" width="44" height="44" viewBox="2 1 40 50">
+    <path fill="#ffffff" fill-rule="evenodd" d="M22 1Q32 8 42 9V26C42 39 33 46.5 22 51C11 46.5 2 39 2 26V9Q12 8 22 1ZM9 27Q22 18 35 27Q22 36 9 27ZM18.5 27a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0Z"/>
+  </svg>
+</svg>
