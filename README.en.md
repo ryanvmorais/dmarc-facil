@@ -16,7 +16,7 @@
   <img alt="DMARC Fácil animation in five steps: typing example.com, clicking Check, the wait for the three lookups, the DMARC ladder at p=quarantine with the next step at p=reject and the SPF card with the +all error" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-demo-en.gif">
 </picture>
 
-_A check from start to finish on the real page, running this repository's code, with an example domain (`example.com`, with DNS records set up to show each kind of alert); the caption bar, the click ring and the frame timing were composed by script._
+_A check from start to finish on the real page, running this repository's code, with an example domain (`example.com`, with DNS records set up to show each kind of alert)._
 
 Most DMARC checkers show the raw record and leave the rest to the reader, and nearly all of them are in English only, which leaves out anyone searching for "verificar DMARC" or "meu e-mail cai no spam". Here each record comes explained in plain language, with the state of each part and the DMARC ladder (`p=none`, `p=quarantine`, `p=reject`) showing which step the domain is on and what to do to move up.
 
