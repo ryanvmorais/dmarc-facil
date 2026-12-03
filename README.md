@@ -16,7 +16,7 @@
   <img alt="Animação do DMARC Fácil em cinco passos: digitar example.com, clicar em Verificar, a espera das três consultas, a escada do DMARC em p=quarantine com o próximo passo em p=reject e o cartão do SPF com o erro do +all" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-demo.gif">
 </picture>
 
-_Uma verificação do começo ao fim na página real, rodando o código deste repositório, com um domínio de exemplo (`example.com`, com registros DNS montados para mostrar cada tipo de alerta); a faixa de legenda, o anel no clique e o ritmo dos quadros foram compostos por script._
+_Uma verificação do começo ao fim na página real, rodando o código deste repositório, com um domínio de exemplo (`example.com`, com registros DNS montados para mostrar cada tipo de alerta)._
 
 Quem pesquisa "verificar DMARC" ou "meu e-mail cai no spam" encontra, quase sempre, ferramentas em inglês que mostram o registro e deixam o resto por conta de quem lê. Aqui cada registro vem explicado, com o estado de cada parte e a escada do DMARC (`p=none`, `p=quarantine`, `p=reject`) mostrando em que degrau o domínio está e o que fazer para subir.
 
