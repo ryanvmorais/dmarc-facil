@@ -180,6 +180,21 @@ export const mensagemDeFalha = (textos, estadoParte) => {
 };
 
 /**
+ * O texto do botão que consulta uma parte de novo, com o nome da parte.
+ *
+ * Com as três partes em falha, o leitor de tela lista os botões fora do cartão; três "Tentar de
+ * novo" iguais não dizem o que cada um refaz.
+ *
+ * @param {Textos} textos - O catálogo do idioma da página.
+ * @param {"dmarc" | "spf" | "dkim"} parte - A parte que o botão consulta.
+ * @returns {string} O texto do botão, ex.: ``"Consultar o SPF de novo"``.
+ */
+export const textoTentarDeNovo = (textos, parte) =>
+  preencher(textos.interface.formulario.tentarDeNovo.texto, {
+    parte: textos.interface.titulosCartao[parte].texto,
+  });
+
+/**
  * A frase da contagem de consultas DNS do SPF.
  *
  * @param {Textos} textos - O catálogo do idioma da página.

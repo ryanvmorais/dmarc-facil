@@ -77,7 +77,7 @@ Quatro regras do projeto pesam aqui e nenhuma pode regredir (`CLAUDE.md`):
   **Then** as três partes rodam em paralelo (DMARC em `_dmarc.<domínio>` com `consultarTxt` e `lerDmarc`; SPF com `lerSpfComConsultas`; DKIM com `buscarDkim` sobre a lista de RF-06), cada cartão aparece em estado "verificando" e vira resultado quando a sua parte termina, sem esperar as outras.
 - **Given** uma das três partes que falha (rede, tempo limite, os dois resolvedores fora)
   **When** acontece
-  **Then** só o cartão dela mostra "não consegui consultar" com a causa em português e o botão "Tentar de novo" daquele cartão; os outros cartões seguem.
+  **Then** só o cartão dela mostra "não consegui consultar" com a causa em português e o botão que consulta aquela parte de novo, com o nome dela ("Consultar o SPF de novo"); os outros cartões seguem.
 - **Given** uma verificação em andamento
   **When** o visitante inicia outra (outro domínio, ou o mesmo de novo)
   **Then** a anterior é descartada e nenhuma resposta dela aparece depois: a tela nunca mistura dois domínios.

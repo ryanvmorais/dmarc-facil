@@ -279,3 +279,12 @@ describe("páginas e favicon aceitam os dois temas", () => {
     assert.match(hover, /var\(--cor-marca-hover\)/);
   });
 });
+
+describe("alto contraste do Windows (forced-colors)", () => {
+  // O modo troca as cores pelas do sistema e apaga o fundo: um botão desenhado só pelo fundo
+  // vira texto solto (WCAG 1.4.11). A borda transparente não aparece no tema normal, e o modo a
+  // pinta com a cor do sistema.
+  it("o botão de fundo sólido tem borda própria, transparente fora do alto contraste", () => {
+    assert.match(corpoDa(css, ".botao {"), /border: 2px solid transparent;/);
+  });
+});
