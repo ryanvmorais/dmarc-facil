@@ -195,10 +195,8 @@ const dkim = {
   encontradoVarios: {
     texto: "I found keys at {quantidade} selectors. I searched {total} selectors.",
   },
-  naoEncontrado: {
-    texto:
-      "I did not find a DKIM key in these {total} selectors. That does not mean the domain has none: whoever sends the email chooses the selector name.",
-  },
+  // Só o fato: a ressalva é do achado `nenhum-seletor-encontrado`, que vem sempre junto.
+  naoEncontrado: { texto: "I did not find a DKIM key in these {total} selectors." },
   parcial: {
     texto:
       "Some of the lookups failed and the list was not fully checked: I was able to look at {verificados} of {total} selectors.",

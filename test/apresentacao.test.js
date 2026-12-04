@@ -503,8 +503,10 @@ describe("apresentarDkim", () => {
     const cartao = apresentarDkim(textos, await estadoDkim(["google", "selector1", "s1"], {}));
 
     assert.equal(cartao.selo.estado, "atencao");
-    assert.match(cartao.resumo, /Não encontrei chave DKIM nesses 3 seletores/);
-    assert.match(cartao.resumo, /quem envia o e-mail escolhe o nome do seletor/);
+    assert.equal(cartao.resumo, "Não encontrei chave DKIM nesses 3 seletores.");
+    // A ressalva fica no achado, uma vez só: o resumo não a repete.
+    const falado = [cartao.resumo, ...cartao.achados.map((achado) => achado.explicacao)].join(" ");
+    assert.equal(falado.match(/quem envia o e-mail escolhe o nome do seletor/g)?.length, 1);
     assert.doesNotMatch(JSON.stringify(cartao), /você não tem/i);
     assert.equal(cartao.extra?.mostrarCampo, true);
   });

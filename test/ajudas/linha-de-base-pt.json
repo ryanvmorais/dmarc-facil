@@ -756,7 +756,7 @@
     "Não consegui consultar o DNS agora.",
     "Não consegui consultar um registro incluído",
     "Não consegui ler a chave",
-    "Não encontrei chave DKIM nesses {total} seletores. Isso não quer dizer que o domínio não tenha: quem envia o e-mail escolhe o nome do seletor.",
+    "Não encontrei chave DKIM nesses {total} seletores.",
     "Não encontrei esse domínio",
     "Não encontrei nesses seletores",
     "Não encontrei o domínio {dominio}.",
