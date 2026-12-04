@@ -3,7 +3,8 @@
  *
  * Sem navegador: lê `public/` como texto. Todo tamanho de letra sai da escala; o código no meio do
  * texto nunca fica abaixo de 12 px (no texto de 14 px, `0.85em` daria 11,9); o título é um texto
- * só; títulos e parágrafos evitam a palavra sozinha na última linha; cada fonte nossa tem, logo
+ * só; títulos e parágrafos evitam a palavra sozinha na última linha; domínio, registro e seletor
+ * quebram em qualquer ponto, para não passar da tela; cada fonte nossa tem, logo
  * depois dela, uma reserva do aparelho com as mesmas medidas, para o texto não pular quando ela
  * chega. A medida num navegador de verdade (tamanho calculado, quebra de linha) fica fora deste
  * teste.
@@ -79,6 +80,20 @@ describe("tipografia da página", () => {
 
   it("títulos, parágrafos e itens evitam a palavra sozinha na última linha", () => {
     assert.match(regra("h1,\nh2,\nh3,\np,\nli,\nsummary"), /text-wrap: pretty;/);
+  });
+
+  it("todo lugar que mostra o domínio, o registro ou o seletor quebra em qualquer ponto", () => {
+    // Domínio, registro TXT e seletor não têm espaço onde quebrar: um domínio longo sem hífen no
+    // título "Resultado para…" passava da tela de 320 px e a página rolava de lado (WCAG 1.4.10).
+    for (const seletor of [
+      ".resultado-titulo",
+      ".codigo",
+      ".registro",
+      ".achado-detalhe",
+      ".lista-seletores li",
+    ]) {
+      assert.match(regra(seletor), /overflow-wrap: anywhere;/, seletor);
+    }
   });
 });
 
