@@ -69,9 +69,11 @@ O corpo do texto usa a fonte do sistema (`system-ui`); só dois arquivos `woff2`
 | `Sora-800-latin.woff2`          | 14 864 | `b3058cd014993defb5c446d9ccdeba7f994c4b7f0ff2b50b2b213944af0f176e` | OFL 1.1, `OFL-Sora.txt` (de [sora-xor/sora-font](https://github.com/sora-xor/sora-font))                    |
 | `JetBrainsMono-400-latin.woff2` | 7 244  | `66cdc7887a7b6c3edd1555514f84251a3c9a6209fee8eb1d446d6fcd87157d21` | OFL 1.1, `OFL-JetBrainsMono.txt` (de [JetBrains/JetBrainsMono](https://github.com/JetBrains/JetBrainsMono)) |
 
+**Fontes de reserva:** com `swap`, o texto aparece primeiro numa fonte do sistema, mais estreita, e o título pulava de linha quando a Sora chegava (CLS no celular). Cada fonte nossa tem, logo depois dela na `font-family`, uma `@font-face` sobre uma fonte do aparelho (`local()`) esticada até as medidas dela com `size-adjust` e os `*-override`; o comentário em `pagina.css` diz quais fontes e como a conta foi feita. Se o texto dos títulos mudar muito, refaça a conta.
+
 **Por que esta:** zero requisição ao Google Fonts (privacidade e `font-src 'self'` da CSP) e só uns 22 KB de fonte, o que ajuda o orçamento de 150 KB da página (o Lighthouse do endereço real mede os bytes transferidos). Alternativa descartada: uma fonte do corpo local (Inter somaria uns 100 KB).
 
-**Estudar:** `@font-face` e `font-display`, subconjunto `unicode-range`, a licença OFL (o que ela exige ao redistribuir).
+**Estudar:** `@font-face` e `font-display`, subconjunto `unicode-range`, a licença OFL (o que ela exige ao redistribuir), os descritores de medida da `@font-face` (`size-adjust`, `ascent-override`) e o CLS.
 
 **Docs:** [MDN: @font-face](https://developer.mozilla.org/pt-BR/docs/Web/CSS/@font-face).
 

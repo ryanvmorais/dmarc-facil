@@ -3,8 +3,10 @@
  *
  * Sem navegador: lê `public/` como texto. O código no meio do texto nunca fica abaixo de 12 px
  * (a linha de detalhe dos achados tem 13 px, e `0.85em` dela daria 11 px); o título é um texto
- * só; títulos e parágrafos evitam a palavra sozinha na última linha. A medida no
- * navegador de verdade (tamanho calculado, quebra de linha) é da auditoria de interface.
+ * só; títulos e parágrafos evitam a palavra sozinha na última linha; cada fonte nossa tem, logo
+ * depois dela, uma reserva do aparelho com as mesmas medidas, para o texto não pular quando ela
+ * chega. A medida num navegador de verdade (tamanho calculado, quebra de linha) fica fora deste
+ * teste.
  */
 
 // @ts-check
@@ -63,4 +65,87 @@ describe("tipografia da página", () => {
   it("títulos, parágrafos e itens evitam a palavra sozinha na última linha", () => {
     assert.match(regra("h1,\nh2,\nh3,\np,\nli,\nsummary"), /text-wrap: pretty;/);
   });
+});
+
+describe("fontes de reserva", () => {
+  // Cada fonte nossa, as reservas que vêm logo depois dela e as medidas verticais dela (em
+  // milésimos do tamanho), que cada reserva copia: `ascent-override` vezes `size-adjust` volta à
+  // ascendente da fonte, e o mesmo na descendente.
+  const familias = [
+    {
+      fonte: "Sora",
+      token: "--fonte-titulo",
+      peso: "800",
+      reservas: ["Sora reserva", "Sora reserva Roboto"],
+      ascendente: 970,
+      descendente: 290,
+    },
+    {
+      fonte: "JetBrains Mono",
+      token: "--fonte-codigo",
+      peso: "400",
+      reservas: ["JetBrains Mono reserva"],
+      ascendente: 1020,
+      descendente: 300,
+    },
+  ];
+
+  /**
+   * O corpo da `@font-face` de uma família.
+   *
+   * @param {string} familia - O nome da família, sem aspas.
+   * @returns {string} O texto entre as chaves.
+   */
+  const fontFace = (familia) => {
+    const achada = [...css.matchAll(/@font-face \{([^}]*)\}/g)].find((m) =>
+      (m[1] ?? "").includes(`font-family: "${familia}";`),
+    );
+    assert.ok(achada, `não achei a @font-face de "${familia}"`);
+    return achada[1] ?? "";
+  };
+
+  /**
+   * O valor de um descritor em porcentagem, como número.
+   *
+   * @param {string} corpo - O corpo da `@font-face`.
+   * @param {string} nome - O descritor, ex.: ``"size-adjust"``.
+   * @returns {number} O número antes do `%`.
+   */
+  const porcentagem = (corpo, nome) => {
+    const achado = new RegExp(`${nome}: ([\\d.]+)%;`).exec(corpo);
+    assert.ok(achado, `sem ${nome}`);
+    return Number(achado[1]);
+  };
+
+  for (const { fonte, token, peso, reservas, ascendente, descendente } of familias) {
+    it(`${fonte}: as reservas vêm logo depois dela, antes da fonte do sistema`, () => {
+      // Quem vem antes da reserva na lista é usado antes dela, e o texto volta a pular na troca.
+      const lista = new RegExp(`${token}: ([^;]+);`).exec(css)?.[1];
+      const esperado = [fonte, ...reservas].map((nome) => `"${nome}"`).join(", ");
+
+      assert.ok(lista?.startsWith(`${esperado}, `), `${token}: ${lista}`);
+    });
+
+    for (const reserva of reservas) {
+      it(`${reserva}: fonte do aparelho com o peso e as medidas da ${fonte}`, () => {
+        const corpo = fontFace(reserva);
+        const ajuste = porcentagem(corpo, "size-adjust") / 100;
+
+        // Só `local()`: a reserva não baixa nada (a CSP e a privacidade não mudam).
+        assert.match(corpo, /src:\s*local\(/);
+        assert.doesNotMatch(corpo, /url\(/);
+        // Com outro peso, o navegador engrossaria a fonte por conta própria e mudaria a largura.
+        assert.match(corpo, new RegExp(`font-weight: ${peso};`));
+        assert.ok(
+          Math.abs(porcentagem(corpo, "ascent-override") * ajuste * 10 - ascendente) < 1,
+          `ascent-override de ${reserva} não volta à ascendente da ${fonte}`,
+        );
+        assert.ok(
+          Math.abs(porcentagem(corpo, "descent-override") * ajuste * 10 - descendente) < 1,
+          `descent-override de ${reserva} não volta à descendente da ${fonte}`,
+        );
+        assert.equal(porcentagem(corpo, "line-gap-override"), 0);
+      });
+    }
+  }
 });

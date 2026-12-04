@@ -8,7 +8,7 @@
  * Nome de classe diz o papel, não a aparência; estado é classe modificadora (`.selo-ok`).
  *
  * Estrutura do arquivo:
- *   1. Fontes locais (Sora 800 e JetBrains Mono 400)
+ *   1. Fontes locais (Sora 800 e JetBrains Mono 400) e as reservas com as medidas delas
  *   2. Tokens (custom properties), claros e escuros
  *   3. Base
  *   4. Cabeçalho, apresentação e formulário
@@ -37,6 +37,52 @@
   font-weight: 400;
   font-display: swap;
   src: url("../fonts/JetBrainsMono-400-latin.woff2") format("woff2");
+}
+
+/* Reservas com as medidas das nossas fontes.
+ * Até a Sora chegar, o título aparece numa fonte do sistema mais estreita: ele cabe em menos
+ * linhas e, quando a Sora chega, cresce e empurra a página para baixo (CLS no celular). Cada
+ * reserva é uma fonte que já está no aparelho (`local()`, nenhuma requisição), esticada até ocupar
+ * a largura e a altura da nossa, então o texto quebra nas mesmas linhas antes e depois da troca.
+ * `size-adjust` é a largura da Sora 800 sobre a da reserva nos títulos das quatro páginas (soma dos
+ * avanços de cada letra, a tabela `hmtx`, lida com o fonttools); os `*-override` são as medidas
+ * verticais da Sora (ascendente 970, descendente 290, em 1000) divididas pelo `size-adjust`, o que
+ * `test/tipografia.test.js` confere; na mono, as da JetBrains Mono (1020 e 300). Arial, Liberation Sans (Linux) e Arimo têm as mesmas larguras, por
+ * isso dividem uma regra; o Roboto (Android) tem a sua. Na mono, só a Consolas (Windows) difere da
+ * JetBrains Mono; Menlo, DejaVu Sans Mono e Roboto Mono já têm a mesma largura. */
+@font-face {
+  font-family: "Sora reserva";
+  font-style: normal;
+  font-weight: 800;
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 108.02%;
+  ascent-override: 89.8%;
+  descent-override: 26.85%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Sora reserva Roboto";
+  font-style: normal;
+  font-weight: 800;
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  size-adjust: 114.82%;
+  ascent-override: 84.48%;
+  descent-override: 25.26%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "JetBrains Mono reserva";
+  font-style: normal;
+  font-weight: 400;
+  src: local("Consolas");
+  size-adjust: 109.13%;
+  ascent-override: 93.47%;
+  descent-override: 27.49%;
+  line-gap-override: 0%;
 }
 
 /* 2. Tokens
@@ -80,8 +126,8 @@
   --alvo-minimo: 48px;
 
   --fonte-corpo: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --fonte-titulo: "Sora", system-ui, sans-serif;
-  --fonte-codigo: "JetBrains Mono", Consolas, monospace;
+  --fonte-titulo: "Sora", "Sora reserva", "Sora reserva Roboto", system-ui, sans-serif;
+  --fonte-codigo: "JetBrains Mono", "JetBrains Mono reserva", monospace;
 }
 
 /* Tema escuro (mockup aprovado). Mesmos nomes dos tokens claros; `test/tema-escuro.test.js`
