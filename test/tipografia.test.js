@@ -2,12 +2,12 @@
  * @file Testes das regras de tipografia que valem para a página inteira.
  *
  * Sem navegador: lê `public/` como texto. Todo tamanho de letra sai da escala; o código no meio do
- * texto nunca fica abaixo de 12 px (no texto de 14 px, `0.85em` daria 11,9); o título é um texto
- * só; títulos e parágrafos evitam a palavra sozinha na última linha; domínio, registro e seletor
- * quebram em qualquer ponto, para não passar da tela; cada fonte nossa tem, logo
- * depois dela, uma reserva do aparelho com as mesmas medidas, para o texto não pular quando ela
- * chega. A medida num navegador de verdade (tamanho calculado, quebra de linha) fica fora deste
- * teste.
+ * texto nunca fica abaixo de 12 px (no texto de 14 px, `0.85em` daria 11,9); o título não parte
+ * "e-mail" no hífen e não tem outro elemento dentro; títulos e parágrafos evitam a palavra
+ * sozinha na última linha; domínio, registro e seletor quebram em qualquer ponto, para não passar
+ * da tela; cada fonte nossa tem, logo depois dela, uma reserva do aparelho com as mesmas medidas,
+ * para o texto não pular quando ela chega. A medida num navegador de verdade (tamanho calculado,
+ * quebra de linha) fica fora deste teste.
  */
 
 // @ts-check
@@ -66,16 +66,23 @@ describe("tipografia da página", () => {
     assert.match(regra(".codigo"), /font-size: max\(0\.85em, 12px\);/);
   });
 
-  it("o título é um texto só, sem elemento dentro, nas duas páginas", async () => {
-    // Um elemento dentro do h1 parte o texto em pedaços, e quando a fonte do título chega e a
-    // quebra de linha muda, cada pedaço que troca de linha conta como deslocamento de layout
-    // (o CLS do Lighthouse no celular passou de 0,1 com um <span> em volta de "e-mail").
-    for (const pagina of ["index.html", "en/index.html"]) {
+  it("o título não parte a linha no hífen de e-mail e não tem outro elemento dentro", async () => {
+    // No celular de 365 a 425 px, o h1 quebrava em "e-" numa linha e "mail" na outra. O span
+    // `.palavra-inteira` segura a palavra; o inglês ("email") leva o mesmo span, porque o teste
+    // de esqueleto compara as duas páginas. Outro elemento no h1 fica de fora: cada pedaço que
+    // troca de linha quando a fonte chega conta como deslocamento de layout (com a reserva sem
+    // as medidas da Sora, o CLS do Lighthouse no celular chegou a 0,28 com este span).
+    for (const { pagina, palavra } of [
+      { pagina: "index.html", palavra: "e-mail" },
+      { pagina: "en/index.html", palavra: "email" },
+    ]) {
       const h1 = (await ler(pagina)).match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1];
 
       assert.ok(h1, `${pagina}: não achei o h1`);
-      assert.doesNotMatch(h1, /</, `${pagina}: o h1 tem elemento dentro`);
+      assert.match(h1, new RegExp(`<span class="palavra-inteira">${palavra}</span>`), pagina);
+      assert.equal(h1.match(/</g)?.length, 2, `${pagina}: o h1 tem outro elemento dentro`);
     }
+    assert.match(regra(".palavra-inteira"), /white-space: nowrap;/);
   });
 
   it("títulos, parágrafos e itens evitam a palavra sozinha na última linha", () => {
