@@ -442,8 +442,11 @@ a {
   gap: 12px;
 }
 
+/* O título traz o domínio digitado, que não tem espaço onde quebrar: sem isto, um domínio longo
+   passa da tela do celular e a página rola de lado (WCAG 1.4.10). */
 .resultado-titulo {
   font-size: 22px;
+  overflow-wrap: anywhere;
 }
 
 .cartao {
