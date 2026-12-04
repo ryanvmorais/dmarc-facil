@@ -801,11 +801,6 @@ a {
   margin-top: 8px;
 }
 
-/* Termo que não pode partir no fim da linha: "e-mail" no título do celular quebrava no hífen. */
-.sem-quebra {
-  white-space: nowrap;
-}
-
 /* Texto só para leitor de tela: a região `aria-live` que anuncia o resultado (ADR-12). */
 .so-leitor {
   position: absolute;

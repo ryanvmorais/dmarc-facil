@@ -2,8 +2,8 @@
  * @file Testes das regras de tipografia que valem para a página inteira.
  *
  * Sem navegador: lê `public/` como texto. O código no meio do texto nunca fica abaixo de 12 px
- * (a linha de detalhe dos achados tem 13 px, e `0.85em` dela daria 11 px); "e-mail" no título
- * não parte no hífen; títulos e parágrafos evitam a palavra sozinha na última linha. A medida no
+ * (a linha de detalhe dos achados tem 13 px, e `0.85em` dela daria 11 px); o título é um texto
+ * só; títulos e parágrafos evitam a palavra sozinha na última linha. A medida no
  * navegador de verdade (tamanho calculado, quebra de linha) é da auditoria de interface.
  */
 
@@ -48,13 +48,16 @@ describe("tipografia da página", () => {
     assert.match(regra(".codigo"), /font-size: max\(0\.85em, 12px\);/);
   });
 
-  it('"e-mail" do título não parte no hífen, nas duas páginas', async () => {
-    assert.match(await ler("index.html"), /<h1[^>]*>[^<]*<span class="sem-quebra">e-mail<\/span>/);
-    assert.match(
-      await ler("en/index.html"),
-      /<h1[^>]*>[^<]*<span class="sem-quebra">email<\/span>/,
-    );
-    assert.match(regra(".sem-quebra"), /white-space: nowrap;/);
+  it("o título é um texto só, sem elemento dentro, nas duas páginas", async () => {
+    // Um elemento dentro do h1 parte o texto em pedaços, e quando a fonte do título chega e a
+    // quebra de linha muda, cada pedaço que troca de linha conta como deslocamento de layout
+    // (o CLS do Lighthouse no celular passou de 0,1 com um <span> em volta de "e-mail").
+    for (const pagina of ["index.html", "en/index.html"]) {
+      const h1 = (await ler(pagina)).match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1];
+
+      assert.ok(h1, `${pagina}: não achei o h1`);
+      assert.doesNotMatch(h1, /</, `${pagina}: o h1 tem elemento dentro`);
+    }
   });
 
   it("títulos, parágrafos e itens evitam a palavra sozinha na última linha", () => {
