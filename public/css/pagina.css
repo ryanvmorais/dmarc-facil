@@ -350,6 +350,16 @@ a {
   border: 2px solid var(--cor-marca);
 }
 
+/* Pressionado: a cor muda para todo mundo, porque não é movimento; a escala, que é, fica no
+ * bloco de movimento do fim da folha. */
+.botao:active:not(:disabled) {
+  background: var(--cor-marca-hover);
+}
+
+.botao-secundario:active {
+  background: var(--cor-marca-fundo);
+}
+
 /* Enviando: o botão avisa e não dispara uma segunda consulta (RF-02). */
 .botao:disabled {
   color: var(--cor-texto);
@@ -969,15 +979,28 @@ a {
   }
 }
 
-/* Só a troca de estado: sem animação nenhuma além do que o navegador faz sozinho. A
+/* Só a troca de estado e o leve afundar do botão pressionado: nada além disso. A
  * transição do botão existe apenas para quem não pediu movimento reduzido. */
 @media (prefers-reduced-motion: no-preference) {
   .botao,
   .botao-secundario {
-    transition: background-color 120ms ease-out;
+    transition:
+      background-color 120ms ease-out,
+      transform 80ms ease-out;
   }
 
   .botao:hover:not(:disabled) {
     background: var(--cor-marca-hover);
+  }
+
+  /* O hover fica junto da transição que o suaviza, como o do botão primário. */
+  .botao-secundario:hover {
+    background: var(--cor-marca-fundo);
+  }
+
+  /* O botão afunda um pouco ao ser pressionado: o toque no celular ganha resposta. */
+  .botao:active:not(:disabled),
+  .botao-secundario:active {
+    transform: scale(0.97);
   }
 }

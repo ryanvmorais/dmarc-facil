@@ -98,6 +98,8 @@
            (RF-10). Enter envia, porque é um <form>. O erro do domínio (#erro-dominio) é
            mostrado por pagina.js, anunciado por role="alert" (o foco já está no campo, e re-focar
            não é anunciado por todo leitor) e ligado ao campo por aria-describedby (RF-01).
+           O campo é type="text" com inputmode="url": o celular abre o teclado de endereço, e
+           o type="url" ficaria de fora porque a validação nativa dele exige o https://.
            ============================================================ -->
       <section class="apresentacao" aria-labelledby="titulo-pagina">
         <h1 id="titulo-pagina" class="titulo">Can someone send email on behalf of your domain?</h1>
@@ -118,6 +120,7 @@
           id="dominio"
           name="dominio"
           type="text"
+          inputmode="url"
           autocomplete="off"
           autocapitalize="none"
           spellcheck="false"
