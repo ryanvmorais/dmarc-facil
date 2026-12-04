@@ -46,7 +46,7 @@ How the tool was built, one step at a time, is in [`specs/`](specs/) (in Portugu
 
 The page shows three cards, one for each record (DMARC, SPF and DKIM), and the DMARC ladder. Each card carries a badge with a word, so that color is not the only clue. The words below are those of the Portuguese page; the English page uses OK, Attention, Problem and Not checked:
 
-<img alt="DMARC Fácil: the four badges of a card, OK, Atenção, Problema and Não verificado, each with an icon, a word and a color" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-badges.png" width="409">
+<img alt="DMARC Fácil: the four badges of a card, OK, Atenção, Problema and Não verificado, each with an icon, a word and a color" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-badges.png" width="392">
 
 - **OK:** the record exists and has nothing to fix.
 - **Atenção** (attention): the record works but could be safer or clearer. For DKIM, it also shows up when the key was not found in the selectors tried.

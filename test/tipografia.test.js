@@ -1,8 +1,8 @@
 /**
  * @file Testes das regras de tipografia que valem para a página inteira.
  *
- * Sem navegador: lê `public/` como texto. O código no meio do texto nunca fica abaixo de 12 px
- * (a linha de detalhe dos achados tem 13 px, e `0.85em` dela daria 11 px); o título é um texto
+ * Sem navegador: lê `public/` como texto. Todo tamanho de letra sai da escala; o código no meio do
+ * texto nunca fica abaixo de 12 px (no texto de 14 px, `0.85em` daria 11,9); o título é um texto
  * só; títulos e parágrafos evitam a palavra sozinha na última linha; cada fonte nossa tem, logo
  * depois dela, uma reserva do aparelho com as mesmas medidas, para o texto não pular quando ela
  * chega. A medida num navegador de verdade (tamanho calculado, quebra de linha) fica fora deste
@@ -46,6 +46,21 @@ const regra = (seletor) => {
 // ---------------------------------------------------------------------------
 
 describe("tipografia da página", () => {
+  it("todo tamanho de letra em px é um da escala", () => {
+    // Tamanhos a 1 px um do outro (13, 14, 15) não se distinguem: a página parece ter níveis que
+    // não tem. Um tamanho novo entra na escala de propósito, aqui e no comentário do CSS.
+    const escala = [12, 14, 16, 18, 22, 24, 28, 44];
+    const tamanhos = [...css.matchAll(/font-size: ([^;]+);/g)].map((m) => m[1] ?? "");
+    const foraDaEscala = tamanhos.filter((valor) => {
+      const px = /^(\d+)px$/.exec(valor)?.[1];
+      // O código acompanha o texto em volta (`em`), com o piso da escala; o teste abaixo o confere.
+      return valor !== "max(0.85em, 12px)" && !escala.includes(Number(px));
+    });
+
+    assert.ok(tamanhos.length > 30, "não achei os tamanhos do CSS");
+    assert.deepEqual(foraDaEscala, []);
+  });
+
   it("o código no meio do texto nunca fica abaixo de 12 px", () => {
     assert.match(regra(".codigo"), /font-size: max\(0\.85em, 12px\);/);
   });
