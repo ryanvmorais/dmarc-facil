@@ -29,6 +29,7 @@ import {
   partirCodigo,
   preencher,
   rodapeDosResolvedores,
+  textoTentarDeNovo,
 } from "./apresentacao.js";
 import { consultarTxt } from "./doh.js";
 import { criar, urlHttps } from "./dom.js";
@@ -364,7 +365,7 @@ const desenharCartao = (textos, cartao, acoes) => {
     const botaoDeNovo = c(
       "button",
       { class: "botao-secundario", type: "button" },
-      textos.interface.formulario.tentarDeNovo.texto,
+      textoTentarDeNovo(textos, cartao.id),
     );
     botaoDeNovo.addEventListener("click", () => acoes.aoTentarDeNovo(cartao.id));
     filhos.push(botaoDeNovo);

@@ -338,10 +338,12 @@ a {
   cursor: pointer;
 }
 
+/* A borda transparente não aparece no tema normal; no alto contraste do Windows, que apaga o
+ * fundo, ela é pintada com a cor do sistema e o botão continua sendo um botão (WCAG 1.4.11). */
 .botao {
   color: #ffffff;
   background: var(--cor-marca);
-  border: 0;
+  border: 2px solid transparent;
 }
 
 .botao-secundario {

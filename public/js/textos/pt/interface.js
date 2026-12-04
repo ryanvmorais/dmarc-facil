@@ -284,7 +284,8 @@ const resultado = {
 const formulario = {
   botao: { texto: "Verificar" },
   botaoOcupado: { texto: "Verificando…" },
-  tentarDeNovo: { texto: "Tentar de novo" },
+  // Diz a parte: com as três em falha, três "Tentar de novo" iguais não dizem o que cada um refaz.
+  tentarDeNovo: { texto: "Consultar o {parte} de novo" },
   seletoresRotulo: { texto: "Seletores extras (separe por vírgula)" },
   seletoresExemplo: { texto: "ex.: k1, meuprovedor" },
   seletoresAjuda: {

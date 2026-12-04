@@ -278,7 +278,8 @@ const resultado = {
 const formulario = {
   botao: { texto: "Check" },
   botaoOcupado: { texto: "Checking…" },
-  tentarDeNovo: { texto: "Try again" },
+  // Diz a parte: com as três em falha, três "Try again" iguais não dizem o que cada um refaz.
+  tentarDeNovo: { texto: "Check {parte} again" },
   seletoresRotulo: { texto: "Extra selectors (separate with commas)" },
   seletoresExemplo: { texto: "e.g. k1, myprovider" },
   seletoresAjuda: {

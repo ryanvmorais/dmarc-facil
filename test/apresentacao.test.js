@@ -27,6 +27,7 @@ import {
   preencher,
   resumoConsultas,
   rodapeDosResolvedores,
+  textoTentarDeNovo,
 } from "../public/js/apresentacao.js";
 import { ORIENTACOES, SELETORES_COMUNS } from "../public/js/seletores-dkim.js";
 import { chaveEd25519, chaveRsa } from "./ajudas/chave-sintetica.js";
@@ -39,7 +40,7 @@ import {
   REGISTRO_DKIM,
   verificando,
 } from "./ajudas/estados.js";
-import { textos } from "./ajudas/textos.js";
+import { catalogos, textos } from "./ajudas/textos.js";
 
 const NOME_GOOGLE = "google._domainkey.exemplo.com.br";
 const DMARC_NONE = "v=DMARC1; p=none; rua=mailto:dmarc@exemplo.com.br";
@@ -223,6 +224,25 @@ describe("mensagemDeFalha", () => {
 
   it("parte que não falhou não tem mensagem de falha", () => {
     assert.equal(mensagemDeFalha(textos, verificando("spf")), "");
+  });
+});
+
+describe("textoTentarDeNovo", () => {
+  /** @type {Array<"dmarc" | "spf" | "dkim">} */
+  const partes = ["dmarc", "spf", "dkim"];
+
+  it("dá a cada botão um nome com a parte que ele consulta", () => {
+    assert.deepEqual(
+      partes.map((parte) => textoTentarDeNovo(textos, parte)),
+      ["Consultar o DMARC de novo", "Consultar o SPF de novo", "Consultar o DKIM de novo"],
+    );
+  });
+
+  it("em inglês também", () => {
+    assert.deepEqual(
+      partes.map((parte) => textoTentarDeNovo(catalogos.en, parte)),
+      ["Check DMARC again", "Check SPF again", "Check DKIM again"],
+    );
   });
 });
 
