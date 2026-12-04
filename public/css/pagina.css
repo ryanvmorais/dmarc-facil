@@ -166,7 +166,9 @@
 }
 
 /* 3. Base
- * `[hidden]` precisa vencer o `display` das classes abaixo. */
+ * `[hidden]` precisa vencer o `display` das classes abaixo.
+ * Escala de tamanhos de letra, em passos que o olho distingue: 12, 14, 16, 18, 22, 24, 28 e 44 px.
+ * Texto do mesmo papel tem o mesmo tamanho; `test/tipografia.test.js` recusa um tamanho fora dela. */
 * {
   box-sizing: border-box;
 }
@@ -226,8 +228,8 @@ a {
   font-weight: 800;
 }
 
-/* `0.85em` acompanha o texto em volta, mas a linha de detalhe dos achados tem 13 px e o código
- * nela ficaria com 11: o piso é 12 px. */
+/* `0.85em` acompanha o texto em volta, mas no texto de 14 px (a linha de detalhe dos achados, as
+ * explicações) o código ficaria com 11,9: o piso é 12 px. */
 .codigo {
   font-family: var(--fonte-codigo);
   font-size: max(0.85em, 12px);
@@ -272,7 +274,7 @@ a {
   justify-content: center;
   min-width: 44px;
   min-height: 44px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--cor-texto-2);
   text-decoration: none;
@@ -377,7 +379,7 @@ a {
 }
 
 .nota {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.45;
   color: var(--cor-texto-3);
 }
@@ -441,7 +443,7 @@ a {
 }
 
 .resultado-titulo {
-  font-size: 20px;
+  font-size: 22px;
 }
 
 .cartao {
@@ -455,7 +457,7 @@ a {
 }
 
 .cartao h3 {
-  font-size: 17px;
+  font-size: 18px;
 }
 
 .cartao-cabecalho {
@@ -466,7 +468,7 @@ a {
 }
 
 .resumo {
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.45;
 }
 
@@ -479,7 +481,7 @@ a {
   padding: 10px 12px;
   border-radius: 8px;
   font-family: var(--fonte-codigo);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--cor-texto);
   background: var(--cor-codigo-fundo);
   overflow-wrap: anywhere;
@@ -492,7 +494,7 @@ a {
   gap: 6px;
   padding: 2px 10px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -557,7 +559,7 @@ a {
 }
 
 .achado-titulo {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -573,7 +575,7 @@ a {
 }
 
 .achado-detalhe {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--cor-texto-3);
   overflow-wrap: anywhere;
 }
@@ -672,7 +674,7 @@ a {
 }
 
 .degrau-titulo {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -690,7 +692,7 @@ a {
 .etiqueta {
   padding: 2px 10px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   color: #ffffff;
   background: var(--cor-marca);
@@ -710,7 +712,7 @@ a {
   display: flex;
   align-items: center;
   min-height: 44px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--cor-marca-escura);
   cursor: pointer;
@@ -780,12 +782,12 @@ a {
 
 .apoio h2 {
   padding-top: 20px;
-  font-size: 20px;
+  font-size: 22px;
   line-height: 1.2;
 }
 
 .apoio-lead {
-  font-size: 15px;
+  font-size: 16px;
   color: var(--cor-texto-2);
 }
 
@@ -796,11 +798,11 @@ a {
 }
 
 .apoio-item h3 {
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .apoio-item p {
-  font-size: 15px;
+  font-size: 16px;
   color: var(--cor-texto-2);
 }
 
@@ -827,7 +829,7 @@ a {
   padding: 12px 14px;
   border: 1px solid var(--selo-atencao-texto);
   border-radius: var(--raio-controle);
-  font-size: 15px;
+  font-size: 16px;
   color: var(--selo-atencao-texto);
   background: var(--selo-atencao-fundo);
 }
@@ -944,14 +946,15 @@ a {
   .formulario > .nota {
     grid-column: 1 / -1;
     grid-row: 4;
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .resultado {
     gap: 14px;
   }
 
-  .resultado-titulo {
+  .resultado-titulo,
+  .apoio h2 {
     font-size: 24px;
   }
 
@@ -959,27 +962,14 @@ a {
     padding: 20px;
   }
 
-  .cartao h3 {
-    font-size: 18px;
-  }
-
   .degrau {
     gap: 14px;
     padding: 14px 16px;
   }
 
-  .degrau-titulo {
-    font-size: 16px;
-  }
-
   .degrau-resumo,
   .degrau-acao {
-    font-size: 15px;
     line-height: 1.5;
-  }
-
-  .resumo {
-    font-size: 16px;
   }
 
   .cartao-mailvigil {
