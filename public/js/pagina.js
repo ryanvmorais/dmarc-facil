@@ -173,10 +173,19 @@ const desenharAchado = (textos, achado) => {
     ["tag", achado.tag],
     ["detalhe", achado.detalhe],
   ];
+  /**
+   * O detalhe leva o nome que o catálogo dá a ele por código ("Porcentagem", "Tamanho da
+   * chave"); o rótulo genérico só aparece para um código que o catálogo ainda não nomeou.
+   *
+   * @param {keyof Textos["interface"]["dadoDoAchado"]} chave - A linha de dado do achado.
+   * @returns {string} O rótulo da linha, sem os dois-pontos.
+   */
+  const rotulo = (chave) =>
+    chave === "detalhe" && achado.rotuloDoDetalhe !== undefined
+      ? achado.rotuloDoDetalhe
+      : dadoDoAchado[chave].texto;
   const linhas = dados.flatMap(([chave, valor]) =>
-    valor === undefined
-      ? []
-      : [[`${dadoDoAchado[chave].texto}: `, c("code", { class: "codigo" }, valor)]],
+    valor === undefined ? [] : [[`${rotulo(chave)}: `, c("code", { class: "codigo" }, valor)]],
   );
 
   return c("li", { class: "achado" }, [

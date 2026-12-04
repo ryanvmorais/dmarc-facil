@@ -92,7 +92,7 @@ public/                  # o site: é o que vai para a hospedagem, sem build
     escada.js            # montarEscada: degraus none/quarantine/reject, próximo passo e ressalvas (puro)
     textos/              # o catálogo de textos: dado puro por idioma, mais o código que escolhe a frase
       en/                # o inglês: as mesmas chaves do `pt/` (o tipo `Textos` e `test/paridade-textos.test.js` conferem); chaves em português, valores em inglês
-      pt/                # o português, a referência: index.js (`textos = { achados, interface, motivos }`), achados.js (um texto por código de achado, mais o `generico`), interface.js (selos, degraus, anúncios e demais frases montadas por script), motivos.js (a frase de cada código de recusa e falha)
+      pt/                # o português, a referência: index.js (`textos = { achados, interface, motivos }`), achados.js (um texto por código de achado, com o `rotuloDoDetalhe` no código que traz `detalhe`, mais o `generico`), interface.js (selos, degraus, anúncios e demais frases montadas por script), motivos.js (a frase de cada código de recusa e falha)
       resolver.js        # textoDoAchado(textos, achado) e textoDoMotivo(textos, recusa): o código vira frase, com a guarda de código sem entrada
       tipos.js           # só typedef: `Textos` (o tipo do catálogo vem do português) e a forma de cada texto
     preencher.js         # preencher: troca {nome} pelo valor nos textos do catálogo (puro)

@@ -2,9 +2,10 @@
  * @file Catálogo em inglês dos textos dos achados: o que explica cada código.
  *
  * Mesma forma do catálogo em português (`../pt/achados.js`), que é a referência: uma entrada por
- * código, com `titulo`, `explicacao` (o que o achado significa) e `acao` (o que fazer). As chaves
- * ficam em português porque são os nomes do código; só os valores estão em inglês. Trecho de
- * código vai entre crases e a página o desenha em fonte monoespaçada.
+ * código, com `titulo`, `explicacao` (o que o achado significa), `acao` (o que fazer) e, no código
+ * que traz `detalhe`, `rotuloDoDetalhe` (o nome do valor). As chaves ficam em português porque
+ * são os nomes do código; só os valores estão em inglês. Trecho de código vai entre crases e a
+ * página o desenha em fonte monoespaçada.
  *
  * Os textos não afirmam o que a ferramenta não sabe: nada de "you have no DKIM" nem de
  * "protected".
@@ -30,6 +31,7 @@ const porCodigo = {
     explicacao:
       "`pct=` is below 100: only that percentage of the messages that fail gets the policy. The rest gets a milder treatment.",
     acao: "Once the reports show that your legitimate senders pass, raise `pct` to 100 or remove the tag.",
+    rotuloDoDetalhe: "Percentage",
   },
   "caixa-fora-do-padrao": {
     titulo: "Uppercase where the standard uses lowercase",
@@ -42,6 +44,7 @@ const porCodigo = {
     explicacao:
       "Some `rua=` or `ruf=` addresses are not in the `mailto:name@domain` format, and receivers ignore them.",
     acao: "Fix or remove those addresses. Each one starts with `mailto:`.",
+    rotuloDoDetalhe: "Addresses dropped",
   },
   "monitoramento-apenas": {
     titulo: "DMARC is only monitoring",
@@ -141,6 +144,7 @@ const porCodigo = {
     explicacao:
       "The record is over 512 characters, the size the standard recommends so it fits in a common DNS response. Some receivers fail with larger records.",
     acao: "Trim the record: drop services you no longer use and replace repeated IP ranges with a single one.",
+    rotuloDoDetalhe: "Characters",
   },
   "sem-all": {
     titulo: "Record without `all` at the end",
@@ -153,17 +157,20 @@ const porCodigo = {
     explicacao:
       "A term in the record (the one shown beside it) does not follow the SPF syntax. Receivers return an error and the whole SPF stops working.",
     acao: "Fix or remove that term.",
+    rotuloDoDetalhe: "Term",
   },
   "termo-repetido": {
     titulo: "Repeated term",
     explicacao:
       "The same term appears more than once. The repetition takes up space in the record and, in `include`, `a` and `mx`, spends lookups for nothing.",
     acao: "Remove the repetitions.",
+    rotuloDoDetalhe: "Term",
   },
   "termos-apos-all": {
     titulo: "Terms after `all`",
     explicacao: "What comes after `all` is never evaluated.",
     acao: "Move those terms before `all` or remove them.",
+    rotuloDoDetalhe: "Terms ignored",
   },
 
   // -------------------------------------------------------------------------
@@ -174,6 +181,7 @@ const porCodigo = {
     explicacao:
       "I stopped following the `include` terms before finishing (network failures or too many terms), so the total is at least that number.",
     acao: "Try again. If the total is already over 10, reduce the `include` terms.",
+    rotuloDoDetalhe: "Lookups counted before stopping",
   },
   ciclo: {
     titulo: "Records that include each other in a circle",
@@ -192,12 +200,14 @@ const porCodigo = {
     explicacao:
       "More than two SPF terms point to names that do not exist or have no record. The standard treats this as an error.",
     acao: "Remove the `include`, `a`, `mx` and `exists` terms that point to names with no record.",
+    rotuloDoDetalhe: "Lookups with no answer",
   },
   "limite-de-consultas": {
     titulo: "Too many lookups: SPF will fail",
     explicacao:
       "The limit is 10 DNS lookups. Beyond that, receivers treat SPF as an error, even if the record is well written.",
     acao: "Remove the `include` terms of services you no longer use.",
+    rotuloDoDetalhe: "Lookups counted",
   },
   "macro-nao-avaliada": {
     titulo: "Macro that this tool does not evaluate",
@@ -210,6 +220,7 @@ const porCodigo = {
     explicacao:
       "SPF already uses 8 or 9 of the 10 allowed lookups. A new `include` could push it over the limit.",
     acao: "Before including one more service, remove one you no longer use.",
+    rotuloDoDetalhe: "Lookups counted",
   },
   "include-sem-registro": {
     titulo: "The domain of an `include` has no SPF",
@@ -256,30 +267,35 @@ const porCodigo = {
     explicacao:
       "1024-bit RSA keys still work, but the current recommendation is 2048 bits or more.",
     acao: "Generate a 2048-bit key in your email provider's panel and publish the new record.",
+    rotuloDoDetalhe: "Key size (bits)",
   },
   "chave-ausente": {
     titulo: "Record without the key (`p=`)",
     explicacao:
       "The DKIM record has no `p=` tag, which holds the public key. Without it, DKIM validates nothing.",
     acao: "Copy the full record again from your provider's panel.",
+    rotuloDoDetalhe: "Written as",
   },
   "chave-fraca": {
     titulo: "Key too weak",
     explicacao:
       "RSA keys shorter than 1024 bits are considered weak, and receivers may reject the signature.",
     acao: "Replace it with a 2048-bit key in your email provider's panel.",
+    rotuloDoDetalhe: "Key size (bits)",
   },
   "chave-ilegivel": {
     titulo: "I could not read the key",
     explicacao:
       "The content of `p=` is not a valid public key of the declared type. This is common when the key is pasted cut off or with extra characters.",
     acao: "Copy the key again from your provider's panel, without quotes and without extra spaces.",
+    rotuloDoDetalhe: "Key type",
   },
   "chave-maior-que-4096": {
     titulo: "Key larger than 4096 bits",
     explicacao:
       "Receivers only need to validate keys up to 4096 bits. Larger keys may be ignored or make validation slow.",
     acao: "Use a 2048-bit key (or, at most, 4096).",
+    rotuloDoDetalhe: "Key size (bits)",
   },
   "chave-revogada": {
     titulo: "Revoked key",
@@ -298,6 +314,7 @@ const porCodigo = {
     explicacao:
       "The selector publishes more than one DKIM record, and the standard leaves the result undefined. That is why I read none of them.",
     acao: "Keep a single record per selector.",
+    rotuloDoDetalhe: "Records found",
   },
   "servico-nao-e-email": {
     titulo: "Key that is not valid for email",
@@ -321,6 +338,7 @@ const porCodigo = {
     titulo: "Key type that I do not know",
     explicacao: "`k=` is neither `rsa` nor `ed25519`, so I did not measure the key.",
     acao: "Check that `k=` was typed correctly.",
+    rotuloDoDetalhe: "Key type",
   },
   "valor-grande-demais": {
     titulo: "Value too large in a tag",
@@ -333,6 +351,7 @@ const porCodigo = {
     explicacao:
       "The `v=` tag must be `DKIM1` and come first. Otherwise, receivers discard the record.",
     acao: "Start the record with `v=DKIM1`.",
+    rotuloDoDetalhe: "Version found",
   },
 
   // -------------------------------------------------------------------------
@@ -354,11 +373,13 @@ const porCodigo = {
     titulo: "Selector that was not accepted",
     explicacao: "One of the selectors you typed is not valid and was left out.",
     acao: "Type only the selector (for example `google`), without `._domainkey` and without the domain.",
+    rotuloDoDetalhe: "Reason",
   },
   "seletores-demais": {
     titulo: "Too many selectors",
     explicacao: "The list went over the maximum of 40 selectors, and the last ones were left out.",
     acao: "Search fewer selectors at a time, the most likely ones first.",
+    rotuloDoDetalhe: "Selectors left out",
   },
 };
 

@@ -17,7 +17,8 @@
           "explicacao": "O `pct=` está abaixo de 100: só essa porcentagem das mensagens que falham recebe a política. O resto recebe um tratamento mais leve.",
           "acao": "Quando os relatórios mostrarem que seus remetentes legítimos passam, suba o `pct` até 100 ou apague a tag.",
           "tag": "pct",
-          "detalhe": "50"
+          "detalhe": "50",
+          "rotuloDoDetalhe": "Porcentagem"
         },
         {
           "codigo": "subdominios-mais-fracos",
@@ -76,6 +77,7 @@
           "acao": "Gere uma chave de 2048 bits no painel do seu provedor de e-mail e publique o registro novo.",
           "tag": "p",
           "detalhe": "1024",
+          "rotuloDoDetalhe": "Tamanho da chave (bits)",
           "seletor": "google"
         }
       ],
@@ -211,7 +213,8 @@
             "explicacao": "O `pct=` está abaixo de 100: só essa porcentagem das mensagens que falham recebe a política. O resto recebe um tratamento mais leve.",
             "acao": "Quando os relatórios mostrarem que seus remetentes legítimos passam, suba o `pct` até 100 ou apague a tag.",
             "tag": "pct",
-            "detalhe": "50"
+            "detalhe": "50",
+            "rotuloDoDetalhe": "Porcentagem"
           },
           {
             "codigo": "subdominios-mais-fracos",
@@ -460,6 +463,7 @@
         "acao": "Gere uma chave de 2048 bits no painel do seu provedor de e-mail e publique o registro novo.",
         "tag": "p",
         "detalhe": "1024",
+        "rotuloDoDetalhe": "Tamanho da chave (bits)",
         "seletor": "google"
       }
     ],
@@ -608,6 +612,7 @@
       "explicacao": "Um dos seletores que você digitou não é válido e foi deixado de fora.",
       "acao": "Digite só o seletor (por exemplo `google`), sem `._domainkey` e sem o domínio.",
       "detalhe": "tem caractere que um seletor não aceita (use letras, números, hífen e sublinhado)",
+      "rotuloDoDetalhe": "Motivo",
       "seletor": "a/b"
     },
     "comDetalhe": {
@@ -616,7 +621,8 @@
       "titulo": "Termo que o SPF não entende",
       "explicacao": "Um termo do registro (o que aparece ao lado) não segue a sintaxe do SPF. Quem recebe devolve erro e o SPF inteiro deixa de valer.",
       "acao": "Corrija ou apague esse termo.",
-      "detalhe": "ip4:999.0.0.1"
+      "detalhe": "ip4:999.0.0.1",
+      "rotuloDoDetalhe": "Termo"
     }
   },
   "motivos": {
@@ -678,6 +684,7 @@
     "Apague os `include`, `a`, `mx` e `exists` que apontam para nomes sem registro.",
     "Atenção",
     "Aviso",
+    "Caracteres",
     "Chave com menos de 2048 bits",
     "Chave em modo de teste",
     "Chave fraca demais",
@@ -694,7 +701,10 @@
     "Conhecer o MailVigil",
     "Consultando o registro DMARC…",
     "Consultar o {parte} de novo",
+    "Consultas contadas",
+    "Consultas contadas até parar",
     "Consultas demais: o SPF vai falhar",
+    "Consultas sem resposta",
     "Continue lendo os relatórios por mais 2 a 4 semanas e confira se nenhum remetente seu está indo para o spam. Estando tudo certo, troque o `p=quarantine` por `p=reject`.",
     "Copie de novo a chave que o painel do provedor mostra, sem aspas e sem espaços a mais.",
     "Copie de novo o registro completo que o painel do seu provedor mostra.",
@@ -723,8 +733,10 @@
     "Encontrei chaves em {quantidade} seletores. Procurei em {total} seletores.",
     "Endereço IP não tem DMARC: digite o nome do domínio.",
     "Endereço de relatório que não vale",
+    "Endereços descartados",
     "Enxugue o registro: tire serviços que você não usa mais e troque faixas de IP repetidas por uma só.",
     "Erro",
+    "Escrita como",
     "Esse texto não é um domínio válido.",
     "Este domínio não publica DMARC. Quem recebe não tem instrução do dono do domínio sobre mensagens falsificadas, e cada um decide por conta própria.",
     "Este domínio não publica SPF. Quem recebe não sabe quais servidores podem enviar e-mail em nome dele.",
@@ -745,6 +757,7 @@
     "Mais de um registro no mesmo seletor",
     "Maiúsculas onde o padrão usa minúsculas",
     "Mantenha assim e confira que todo serviço que envia por você está na lista.",
+    "Motivo",
     "Mova esses termos para antes do `all` ou apague-os.",
     "Nada a corrigir. Só saiba que o total pode ser maior do que o mostrado.",
     "Nenhum degrau vale ainda: não há um registro DMARC em uso.",
@@ -818,6 +831,7 @@
     "Pelo menos {total} de {limite} consultas DNS. Não consegui seguir tudo, então o número pode ser maior.",
     "Perto do limite de consultas",
     "Política que o DMARC não conhece",
+    "Porcentagem",
     "Problema",
     "Procurando em {total} seletores comuns…",
     "Procurar nesses seletores",
@@ -838,6 +852,7 @@
     "Registro grande demais para ler",
     "Registro sem `all` no fim",
     "Registro sem a chave (`p=`)",
+    "Registros encontrados",
     "Registros que se incluem em círculo",
     "Resultado para {dominio}",
     "Resultado pronto para {dominio}. DMARC: {dmarc}. SPF: {spf}. DKIM: {dkim}.",
@@ -852,6 +867,7 @@
     "Seletor",
     "Seletor que não foi aceito",
     "Seletores",
+    "Seletores deixados de fora",
     "Seletores demais",
     "Seletores extras (separe por vírgula)",
     "Sem `all` (e sem `redirect`), o SPF não diz o que fazer com os servidores que não estão na lista.",
@@ -863,15 +879,19 @@
     "Tag",
     "Tag repetida",
     "Tag repetida no registro DKIM",
+    "Tamanho da chave (bits)",
     "Tente de novo daqui a pouco.",
     "Tente de novo. Isso não diz nada sobre o seu registro.",
     "Tente de novo. Se o total já passou de 10, reduza os `include`.",
     "Termina em `{all}`.",
     "Termine o registro com `~all` ou `-all`.",
+    "Termo",
     "Termo que o SPF não entende",
     "Termo repetido",
     "Termos depois do `all`",
+    "Termos ignorados",
     "Termos que apontam para nomes sem resposta",
+    "Tipo de chave",
     "Tipo de chave que não conheço",
     "Tire os `include` de serviços que você não usa mais.",
     "Troque o valor por um dos três. Para começar, `p=none`.",
@@ -897,6 +917,7 @@
     "Verificando…",
     "Verificar",
     "Versão do DKIM inválida",
+    "Versão encontrada",
     "Você já está no degrau final.",
     "`+all`: qualquer servidor pode enviar",
     "`-all`: só os servidores listados",

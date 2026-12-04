@@ -2,8 +2,11 @@
  * @file Catálogo em português dos textos dos achados: o que explica cada código.
  *
  * As specs 003 a 005 devolvem códigos e dados, nunca frases. Aqui está uma entrada por código,
- * com `titulo`, `explicacao` (o que o achado significa) e `acao` (o que fazer). O teste de
- * cobertura varre o código dos cinco módulos e falha se faltar entrada ou sobrar entrada.
+ * com `titulo`, `explicacao` (o que o achado significa) e `acao` (o que fazer). O código que
+ * traz `detalhe` tem também o `rotuloDoDetalhe`, o nome do valor na linha de dados do achado
+ * ("Porcentagem: 50"): o rótulo único "Detalhe" não dizia o que o número era. O teste de
+ * cobertura varre o código dos cinco módulos e falha se faltar entrada ou sobrar entrada, e
+ * também se faltar ou sobrar `rotuloDoDetalhe`.
  * Trecho de código vai entre crases e a página o desenha em fonte monoespaçada.
  *
  * Os textos não afirmam o que a ferramenta não sabe: nada de "você não tem DKIM" nem de
@@ -32,6 +35,7 @@ const porCodigo = {
     explicacao:
       "O `pct=` está abaixo de 100: só essa porcentagem das mensagens que falham recebe a política. O resto recebe um tratamento mais leve.",
     acao: "Quando os relatórios mostrarem que seus remetentes legítimos passam, suba o `pct` até 100 ou apague a tag.",
+    rotuloDoDetalhe: "Porcentagem",
   },
   "caixa-fora-do-padrao": {
     titulo: "Maiúsculas onde o padrão usa minúsculas",
@@ -44,6 +48,7 @@ const porCodigo = {
     explicacao:
       "Alguns endereços de `rua=` ou `ruf=` não têm o formato `mailto:nome@dominio`, e quem recebe os ignora.",
     acao: "Corrija ou apague esses endereços. Cada um começa com `mailto:`.",
+    rotuloDoDetalhe: "Endereços descartados",
   },
   "monitoramento-apenas": {
     titulo: "O DMARC só monitora",
@@ -143,6 +148,7 @@ const porCodigo = {
     explicacao:
       "O registro passa de 512 caracteres, o tamanho que a norma recomenda para caber numa resposta DNS comum. Alguns receptores falham com registros maiores.",
     acao: "Enxugue o registro: tire serviços que você não usa mais e troque faixas de IP repetidas por uma só.",
+    rotuloDoDetalhe: "Caracteres",
   },
   "sem-all": {
     titulo: "Registro sem `all` no fim",
@@ -155,17 +161,20 @@ const porCodigo = {
     explicacao:
       "Um termo do registro (o que aparece ao lado) não segue a sintaxe do SPF. Quem recebe devolve erro e o SPF inteiro deixa de valer.",
     acao: "Corrija ou apague esse termo.",
+    rotuloDoDetalhe: "Termo",
   },
   "termo-repetido": {
     titulo: "Termo repetido",
     explicacao:
       "O mesmo termo aparece mais de uma vez. A repetição ocupa espaço no registro e, em `include`, `a` e `mx`, gasta consultas à toa.",
     acao: "Apague as repetições.",
+    rotuloDoDetalhe: "Termo",
   },
   "termos-apos-all": {
     titulo: "Termos depois do `all`",
     explicacao: "O que vem depois do `all` nunca é avaliado.",
     acao: "Mova esses termos para antes do `all` ou apague-os.",
+    rotuloDoDetalhe: "Termos ignorados",
   },
 
   // -------------------------------------------------------------------------
@@ -176,6 +185,7 @@ const porCodigo = {
     explicacao:
       "Parei de seguir os `include` antes de terminar (falhas de rede ou muitos termos), então o total é de pelo menos esse número.",
     acao: "Tente de novo. Se o total já passou de 10, reduza os `include`.",
+    rotuloDoDetalhe: "Consultas contadas até parar",
   },
   ciclo: {
     titulo: "Registros que se incluem em círculo",
@@ -194,12 +204,14 @@ const porCodigo = {
     explicacao:
       "Mais de dois termos do SPF apontam para nomes que não existem ou não têm registro. A norma trata isso como erro.",
     acao: "Apague os `include`, `a`, `mx` e `exists` que apontam para nomes sem registro.",
+    rotuloDoDetalhe: "Consultas sem resposta",
   },
   "limite-de-consultas": {
     titulo: "Consultas demais: o SPF vai falhar",
     explicacao:
       "O limite é 10 consultas DNS. Passando disso, quem recebe trata o SPF como erro, mesmo com o registro bem escrito.",
     acao: "Tire os `include` de serviços que você não usa mais.",
+    rotuloDoDetalhe: "Consultas contadas",
   },
   "macro-nao-avaliada": {
     titulo: "Macro que esta ferramenta não avalia",
@@ -212,6 +224,7 @@ const porCodigo = {
     explicacao:
       "O SPF já usa 8 ou 9 das 10 consultas permitidas. Um `include` novo pode fazê-lo passar do limite.",
     acao: "Antes de incluir mais um serviço, tire um que você não usa mais.",
+    rotuloDoDetalhe: "Consultas contadas",
   },
   "include-sem-registro": {
     titulo: "O domínio de um `include` não tem SPF",
@@ -258,30 +271,35 @@ const porCodigo = {
     explicacao:
       "Chaves RSA de 1024 bits ainda funcionam, mas a recomendação atual é 2048 bits ou mais.",
     acao: "Gere uma chave de 2048 bits no painel do seu provedor de e-mail e publique o registro novo.",
+    rotuloDoDetalhe: "Tamanho da chave (bits)",
   },
   "chave-ausente": {
     titulo: "Registro sem a chave (`p=`)",
     explicacao:
       "O registro DKIM não tem a tag `p=`, que guarda a chave pública. Sem ela, o DKIM não valida nada.",
     acao: "Copie de novo o registro completo que o painel do seu provedor mostra.",
+    rotuloDoDetalhe: "Escrita como",
   },
   "chave-fraca": {
     titulo: "Chave fraca demais",
     explicacao:
       "Chaves RSA com menos de 1024 bits são consideradas fracas, e quem recebe pode recusar a assinatura.",
     acao: "Troque por uma chave de 2048 bits no painel do seu provedor de e-mail.",
+    rotuloDoDetalhe: "Tamanho da chave (bits)",
   },
   "chave-ilegivel": {
     titulo: "Não consegui ler a chave",
     explicacao:
       "O conteúdo de `p=` não é uma chave pública válida do tipo informado. É comum quando a chave é colada cortada ou com caracteres a mais.",
     acao: "Copie de novo a chave que o painel do provedor mostra, sem aspas e sem espaços a mais.",
+    rotuloDoDetalhe: "Tipo de chave",
   },
   "chave-maior-que-4096": {
     titulo: "Chave maior que 4096 bits",
     explicacao:
       "Quem recebe só precisa validar chaves de até 4096 bits. Chaves maiores podem ser ignoradas ou deixar a validação lenta.",
     acao: "Use uma chave de 2048 bits (ou, no máximo, 4096).",
+    rotuloDoDetalhe: "Tamanho da chave (bits)",
   },
   "chave-revogada": {
     titulo: "Chave revogada",
@@ -300,6 +318,7 @@ const porCodigo = {
     explicacao:
       "O seletor publica mais de um registro DKIM, e a norma deixa o resultado indefinido. Por isso não li nenhum.",
     acao: "Deixe um registro só por seletor.",
+    rotuloDoDetalhe: "Registros encontrados",
   },
   "servico-nao-e-email": {
     titulo: "Chave que não vale para e-mail",
@@ -321,6 +340,7 @@ const porCodigo = {
     titulo: "Tipo de chave que não conheço",
     explicacao: "O `k=` não é `rsa` nem `ed25519`, então não medi a chave.",
     acao: "Confira se o `k=` foi digitado certo.",
+    rotuloDoDetalhe: "Tipo de chave",
   },
   "valor-grande-demais": {
     titulo: "Valor grande demais numa tag",
@@ -333,6 +353,7 @@ const porCodigo = {
     explicacao:
       "A tag `v=` precisa ser `DKIM1` e vir primeiro. Senão, quem recebe descarta o registro.",
     acao: "Comece o registro com `v=DKIM1`.",
+    rotuloDoDetalhe: "Versão encontrada",
   },
 
   // -------------------------------------------------------------------------
@@ -354,11 +375,13 @@ const porCodigo = {
     titulo: "Seletor que não foi aceito",
     explicacao: "Um dos seletores que você digitou não é válido e foi deixado de fora.",
     acao: "Digite só o seletor (por exemplo `google`), sem `._domainkey` e sem o domínio.",
+    rotuloDoDetalhe: "Motivo",
   },
   "seletores-demais": {
     titulo: "Seletores demais",
     explicacao: "A lista passou do máximo de 40 seletores, e os últimos ficaram de fora.",
     acao: "Procure por menos seletores de cada vez, os mais prováveis primeiro.",
+    rotuloDoDetalhe: "Seletores deixados de fora",
   },
 };
 

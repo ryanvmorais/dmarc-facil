@@ -25,13 +25,14 @@ import { preencher } from "../preencher.js";
  */
 /**
  * O achado pronto para a tela. `detalhe` já é texto (e, no `seletor-invalido`, já na língua da
- * página); quem desenha o corta e o põe como texto puro. `documentacao` (só `https`) e
- * `provedor` existem quando a ação aponta a página oficial de um provedor.
+ * página); quem desenha o corta e o põe como texto puro. `rotuloDoDetalhe` é o nome desse valor
+ * na página, e vem junto com ele. `documentacao` (só `https`) e `provedor` existem quando a ação
+ * aponta a página oficial de um provedor.
  *
  * @typedef {{
  *   codigo: string, gravidade: "erro" | "aviso" | "info", titulo: string, explicacao: string,
- *   acao: string, tag?: string, detalhe?: string, seletor?: string, seletores?: string[],
- *   dominio?: string, provedor?: string, documentacao?: string
+ *   acao: string, tag?: string, detalhe?: string, rotuloDoDetalhe?: string, seletor?: string,
+ *   seletores?: string[], dominio?: string, provedor?: string, documentacao?: string
  * }} AchadoVisivel
  */
 
@@ -57,7 +58,9 @@ export const textoDoMotivo = (textos, { motivo, valor }) => {
  *
  * O `detalhe` do `seletor-invalido` é o motivo da recusa, que o módulo devolve como código
  * (`caractere-invalido`); aqui vira a frase, e um detalhe que não é código passa como texto.
- * Os demais detalhes (números, o termo SPF que falhou) passam como texto.
+ * Os demais detalhes (números, o termo SPF que falhou) passam como texto. O rótulo do detalhe
+ * vem da entrada do código; o código sem entrada, ou sem rótulo, fica sem ele, e quem desenha
+ * usa o rótulo genérico.
  *
  * @param {Textos} textos - O catálogo do idioma da página.
  * @param {AchadoLido} achado - O achado como o módulo o devolveu.
@@ -67,7 +70,7 @@ export const textoDoAchado = (textos, achado) => {
   const { porCodigo, generico } = textos.achados;
   const codigo = String(achado.codigo);
   const entrada = Object.hasOwn(porCodigo, codigo) ? porCodigo[codigo] : undefined;
-  const { titulo, explicacao, acao } =
+  const { titulo, explicacao, acao, rotuloDoDetalhe } =
     entrada ??
     /** @type {TextoAchado} */ ({
       titulo: generico.titulo,
@@ -93,6 +96,7 @@ export const textoDoAchado = (textos, achado) => {
     acao,
     ...(achado.tag === undefined ? {} : { tag: achado.tag }),
     ...(detalhe === undefined ? {} : { detalhe }),
+    ...(detalhe === undefined || rotuloDoDetalhe === undefined ? {} : { rotuloDoDetalhe }),
     ...(achado.seletor === undefined ? {} : { seletor: achado.seletor }),
     ...(achado.dominio === undefined ? {} : { dominio: achado.dominio }),
   };
