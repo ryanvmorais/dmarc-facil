@@ -97,6 +97,81 @@ describe("catálogo de textos: cobertura dos códigos", () => {
 });
 
 // ---------------------------------------------------------------------------
+// RÓTULO DO DETALHE
+// ---------------------------------------------------------------------------
+
+// O `fechar` do `spf-consultas.js` monta o achado do conjunto, e todos levam a contagem como
+// `detalhe` (a assinatura da função o exige).
+const PADRAO_FECHAR = /fechar\(\s*"([a-z0-9-]+)"/g;
+
+/**
+ * O objeto literal que envolve uma posição do fonte, achado pelo par de chaves.
+ *
+ * @param {string} fonte - O fonte do módulo.
+ * @param {number} posicao - Uma posição dentro do objeto.
+ * @returns {string} O texto do objeto, chaves incluídas.
+ */
+const objetoEm = (fonte, posicao) => {
+  let inicio = posicao;
+  for (let profundidade = 0; inicio > 0; inicio -= 1) {
+    const caractere = fonte[inicio - 1];
+    if (caractere === "}") {
+      profundidade += 1;
+    } else if (caractere === "{" && profundidade-- === 0) {
+      break;
+    }
+  }
+  let fim = inicio;
+  for (let profundidade = 1; fim < fonte.length && profundidade > 0; fim += 1) {
+    profundidade += fonte[fim] === "{" ? 1 : fonte[fim] === "}" ? -1 : 0;
+  }
+  return fonte.slice(inicio - 1, fim);
+};
+
+/**
+ * Os códigos que saem com `detalhe`: o `codigo: "x"` cujo objeto tem `detalhe` (também o que só
+ * às vezes o tem, como o `chave-ausente`) e os do `fechar`.
+ *
+ * @returns {Promise<Set<string>>} Os códigos dos cinco módulos que trazem `detalhe`.
+ */
+const codigosComDetalhe = async () => {
+  const codigos = new Set();
+  for (const nome of ARQUIVOS) {
+    const fonte = await readFile(new URL(`../public/js/${nome}.js`, import.meta.url), "utf8");
+    for (const achado of fonte.matchAll(/codigo: "([a-z0-9-]+)"/g)) {
+      if (/\bdetalhe\b/.test(objetoEm(fonte, achado.index))) {
+        codigos.add(achado[1]);
+      }
+    }
+    for (const achado of fonte.matchAll(PADRAO_FECHAR)) {
+      codigos.add(achado[1]);
+    }
+  }
+  return codigos;
+};
+
+describe("catálogo de textos: rótulo do detalhe", () => {
+  it("o objeto achado pelo par de chaves é o do achado, mesmo com objeto dentro", () => {
+    const fonte = 'if (x) { lista.push({ codigo: "a", ...(y ? {} : { detalhe: 1 }) }); }';
+
+    assert.equal(
+      objetoEm(fonte, fonte.indexOf("codigo")),
+      '{ codigo: "a", ...(y ? {} : { detalhe: 1 }) }',
+    );
+  });
+
+  for (const [idioma, catalogo] of Object.entries(catalogos)) {
+    it(`${idioma}: só o código com detalhe tem rótulo, e todo código com detalhe tem`, async () => {
+      const comRotulo = Object.entries(catalogo.achados.porCodigo)
+        .filter(([, entrada]) => entrada.rotuloDoDetalhe !== undefined)
+        .map(([codigo]) => codigo);
+
+      assert.deepEqual(comRotulo.sort(), [...(await codigosComDetalhe())].sort());
+    });
+  }
+});
+
+// ---------------------------------------------------------------------------
 // CONTEÚDO
 // ---------------------------------------------------------------------------
 
@@ -220,6 +295,26 @@ describe("textoDoAchado", () => {
     assert.equal(visivel.gravidade, "aviso");
     assert.equal(visivel.tag, "pct");
     assert.equal(visivel.detalhe, "50");
+    assert.equal(visivel.rotuloDoDetalhe, TEXTOS_ACHADOS["aplicacao-parcial"]?.rotuloDoDetalhe);
+    assert.ok(visivel.rotuloDoDetalhe);
+  });
+
+  it("o rótulo do detalhe só vem junto com o detalhe", () => {
+    // O `chave-ausente` só traz detalhe quando a tag `p` veio em outra caixa.
+    const semDetalhe = textoDoAchado(textos, {
+      codigo: "chave-ausente",
+      gravidade: "erro",
+      tag: "p",
+    });
+    const comDetalhe = textoDoAchado(textos, {
+      codigo: "chave-ausente",
+      gravidade: "erro",
+      tag: "p",
+      detalhe: "P",
+    });
+
+    assert.equal(semDetalhe.rotuloDoDetalhe, undefined);
+    assert.ok(comDetalhe.rotuloDoDetalhe);
   });
 
   it("não inventa campos que o achado não tem", () => {

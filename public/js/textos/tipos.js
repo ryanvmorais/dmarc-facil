@@ -12,4 +12,11 @@
 /** @typedef {typeof import("./pt/index.js").textos} Textos */
 /** @typedef {{ texto: string }} TextoFixo */
 /** @typedef {{ titulo: string, resumo: string }} TextoDegrau */
-/** @typedef {{ titulo: string, explicacao: string, acao: string }} TextoAchado */
+/**
+ * O texto de um achado. `rotuloDoDetalhe` nomeia o `detalhe` que o código traz (a porcentagem, o
+ * tamanho da chave, o termo SPF): existe só nos códigos que emitem `detalhe`.
+ *
+ * @typedef {{
+ *   titulo: string, explicacao: string, acao: string, rotuloDoDetalhe?: string
+ * }} TextoAchado
+ */
