@@ -154,6 +154,17 @@ ul {
   list-style: none;
 }
 
+/* Sem palavra sozinha na última linha de título, parágrafo ou item. O navegador que não conhece
+ * `pretty` ignora a regra e quebra como antes. */
+h1,
+h2,
+h3,
+p,
+li,
+summary {
+  text-wrap: pretty;
+}
+
 a {
   color: var(--cor-marca-escura);
 }
@@ -169,9 +180,11 @@ a {
   font-weight: 800;
 }
 
+/* `0.85em` acompanha o texto em volta, mas a linha de detalhe dos achados tem 13 px e o código
+ * nela ficaria com 11: o piso é 12 px. */
 .codigo {
   font-family: var(--fonte-codigo);
-  font-size: 0.85em;
+  font-size: max(0.85em, 12px);
   padding: 1px 5px;
   border-radius: 6px;
   background: var(--cor-codigo-fundo);
@@ -880,9 +893,12 @@ a {
     grid-row: 3;
   }
 
+  /* A nota é a promessa de privacidade, que decide se a pessoa digita o domínio: no desktop ela
+   * não fica menor que o resto do formulário. */
   .formulario > .nota {
     grid-column: 1 / -1;
     grid-row: 4;
+    font-size: 15px;
   }
 
   .resultado {
