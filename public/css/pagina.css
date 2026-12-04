@@ -864,6 +864,14 @@ a {
   margin-top: 8px;
 }
 
+/* Palavra com hífen que não pode partir no fim da linha ("e-" numa, "mail" na outra, no h1 do
+   celular de 365 a 425 px). Só é seguro porque a reserva da Sora tem as medidas dela (seção 1):
+   sem isso, o título quebrava diferente antes e depois da fonte e o span virava deslocamento de
+   layout (CLS). */
+.palavra-inteira {
+  white-space: nowrap;
+}
+
 /* Texto só para leitor de tela: a região `aria-live` que anuncia o resultado (ADR-12). */
 .so-leitor {
   position: absolute;
