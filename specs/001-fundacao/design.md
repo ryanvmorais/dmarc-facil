@@ -4,7 +4,7 @@ status: concluído
 date: 2026-10-31
 related:
   - 001-fundacao/requirements.md
-origin: conception
+origin: concepção
 ---
 
 # 001 — Fundação — design

@@ -5,7 +5,7 @@ date: 2026-10-31
 related:
   - 001-fundacao/requirements.md
   - 001-fundacao/design.md
-origin: conception
+origin: concepção
 ---
 
 # 001 — Fundação — Tasks

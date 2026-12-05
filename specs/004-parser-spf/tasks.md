@@ -3,7 +3,7 @@ feature: Parser SPF — escolher o registro SPF entre os TXT do domínio, lê-lo
 status: concluído
 date: 2026-10-31
 related: [001-fundacao, 002-consulta-doh, 003-parser-dmarc]
-origin: conception
+origin: concepção
 ---
 
 # 004 — Parser SPF — Tasks

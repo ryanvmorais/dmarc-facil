@@ -3,7 +3,7 @@ feature: Parser DMARC — escolher o registro DMARC entre os TXT de `_dmarc.<dom
 status: concluído
 date: 2026-10-31
 related: [001-fundacao, 002-consulta-doh]
-origin: conception
+origin: concepção
 ---
 
 # 003 — Parser DMARC — design

@@ -3,7 +3,7 @@ feature: Hospedagem — a pasta public/ no ar em dmarc-facil.ryanmorais.com.br, 
 status: concluído
 date: 2026-10-31
 related: [001-fundacao, 006-pagina]
-origin: conception
+origin: concepção
 ---
 
 # 007 — Hospedagem — design

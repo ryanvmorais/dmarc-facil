@@ -3,7 +3,7 @@ feature: DKIM — procurar a chave pública do domínio em seletores comuns, lê
 status: concluído
 date: 2026-10-31
 related: [001-fundacao, 002-consulta-doh, 003-parser-dmarc, 004-parser-spf]
-origin: conception
+origin: concepção
 ---
 
 # 005 — DKIM
