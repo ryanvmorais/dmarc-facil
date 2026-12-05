@@ -234,7 +234,7 @@ jobs:
 - **`workflow_run` e segredo.** O workflow só roda a partir da `main`, com checkout do commit já mergeado. Mitigação: a condição `event == 'push'` e `head_repository`, o ambiente restrito à `main`, e um teste que falha se o deploy aceitar `pull_request`.
 - **`wrangler` e a doc mudam.** Mitigação: versão fixa, revisão manual a cada mês junto do Lighthouse, conferência do que está no ar a cada deploy.
 - **HSTS publicado é difícil de desfazer.** Mitigação: `max-age` de um ano, sem `includeSubDomains` nem `preload`; o escopo é um subdomínio só deste site.
-- **Domínio apontado para o Worker antes de o conteúdo estar certo.** O primeiro deploy já publica. Mitigação: conferir o `workflow_dispatch` com o resumo antes de divulgar o endereço.
+- **Domínio apontado para o Worker antes de o conteúdo estar certo.** O primeiro deploy já publica. Mitigação: o primeiro deploy é conferido pelo resumo da conferência (`workflow_dispatch`) antes de o endereço ser usado.
 
 ## Testes
 

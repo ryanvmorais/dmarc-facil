@@ -23,7 +23,7 @@ A lógica, o CSS, as fontes, o favicon e o `pagina.js` são **um arquivo só**, 
 
 ### Interface
 
-O mockup (390 px e largura do painel, claro e escuro, com e sem resultado, em PT e EN) fixa a interface. Decisão e motivo:
+O desenho de interface (390 px e largura do painel, claro e escuro, com e sem resultado, em PT e EN) fixa a interface. Decisão e motivo:
 
 - **Seletor no cabeçalho e no rodapé**, como dois links de texto "PT" e "EN", no canto direito do cabeçalho e na ponta direita do rodapé de duas pontas. O atual leva `aria-current="page"` e o sublinhado da marca. Texto, e não bandeira: bandeira é país, não idioma, e não se lê em leitor de tela.
 - **Link, e não botão**: cada idioma é uma página com endereço próprio, então o clique, o clique do meio e o "copiar endereço do link" funcionam sem script.

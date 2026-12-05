@@ -224,7 +224,7 @@ Nenhuma.
 
 ## Perguntas resolvidas
 
-1. **O seletor de idioma no cabeçalho já está na decisão de interface?** Sim: o mockup traz o seletor "PT EN" no cabeçalho e no rodapé de duas pontas. Não é preciso mockup novo (design, seção Interface).
+1. **O seletor de idioma no cabeçalho já está na decisão de interface?** Sim: o desenho de interface traz o seletor "PT EN" no cabeçalho e no rodapé de duas pontas. Não é preciso desenho novo (design, seção Interface).
 2. **Chave de idioma faltando em produção:** o teste de paridade e o tipo do catálogo impedem; o que sobra é a frase genérica de falha no idioma da página, nunca o código cru (design, ADR-11).
 3. **`social-en.png`:** o PNG português é gerado pelo Chrome a partir do HTML ao lado dele; o inglês segue o mesmo método, com teste igual (design, ADR-8).
 
