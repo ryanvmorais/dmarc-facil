@@ -81,6 +81,8 @@ Limites da plataforma: 100 regras e 2.000 caracteres por linha; a linha da CSP t
 
 ### `public/sitemap.xml` e `public/robots.txt`
 
+O sitemap abaixo é o desta spec; o de hoje, com as duas páginas, é o da spec 008 (ADR-7).
+
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -199,6 +201,8 @@ jobs:
 **Trade-off.** A conferência vê o que o runner do GitHub recebe, que pode diferir do que um navegador recebe (por exemplo, otimizações por agente). Por isso o passo a passo também manda abrir a página uma vez no navegador e ver o painel de rede.
 
 ### ADR-8 — Descoberta: `canonical`, `robots.txt`, `sitemap.xml`
+
+**Substituído em parte pela** spec 008, ADR-7: o sitemap lista as duas páginas, e cada uma tem o seu `canonical`.
 
 **Decisão.** `index.html` leva `<link rel="canonical" href="https://dmarc-facil.ryanmorais.com.br/">`. `robots.txt` permite tudo e aponta o sitemap. `sitemap.xml` lista só a página inicial, sem `lastmod`. A `404.html` não leva `canonical` (a resposta 404 já tira a página do índice).
 **Alternativas.** Não ter nada disso (o buscador adivinha); `canonical` relativo (o padrão exige o endereço absoluto); `noindex` na 404 (redundante com o status 404).

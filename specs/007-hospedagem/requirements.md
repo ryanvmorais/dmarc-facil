@@ -167,6 +167,7 @@ Três regras do projeto pesam aqui (`CLAUDE.md`):
 - **Given** a requisição a `/sitemap.xml`
   **When** o site responde
   **Then** devolve 200 com um sitemap válido que lista só a página inicial, no mesmo endereço do `canonical`.
+  **Substituído pela** spec 008 (RF-06): o sitemap lista as duas páginas, cada uma com os `xhtml:link` de idioma.
 - **Given** o endereço público
   **When** aparece em `wrangler.json`, no `canonical`, no `robots.txt`, no `sitemap.xml`, no workflow e nos limites do Lighthouse
   **Then** é o mesmo em todos, com uma fonte só (a rota do `wrangler.json`) e um teste que compara os demais com ela.
