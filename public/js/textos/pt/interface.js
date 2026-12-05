@@ -34,7 +34,7 @@ const selo = {
 // ESCADA DO DMARC
 // ---------------------------------------------------------------------------
 
-// O degrau fala do que a política faz; o que fazer para chegar nele está em `ACOES_PROXIMO`.
+// O degrau fala do que a política faz; o que fazer para chegar nele está em `acoesProximo`.
 /** @type {Record<"none" | "quarantine" | "reject", TextoDegrau>} */
 const degraus = {
   none: {

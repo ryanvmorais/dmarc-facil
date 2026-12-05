@@ -6,6 +6,8 @@
  * entende, e o `.prettierignore` continua valendo. Nunca bloqueia: sempre sai com 0.
  */
 
+// @ts-check
+
 import { existsSync } from "node:fs";
 
 import { dependenciasInstaladas, lerEvento, rodar } from "./ferramentas.mjs";
