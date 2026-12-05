@@ -117,7 +117,7 @@ Opções do `fetch`: `method: "GET"`, `credentials: "omit"`, `referrerPolicy: "n
 
 **Decisão.** A lista de resolvedores é fixa e ordenada: Cloudflare, depois Google. O fallback só dispara por falha do resolvedor: erro de rede, tempo esgotado, HTTP fora de 2xx, corpo inválido, forma inesperada, e `Status` diferente de 0 e 3. NXDOMAIN e NOERROR sem registro são respostas definitivas e não disparam fallback.
 **Alternativas.** (a) Consultar os dois em paralelo e usar o mais rápido; (b) escolher o resolvedor por sorteio; (c) fallback também em NXDOMAIN.
-**Porquê.** A ordem vem da decisão da Fase 0 e as duas medições de CORS mostraram que os dois servem o navegador. Em paralelo dobraria o número de resolvedores que veem cada domínio, contra a promessa de privacidade (quanto menos gente vê o domínio, melhor). NXDOMAIN é um fato do DNS, não uma falha do resolvedor: repetir a consulta no segundo só atrasaria a resposta.
+**Porquê.** A ordem vem de uma decisão de projeto anterior a esta spec, e as duas medições de CORS mostraram que os dois servem o navegador. Em paralelo dobraria o número de resolvedores que veem cada domínio, contra a promessa de privacidade (quanto menos gente vê o domínio, melhor). NXDOMAIN é um fato do DNS, não uma falha do resolvedor: repetir a consulta no segundo só atrasaria a resposta.
 **Trade-off.** Um resolvedor lento mas vivo (acima do tempo limite) atrasa a consulta até o fallback. SERVFAIL real do domínio (DNSSEC quebrado, por exemplo) gera uma segunda consulta inútil. Aceitável: é um caso raro e custa uma consulta.
 
 ### ADR-2 — Resultado como união discriminada, sem exceção
@@ -179,7 +179,7 @@ Opções do `fetch`: `method: "GET"`, `credentials: "omit"`, `referrerPolicy: "n
 ## Impacto no código existente
 
 - `public/js/dominio.js`: acrescenta `export` a duas constantes (ADR-8). Nenhum comportamento muda; `test/dominio.test.js` continua passando sem alteração.
-- `CLAUDE.md`: a seção de arquitetura ganha as três linhas dos módulos novos. Feito no `/atualizar-docs` de fim de sessão.
+- `CLAUDE.md`: a seção de arquitetura ganha as três linhas dos módulos novos.
 - `docs/stack.md`: acrescenta `fetch`, `AbortSignal.timeout` e DNS-over-HTTPS (JSON) à stack.
 - Nada muda em CI, hooks, dependências nem configuração.
 

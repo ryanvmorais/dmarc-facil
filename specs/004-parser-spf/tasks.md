@@ -39,6 +39,6 @@ Tarefas pequenas, na ordem. Cada etapa fecha com o portão de qualidade (`pnpm f
 ## Etapa 4 — Documentação e fechamento
 
 - [x] `CLAUDE.md`: acrescentar `spf.js` e `spf-consultas.js` ao mapa de arquitetura. — ADR-1
-- [x] `specs/README.md`: linha `004-parser-spf` no roadmap (entrega `v0.4`, `concluído`); a tabela de marcos do `README.md` e do `README.en.md`, nos dois idiomas. — fluxo `/spec implementar`
+- [x] `specs/README.md`: linha `004-parser-spf` no roadmap (entrega `v0.4`, `concluído`); a tabela de marcos do `README.md` e do `README.en.md`, nos dois idiomas.
 - [x] Frontmatter dos três documentos para `status: concluído`.
 - [x] Portão de qualidade final. — `format:check`, `lint`, `typecheck` e `test` verdes (260 testes, 107 novos: 52 em `test/spf.test.js` e 55 em `test/spf-consultas.test.js`); cobertura de linhas 100% nos dois módulos.

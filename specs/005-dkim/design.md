@@ -179,7 +179,7 @@ Tabela de códigos de achado:
 
 ## Interfaces
 
-A página (spec futura) usa assim:
+A página (spec 006) usa assim:
 
 ```js
 import { consultarTxt } from "./doh.js";
@@ -307,7 +307,7 @@ Fora da lista, por decisão: `default`, `dkim`, `mail`, `smtp`, `k1` e semelhant
 ## Impacto no código existente
 
 - `public/js/doh.js`, `public/js/resposta-doh.js`, `public/js/nome-dns.js` e `public/js/dominio.js`: só importados, sem alteração. `consultarTxt` já serve de função de consulta, e a `resposta-doh.js` já descarta o CNAME misturado na resposta (o seletor delegado ao provedor chega como o TXT de destino).
-- `CLAUDE.md`: a seção de arquitetura ganha as linhas dos cinco módulos. Feito no `/atualizar-docs` de fim de sessão.
+- `CLAUDE.md`: a seção de arquitetura ganha as linhas dos cinco módulos.
 - `docs/stack.md`: nenhuma tecnologia nova (só JavaScript puro; `atob` e `Uint8Array` da plataforma).
 - README (os dois idiomas) e roadmap de `specs/README.md`: marco `v0.5` ao concluir.
 - `specs/005-dkim/requirements.md`: a seção Testes lista quatro arquivos; o design acrescenta `test/chave-rsa.test.js` (ADR-1). Ajuste feito na etapa de fechamento.

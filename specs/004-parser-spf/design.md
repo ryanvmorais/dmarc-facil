@@ -298,7 +298,7 @@ Tabela dos códigos de achado, o contrato que a spec da página consome (`domini
 ## Impacto no código existente
 
 - `public/js/resposta-doh.js` e `public/js/nome-dns.js`: só importados, sem alteração. `public/js/doh.js`: sem alteração; `consultarTxt` já serve de função de consulta.
-- `CLAUDE.md`: a seção de arquitetura ganha as linhas de `spf.js` e `spf-consultas.js`. Feito no `/atualizar-docs` de fim de sessão.
+- `CLAUDE.md`: a seção de arquitetura ganha as linhas de `spf.js` e `spf-consultas.js`.
 - `docs/stack.md`: nenhuma tecnologia nova (só JavaScript puro).
 - README (os dois idiomas) e roadmap de `specs/README.md`: marco `v0.4` ao concluir.
 - Nada muda em CI, hooks, dependências nem configuração.
