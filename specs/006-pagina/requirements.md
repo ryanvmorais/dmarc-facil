@@ -31,14 +31,14 @@ Quatro regras do projeto pesam aqui e nenhuma pode regredir (`CLAUDE.md`):
 - **DKIM com seletores**: a lista comum já vem tentada; o visitante pode acrescentar os seus (campo livre) e ver a lista dos tentados.
 - **Catálogo de textos** de todos os achados, em arquivo de dados, fora da lógica de tela, com cobertura conferida por teste.
 - **Privacidade dita na tela**, no lugar onde o visitante decide digitar.
-- **Páginas de erro necessárias**: `404.html` com o logo e o link de volta (decisão do mantenedor, 2026-10-31).
+- **Páginas de erro necessárias**: `404.html` com o logo e o link de volta, para quem cai num endereço que não existe voltar à verificação (decisão de projeto, 2026-10-31).
 - **Acessível e responsiva**: de 320 a 1440 px, por teclado, com leitor de tela.
 - **Defesa contra marcação**: regra de lint que proíbe as formas de inserir HTML a partir de texto, e um teste que alimenta um TXT hostil.
 
 ## Não-objetivos
 
 - **Hospedagem, cabeçalhos HTTP e domínio** `dmarc-facil.ryanmorais.com.br`: fora desta spec. Ela entrega arquivos estáticos que funcionam em qualquer hospedagem; o que a hospedagem faz com a 404 é conferido na doc oficial da hospedagem escolhida.
-- **Imagem de pré-visualização social** e `og:image`: só com a página real pronta.
+- **Imagem de pré-visualização social** e `og:image`: fora desta spec (vieram na spec 008).
 - **Gerar o registro** pronto para colar, ou verificar o alinhamento do DMARC com o `From` de uma mensagem.
 - **Ler relatórios DMARC** (`rua`/`ruf`): é o produto MailVigil; a página só aponta para ele.
 - **Salvar histórico**, conta, e-mail de aviso ou qualquer estado do visitante entre visitas.
@@ -282,16 +282,15 @@ Nenhuma.
 
 ## Decisões resolvidas
 
-1. Interface C (escada com "Próximo passo" no degrau seguinte; cartão de DMARC só com registro e selo), logo A, marca e fontes: decisão do mantenedor, 2026-10-31.
-2. As páginas de erro necessárias entram nesta spec, com mockup junto do da página (decisão do mantenedor, 2026-10-31). A 5xx não se personaliza.
-3. Os textos da interface nasceram provisórios e foram revisados com o produto pronto (decisão do mantenedor, 2026-10-31); hoje estão finais.
+1. Interface C (escada com "Próximo passo" no degrau seguinte; cartão de DMARC só com registro e selo), logo A, marca e fontes: decisão de projeto, 2026-10-31. Uma coluna só nas duas larguras deixa a escada em destaque (ADR-3 do design); o porquê das fontes está no ADR-11.
+2. As páginas de erro necessárias entram nesta spec, desenhadas junto com ela (decisão de projeto, 2026-10-31), porque a 404 usa o mesmo CSS, o logo e as fontes (ADR-14). A 5xx não se personaliza.
+3. Os textos da interface moram no catálogo, fora da lógica de tela (ADR-7).
 4. DKIM: "não encontrei nesses seletores", nunca "você não tem DKIM" (`CLAUDE.md`).
 5. A regra de lint contra `innerHTML` e afins vem para esta spec (decidido ao descartar o hook de `innerHTML`, 2026-10-31).
-6. Endereço compartilhável: `?dominio=` preenche o campo ao abrir e só verifica quando o visitante aperta o botão; o endereço é atualizado a cada verificação (decisão do mantenedor, 2026-10-31).
-7. Fonte do corpo: a do sistema; só Sora 800 e JetBrains Mono são locais (decisão do mantenedor, 2026-10-31).
+6. Endereço compartilhável: `?dominio=` preenche o campo ao abrir e só verifica quando o visitante aperta o botão; o endereço é atualizado a cada verificação (decisão de projeto, 2026-10-31), porque o visitante decide quando o domínio sai do navegador (ADR-8).
+7. Fonte do corpo: a do sistema; só Sora 800 e JetBrains Mono são locais (decisão de projeto, 2026-10-31), porque o corpo fica sem nenhum byte de fonte, o que ajuda o orçamento de 150 KB (ADR-11).
 8. Link do MailVigil: [repositório do MailVigil](https://github.com/ryanvmorais/mailvigil), sem parâmetro de origem. O MailVigil não tem site próprio (o `Homepage` do `pyproject.toml` é o repositório; a página do PyPI é [https://pypi.org/project/mailvigil/](https://pypi.org/project/mailvigil/)), e o GitHub não devolveria a origem do clique de qualquer jeito. Conferido no repositório dele em 2026-10-31.
-9. Lighthouse CI entra nesta spec, como a última etapa do `tasks.md` (decisão do mantenedor, 2026-10-31).
-10. Removida em 2026-11-01: o campo `provisorio` e o comando `pnpm textos:provisorios` saíram do código quando os textos ficaram finais e o site passou a não ter versão numerada.
+9. Lighthouse CI entra nesta spec, como a última etapa do `tasks.md` (decisão de projeto, 2026-10-31), porque medir sobre a pasta pega regressão antes do deploy (ADR-13).
 
 ## Testes
 
