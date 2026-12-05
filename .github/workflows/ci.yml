@@ -3,7 +3,8 @@
 # do outro:
 #   qualidade  espelha o pre-commit local (.githooks/pre-commit): prettier, eslint, tsc e os
 #              testes. Verde aqui significa o mesmo que verde num clone limpo
-#   seguranca  `pnpm audit` sobre o lockfile (as exceções aceitas ficam em pnpm-workspace.yaml)
+#   seguranca  `pnpm audit --audit-level high` sobre o lockfile (as exceções aceitas ficam em
+#              pnpm-workspace.yaml)
 # O Node vem do `engines` do package.json (>=26) e o pnpm do campo `packageManager`.
 name: CI
 
@@ -83,4 +84,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Auditoria das dependências
-        run: pnpm audit
+        # Só alta e crítica reprovam: é a severidade que justifica furar a carência de uma semana
+        # (minimumReleaseAgeExclude). Baixa e moderada aparecem no log e esperam a correção chegar pela
+        # atualização normal, sem deixar o CI vermelho nem segurar o deploy.
+        run: pnpm audit --audit-level high
