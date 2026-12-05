@@ -88,7 +88,7 @@ Um PR só. Os textos em inglês foram revisados e aprovados na 3.19.
 
 ### Revisão e fechamento da etapa
 
-- [x] 3.19 O mantenedor revisa os textos em inglês (catálogo `en/`, `en/index.html`, `en/404.html`, `social-en.png`); as correções entram no mesmo PR e nenhum texto vai ao ar com marca de provisório. Revisados e aprovados sem correção; a marca `[provisório]` saiu dos dois `motivos.js`. — RNF-06
+- [x] 3.19 Revisão por uma pessoa dos textos em inglês (catálogo `en/`, `en/index.html`, `en/404.html`, `social-en.png`), antes do merge; as correções entram no mesmo PR. — RNF-06
 - [x] 3.20 **Portão de qualidade.** Resultado: `format:check`, `lint` e `typecheck` limpos; 974 testes, 974 passam. Conferido também no Chrome (`public/` servido, `/en/`): sem erro de console, sem rolagem horizontal em 390 px, os links PT/EN levam o domínio digitado, o resultado de `github.com` e o anúncio saem em inglês, claro e escuro.
 
 ## Etapa 4 — Conferência no ar e fechamento (RF-08, RNF-03, RNF-04)

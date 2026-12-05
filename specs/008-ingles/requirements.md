@@ -18,7 +18,7 @@ Hoje o português está espalhado em três lugares:
 - **Catálogos de dados** de `public/js/`: `textos-achados.js` (um texto por código de achado), `textos-interface.js` (selos, degraus da escada, falhas, anúncios do `aria-live`, motivos do seletor) e as orientações de `seletores-dkim.js`.
 - **Frases dentro da lógica**: o campo `motivo` de `dominio.js`, `nome-dns.js`, `doh.js`, `resposta-doh.js` e `dkim-busca.js` carrega uma frase pronta em português (uns 18 textos), porque nasceu quando só havia um idioma. Os parsers de DMARC, SPF e DKIM já são o modelo certo: devolvem códigos estáveis, e a frase fica no catálogo.
 
-Decisões já tomadas (o mantenedor, 2026-11-07), que esta spec registra e não reabre:
+Decisões de projeto (2026-11-07), que esta spec registra e não reabre:
 
 - O inglês mora em `/en/` (`/en/index.html` e `/en/404.html`); o português continua na raiz, e o `x-default` do `hreflang` aponta para o português.
 - O nome "DMARC Fácil" fica igual no inglês: é marca.

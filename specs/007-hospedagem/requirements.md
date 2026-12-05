@@ -34,7 +34,7 @@ Três regras do projeto pesam aqui (`CLAUDE.md`):
 
 ## Não-objetivos
 
-- **Imagem de pré-visualização social** e `og:image`: só com a página real, em spec própria, quando for decidida.
+- **Imagem de pré-visualização social** e `og:image`: fora desta spec (vieram na spec 008).
 - **Estatística própria**, Web Analytics da Cloudflare, ou qualquer rastreador.
 - **Função, API ou código de servidor** (`main` no `wrangler`): o site é só arquivo.
 - **E-mail do domínio**, outros subdomínios, redirecionamento do domínio raiz e qualquer outra coisa de `ryanmorais.com.br`.
@@ -132,7 +132,7 @@ Três regras do projeto pesam aqui (`CLAUDE.md`):
   **When** o HTML servido é comparado ao de `public/index.html`
   **Then** é idêntico byte a byte: a hospedagem não injetou script, _beacon_ nem reescreveu nada (inclusive nenhuma minificação ou "otimização" automática da Cloudflare que altere o HTML ou o JavaScript).
 - **Given** a configuração da conta e da zona
-  **When** o mantenedor segue o passo a passo
+  **When** a zona é configurada pelos passos do RF-08
   **Then** a Web Analytics e as otimizações automáticas que mexem no conteúdo estão desligadas para o subdomínio, e isso é conferido pela comparação acima.
 
 ### RF-07 — Conferência do que está no ar
@@ -202,14 +202,14 @@ Nenhuma.
 
 ## Decisões resolvidas
 
-1. Endereço `dmarc-facil.ryanmorais.com.br`, subdomínio grátis (decisão do mantenedor, 2026-10-31; renomeado em 2026-11-01 de `dmarcfacil` para o nome do repositório, `dmarc-facil`).
+1. Endereço `dmarc-facil.ryanmorais.com.br`, subdomínio grátis, porque não exige domínio novo (decisão de projeto, 2026-10-31; renomeado em 2026-11-01 de `dmarcfacil` para o nome do repositório, `dmarc-facil`).
 2. A zona `ryanmorais.com.br` está na Cloudflare, conferido pelos servidores de nome (2026-10-31).
-3. A 404 é conferida na doc oficial da hospedagem escolhida, e a 5xx não se personaliza (spec 006, decisão do mantenedor, 2026-10-31).
+3. A 404 é conferida na doc oficial da hospedagem escolhida, e a 5xx não se personaliza (spec 006, decisão 2).
 4. Publicar, criar token e conectar domínio são atos do mantenedor.
-5. Plataforma: **Workers Static Assets** (decisão do mantenedor, 2026-10-31).
-6. Deploy por workflow do GitHub Actions com `wrangler` por `npx` e token em segredo; o portão e a conferência do que está no ar ficam no mesmo lugar (decisão do mantenedor, 2026-10-31).
-7. `canonical`, `robots.txt` e `sitemap.xml` entram nesta spec (RF-09) (decisão do mantenedor, 2026-10-31).
-8. HSTS: só `max-age`, sem `includeSubDomains` e sem `preload` (decisão do mantenedor, 2026-10-31).
+5. Plataforma: **Workers Static Assets** (decisão de projeto, 2026-10-31), porque a requisição a asset é gratuita e ilimitada, o `_headers` vale e a 404 é explícita (ADR-1).
+6. Deploy por workflow do GitHub Actions com `wrangler` por `npx` e token em segredo; o portão e a conferência do que está no ar ficam no mesmo lugar (decisão de projeto, 2026-10-31); o deploy só roda depois do CI verde e nenhum PR alcança o segredo (ADR-5).
+7. `canonical`, `robots.txt` e `sitemap.xml` entram nesta spec (RF-09) (decisão de projeto, 2026-10-31), porque o `canonical` junta os endereços com `?dominio=` numa página só (ADR-8).
+8. HSTS: só `max-age`, sem `includeSubDomains` e sem `preload` (decisão de projeto, 2026-10-31), porque os dois alcançariam outros endereços do domínio e o `preload` é quase irreversível (ADR-3).
 
 ## Testes
 
