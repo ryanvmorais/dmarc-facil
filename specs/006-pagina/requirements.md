@@ -43,7 +43,7 @@ Quatro regras do projeto pesam aqui e nenhuma pode regredir (`CLAUDE.md`):
 - **Ler relatórios DMARC** (`rua`/`ruf`): é o produto MailVigil; a página só aponta para ele.
 - **Salvar histórico**, conta, e-mail de aviso ou qualquer estado do visitante entre visitas.
 - **Estatística própria**: só a agregada da hospedagem.
-- **Internacionalização**: a página é em português do Brasil.
+- **Internacionalização**: a página é em português do Brasil. **Substituído pela** spec 008 (RF-01): a página ganhou a versão em inglês em `/en/`.
 - Mudar o que as specs 002 a 005 devolvem. A página consome as funções como estão.
 
 ## Personas
@@ -275,6 +275,8 @@ Todo registro nos testes é montado no próprio teste (`exemplo.com.br`), nunca 
 ### RNF-06 — Texto de interface
 
 Todo texto novo da página é em português do Brasil, direto, sem jargão antes de explicar o termo, sem tom de alarme e sem promessa que a ferramenta não cumpre.
+
+**Substituído em parte pela** spec 008 (RNF-06): o texto também tem a versão em inglês, natural e curta, direta como a portuguesa.
 
 ## Perguntas em aberto
 
