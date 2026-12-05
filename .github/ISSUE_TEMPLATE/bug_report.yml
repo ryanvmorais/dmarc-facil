@@ -10,8 +10,8 @@ body:
       value: |
         Obrigado por relatar. Uma vulnerabilidade no próprio DMARC Fácil (por exemplo, um registro
         TXT que injeta marcação na página) **não** é issue pública: relate em privado pelo
-        relato de vulnerabilidades do GitHub, na aba Security. Uma explicação errada ou um próximo
-        passo mal indicado é um bug normal.
+        relato de vulnerabilidades do GitHub, na aba Security and quality (Report a vulnerability).
+        Uma explicação errada ou um próximo passo mal indicado é um bug normal.
 
         **Use só domínios seus ou de exemplo** (`exemplo.com.br`). Não cole registros DNS de
         domínios de outras pessoas.
