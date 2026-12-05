@@ -3,7 +3,7 @@ feature: Consulta DoH — buscar registros TXT de um nome por DNS-over-HTTPS, co
 status: concluído
 date: 2026-10-31
 related: [001-fundacao]
-origin: conception
+origin: concepção
 ---
 
 # 002 — Consulta DoH

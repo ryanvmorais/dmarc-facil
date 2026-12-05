@@ -24,7 +24,7 @@ Prettier · ESLint · tsc (JSDoc)  ──►  pre-commit local e job `qualidade`
 
 O código do site. Cada arquivo de `public/js/` é um módulo ES (`import`/`export`) que o navegador carrega direto, sem bundler. O `"type": "module"` do `package.json` faz o Node ler os mesmos arquivos do mesmo jeito nos testes.
 
-**Por que esta:** o site é pequeno e a promessa é "sem dependência de runtime". Um framework ou um bundler custaria peso, superfície de ataque e um passo de build para uma página que faz uma consulta e mostra o resultado. Alternativa descartada: TypeScript compilado, que exigiria build.
+**Por que este:** o site é pequeno e a promessa é "sem dependência de runtime". Um framework ou um bundler custaria peso, superfície de ataque e um passo de build para uma página que faz uma consulta e mostra o resultado. Alternativa descartada: TypeScript compilado, que exigiria build.
 
 **Estudar:** `import`/`export` e módulos ES no navegador (`<script type="module">`), `fetch`, `URL` (a plataforma já converte domínio internacional em punycode), `textContent` contra `innerHTML`.
 
@@ -34,7 +34,7 @@ O código do site. Cada arquivo de `public/js/` é um módulo ES (`import`/`expo
 
 Os tipos vivem em comentários JSDoc (`@param {string}`, `@returns`, `@typedef`) dentro dos próprios `.js`. O `tsc --noEmit` lê os comentários e confere o código em modo `strict`; nada é compilado, e o que vai ao navegador é o arquivo que está no repositório.
 
-**Por que esta:** dá a segurança de tipos do TypeScript sem o passo de build. Alternativa descartada: arquivos `.ts`, que o navegador não executa sem transpilar. O `tsconfig.json` liga `noUncheckedIndexedAccess`, que obriga a tratar o `undefined` de um índice fora do limite.
+**Por que este:** dá a segurança de tipos do TypeScript sem o passo de build. Alternativa descartada: arquivos `.ts`, que o navegador não executa sem transpilar. O `tsconfig.json` liga `noUncheckedIndexedAccess`, que obriga a tratar o `undefined` de um índice fora do limite.
 
 **Estudar:** `@typedef` e `@param` com tipos de união, `// @ts-check`, `strict` e `noUncheckedIndexedAccess`.
 
@@ -48,7 +48,7 @@ Os tipos vivem em comentários JSDoc (`@param {string}`, `@returns`, `@typedef`)
 
 O navegador não fala DNS direto, então a página pergunta a um resolvedor público por HTTPS: `fetch` de uma URL com `name` e `type=TXT`, e o resolvedor devolve JSON. A Cloudflare (`cloudflare-dns.com/dns-query`) é a primeira; o Google (`dns.google/resolve`) é o fallback. A consulta vai sem cookie nem `Referer`, com tempo limite (`AbortSignal.timeout`) e sem seguir redirecionamento.
 
-**Por que esta:** não há servidor nosso no meio, então nenhum servidor nosso vê o domínio consultado. Os dois resolvedores liberam CORS para qualquer origem, o que foi medido no navegador. Alternativa descartada: um backend que fizesse a consulta, que passaria a ver (e a poder registrar) cada domínio. O resolvedor vê o domínio e o IP do visitante, e a página diz isso.
+**Por que este:** não há servidor nosso no meio, então nenhum servidor nosso vê o domínio consultado. Os dois resolvedores liberam CORS para qualquer origem, o que foi medido no navegador. Alternativa descartada: um backend que fizesse a consulta, que passaria a ver (e a poder registrar) cada domínio. O resolvedor vê o domínio e o IP do visitante, e a página diz isso.
 
 **Estudar:** `fetch` e `AbortSignal.timeout`, CORS (por que `Accept` não dispara preflight), os códigos de `Status` do DNS (0 sem erro, 2 SERVFAIL, 3 NXDOMAIN), tipo de registro TXT e como um TXT longo vira vários pedaços de 255 bytes.
 
@@ -71,7 +71,7 @@ O corpo do texto usa a fonte do sistema (`system-ui`); só dois arquivos `woff2`
 
 **Fontes de reserva:** com `swap`, o texto aparece primeiro numa fonte do sistema, mais estreita, e o título pulava de linha quando a Sora chegava (CLS no celular). Cada fonte nossa tem, logo depois dela na `font-family`, uma `@font-face` sobre uma fonte do aparelho (`local()`) esticada até as medidas dela com `size-adjust` e os `*-override`; o comentário em `pagina.css` diz quais fontes e como a conta foi feita. Se o texto dos títulos mudar muito, refaça a conta.
 
-**Por que esta:** zero requisição ao Google Fonts (privacidade e `font-src 'self'` da CSP) e só uns 22 KB de fonte, o que ajuda o orçamento de 150 KB da página (o Lighthouse do endereço real mede os bytes transferidos). Alternativa descartada: uma fonte do corpo local (Inter somaria uns 100 KB).
+**Por que estas:** zero requisição ao Google Fonts (privacidade e `font-src 'self'` da CSP) e só uns 22 KB de fonte, o que ajuda o orçamento de 150 KB da página (o Lighthouse do endereço real mede os bytes transferidos). Alternativa descartada: uma fonte do corpo local (Inter somaria uns 100 KB).
 
 **Estudar:** `@font-face` e `font-display`, subconjunto `unicode-range`, a licença OFL (o que ela exige ao redistribuir), os descritores de medida da `@font-face` (`size-adjust`, `ascent-override`) e o CLS.
 
@@ -81,7 +81,7 @@ O corpo do texto usa a fonte do sistema (`system-ui`); só dois arquivos `woff2`
 
 A página segue o tema do sistema, sem botão e sem guardar escolha no navegador. As cores são tokens (`--cor-*`, `--selo-*`) em `:root`; um bloco `@media (prefers-color-scheme: dark)` redefine os mesmos nomes, e nenhuma outra regra do CSS conhece o tema. Por isso o hover do botão, o botão desabilitado e o logo também são tokens. A `<meta name="color-scheme" content="light dark">` das páginas e o `color-scheme` do CSS fazem campo, barra de rolagem e fundo inicial já nascerem no tema certo. O `favicon.svg` traz a própria `@media` e troca o azul por um mais claro na aba escura. `test/tema-escuro.test.js` exige que o bloco escuro cubra todo token de cor e mede o contraste dos pares de texto e fundo nos dois temas.
 
-**Por que esta:** quem usa o sistema no escuro não toma um flash branco, e a escolha não precisa de JavaScript nem de armazenamento (a página promete não guardar nada). Alternativa descartada: botão de tema com `localStorage`, que traria estado, mais um controle e script antes da pintura.
+**Por que este:** quem usa o sistema no escuro não toma um flash branco, e a escolha não precisa de JavaScript nem de armazenamento (a página promete não guardar nada). Alternativa descartada: botão de tema com `localStorage`, que traria estado, mais um controle e script antes da pintura.
 
 **Estudar:** a media query `prefers-color-scheme`, a propriedade `color-scheme`, contraste WCAG (4,5:1 para texto, 3:1 para bordas e foco).
 
@@ -101,7 +101,7 @@ Cada página declara no `<head>`, logo depois do `charset`, uma política que s�
 
 Todo nó da página nasce de `criar(documento, tag, atributos, filhos)`: tag e atributo de uma lista fixa, texto sempre como nó de texto, `href` só `https`. O ESLint proíbe em `public/**` `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval` e `new Function`. O teste usa um documento falso (`test/ajudas/documento-falso.js`) que lança se alguém atribuir `innerHTML`, e alimenta registros TXT hostis.
 
-**Por que esta:** o ⚠️ do `CLAUDE.md` pede duas camadas, proibir a forma e testar o ataque. Alternativa descartada: `jsdom` como dependência, só para testar uma função de 60 linhas.
+**Por que este:** o ⚠️ do `CLAUDE.md` pede duas camadas, proibir a forma e testar o ataque. Alternativa descartada: `jsdom` como dependência, só para testar uma função de 60 linhas.
 
 **Estudar:** `textContent` contra `innerHTML`, XSS refletido e armazenado, por que `javascript:` num `href` executa.
 
@@ -111,7 +111,7 @@ Todo nó da página nasce de `criar(documento, tag, atributos, filhos)`: tag e a
 
 A página existe em português (`/`) e em inglês (`/en/`), com o mesmo código. Nenhum módulo puro carrega frase: cada um devolve códigos e dados, e o texto mora num catálogo por idioma (`public/js/textos/pt/` e `textos/en/`, a mesma forma nos dois), que a entrada do idioma (`entrada-pt.js`, `entrada-en.js`) entrega a `iniciarPagina(textos)` e as funções de apresentação recebem como primeiro parâmetro. Os dois HTMLs são escritos à mão com o mesmo esqueleto, e um teste compara ids, classes e ordem. O seletor PT/EN são dois links reais; o script só acrescenta o `?dominio=` neles. Para o buscador, cada página cita as duas e a si mesma em `<link rel="alternate" hreflang>`, e o `sitemap.xml` repete a relação com `xhtml:link`.
 
-**Por que esta:** o idioma é o endereço, então o clique do meio e o "copiar link" funcionam sem script e o buscador indexa cada língua. Alternativas descartadas: uma página só com o texto trocado por JavaScript (sem texto até o script rodar e um endereço para dois idiomas), `navigator.language` ou cookie (a página promete não guardar nada; a regra de lint proíbe) e um gerador de HTML (o projeto é sem build).
+**Por que estas:** o idioma é o endereço, então o clique do meio e o "copiar link" funcionam sem script e o buscador indexa cada língua. Alternativas descartadas: uma página só com o texto trocado por JavaScript (sem texto até o script rodar e um endereço para dois idiomas), `navigator.language` ou cookie (a página promete não guardar nada; a regra de lint proíbe) e um gerador de HTML (o projeto é sem build).
 
 **Estudar:** `hreflang` e `x-default`, `<link rel="canonical">`, o atributo `lang` e a pronúncia do leitor de tela, injeção de dependência por parâmetro, `aria-current="page"`.
 
@@ -133,7 +133,7 @@ Ao verificar, a página troca o endereço para `?dominio=exemplo.com.br` sem cri
 
 O Node só roda as ferramentas e os testes; ele não está no site. O runner nativo (`node --test`) acha os arquivos `test/*.test.js` e roda sem instalar nada; `--experimental-test-coverage` dá a cobertura.
 
-**Por que esta:** zero dependência de teste. Alternativas descartadas: Jest e Vitest, que trariam uma árvore grande de dependências para testar funções puras.
+**Por que este:** zero dependência de teste. Alternativas descartadas: Jest e Vitest, que trariam uma árvore grande de dependências para testar funções puras.
 
 **Estudar:** `describe`/`it`, `node:assert/strict` (`assert.equal`, `assert.match`, `assert.doesNotMatch`), tabelas de casos (um array de pares entrada/saída percorrido num laço).
 
@@ -143,7 +143,7 @@ O Node só roda as ferramentas e os testes; ele não está no site. O runner nat
 
 O gerenciador de pacotes das ferramentas de desenvolvimento. A versão fica no campo `packageManager` do `package.json`, e o CI a lê de lá. A configuração mora em `pnpm-workspace.yaml`: `minimumReleaseAge` (espera uma semana antes de aceitar uma release nova) e a lista de exceções do `pnpm audit`.
 
-**Por que esta:** lockfile estrito e o `minimumReleaseAge`, que dá ao `pnpm install` o mesmo cooldown de uma semana do Dependabot: uma release recém-publicada pode estar quebrada ou comprometida no dia em que sai.
+**Por que este:** lockfile estrito e o `minimumReleaseAge`, que dá ao `pnpm install` o mesmo cooldown de uma semana do Dependabot: uma release recém-publicada pode estar quebrada ou comprometida no dia em que sai.
 
 **Estudar:** `pnpm install --frozen-lockfile` (o que o CI roda), `pnpm audit`, `minimumReleaseAge`.
 
@@ -153,7 +153,7 @@ O gerenciador de pacotes das ferramentas de desenvolvimento. A versão fica no c
 
 Encontra erro de lógica no código (variável não definida, `==` no lugar de `===`, `var`). A configuração em `eslint.config.mjs` separa os globais do navegador (`public/`) dos do Node (`test/` e `scripts/`), para o `no-undef` não reclamar do que cada ambiente tem.
 
-**Por que esta:** é o linter padrão do ecossistema. O estilo fica com o Prettier, então não há regra de formatação no ESLint. As regras extras são `eqeqeq`, `no-var` e `prefer-const`.
+**Por que este:** é o linter padrão do ecossistema. O estilo fica com o Prettier, então não há regra de formatação no ESLint. As regras extras são `eqeqeq`, `no-var` e `prefer-const`.
 
 **Estudar:** configuração flat (`eslint.config.mjs`), `globals`, `no-undef`.
 
@@ -163,7 +163,7 @@ Encontra erro de lógica no código (variável não definida, `==` no lugar de `
 
 Formata JavaScript, JSON, YAML e Markdown. O `pnpm format:check` falha se algum arquivo estiver fora do padrão e o `pnpm format` corrige.
 
-**Por que esta:** acaba com a discussão de estilo e deixa o diff do PR só com mudança de verdade.
+**Por que este:** acaba com a discussão de estilo e deixa o diff do PR só com mudança de verdade.
 
 **Estudar:** `.prettierrc.json`, `.prettierignore`, a diferença entre `--check` e `--write`.
 
@@ -177,7 +177,7 @@ Formata JavaScript, JSON, YAML e Markdown. O `pnpm format:check` falha se algum 
 
 O site é a pasta `public/` servida como um Worker só de arquivos (as páginas em português na raiz e as em inglês em `public/en/`, com CSS, fontes e módulos compartilhados): o `wrangler.json` não tem `main`, só o nome, a pasta (`./public`), a rota do domínio `dmarc-facil.ryanmorais.com.br` e `not_found_handling: "404-page"`, que serve a `404.html` com status 404 em qualquer caminho que não existe. Nenhum código de servidor. O `workers_dev` e as pré-visualizações públicas ficam desligados, para o domínio ser o único endereço.
 
-**Por que esta:** a zona `ryanmorais.com.br` já está na Cloudflare, requisição a arquivo estático é grátis e ilimitada, `_headers` vale, e a doc da Cloudflare manda começar projeto novo por Workers, não por Pages. Alternativas descartadas: Cloudflare Pages e outra hospedagem estática (sem ganho aqui).
+**Por que estes:** a zona `ryanmorais.com.br` já está na Cloudflare, requisição a arquivo estático é grátis e ilimitada, `_headers` vale, e a doc da Cloudflare manda começar projeto novo por Workers, não por Pages. Alternativas descartadas: Cloudflare Pages e outra hospedagem estática (sem ganho aqui).
 
 **Estudar:** o que é um Worker, `assets.directory`, `not_found_handling`, domínio personalizado (`custom_domain`) e a diferença entre `workers.dev` e a rota própria.
 
@@ -187,7 +187,7 @@ O site é a pasta `public/` servida como um Worker só de arquivos (as páginas 
 
 `public/_headers` dá ao servidor o que a `<meta>` não consegue: a `Content-Security-Policy` com `frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` e `Cross-Origin-Resource-Policy`. A CSP repete a da `<meta>` do `index.html` (um teste compara). O cache segue a regra "revalidar o código, guardar as fontes": HTML, CSS e JS ficam com o padrão da plataforma e só `/fonts/*` leva `max-age` de um ano. O arquivo é consumido pela hospedagem e não é publicado.
 
-**Por que esta:** um cabeçalho para o site todo é o mais simples de testar. Os módulos ES importam uns aos outros por caminho fixo; cache longo neles misturaria versões.
+**Por que este:** um cabeçalho para o site todo é o mais simples de testar. Os módulos ES importam uns aos outros por caminho fixo; cache longo neles misturaria versões.
 
 **Estudar:** `Content-Security-Policy` (`frame-ancestors`, `connect-src`), `Cache-Control` (`must-revalidate`, `immutable`), `ETag` e resposta 304.
 
@@ -195,7 +195,7 @@ O site é a pasta `public/` servida como um Worker só de arquivos (as páginas 
 
 `max-age=31536000` (um ano), sem `includeSubDomains` e sem `preload`: o navegador passa a falar só HTTPS com este subdomínio.
 
-**Por que esta:** o escopo é um subdomínio só deste site, e nada mais de `ryanmorais.com.br` é afetado. `preload` é quase irreversível e fica de fora.
+**Por que este:** o escopo é um subdomínio só deste site, e nada mais de `ryanmorais.com.br` é afetado. `preload` é quase irreversível e fica de fora.
 
 **Estudar:** o que o HSTS protege (o primeiro acesso por `http://`), por que `preload` e `includeSubDomains` ampliam o alcance.
 
@@ -205,7 +205,7 @@ O site é a pasta `public/` servida como um Worker só de arquivos (as páginas 
 
 O `deploy.yml` publica com `npx --yes wrangler@<versão fixa> deploy`; o `wrangler` não é dependência do `package.json`, porque a árvore dele derrubaria o `pnpm audit` (o mesmo caso do `@lhci/cli`). Sem lockfile, a árvore é resolvida a cada deploy; a variável `npm_config_min_release_age` dá ao `npx` a mesma carência de 7 dias do `minimumReleaseAge`, para uma dependência indireta recém-publicada não rodar no passo que tem o token. E o `wrangler` é baixado num passo sem segredo, antes de publicar: os scripts de instalação da árvore dele rodam longe do token, e o passo que publica só reaproveita o cache do `npx`. Os segredos da Cloudflare (`CLOUDFLARE_API_TOKEN`, com o menor escopo possível, e `CLOUDFLARE_ACCOUNT_ID`) vivem só no **ambiente** `producao` do GitHub, restrito à `main`. O workflow roda depois do `CI` verde (`workflow_run`) e depois de publicar confere o que está no ar (`scripts/conferir-hospedagem.mjs`) e mede o endereço real com o Lighthouse.
 
-**Por que esta:** o deploy encadeia no CI sem repeti-lo, e PR ou fork nunca toca o segredo. Alternativas descartadas: `cloudflare/wrangler-action` (mais uma ação de terceiro no caminho do segredo) e a integração Git da Cloudflare (build e conferência ficariam fora do nosso CI).
+**Por que este:** o deploy encadeia no CI sem repeti-lo, e PR ou fork nunca toca o segredo. Alternativas descartadas: `cloudflare/wrangler-action` (mais uma ação de terceiro no caminho do segredo) e a integração Git da Cloudflare (build e conferência ficariam fora do nosso CI).
 
 **Estudar:** `workflow_run` contra `push`, ambientes e segredos de ambiente do GitHub, `wrangler rollback`, por que um token se limita à conta e à zona, e o `min-release-age` do npm.
 
@@ -219,7 +219,7 @@ O `deploy.yml` publica com `npx --yes wrangler@<versão fixa> deploy`; o `wrangl
 
 O CI tem o job `qualidade` (Prettier, ESLint, `tsc`, testes: o mesmo do pre-commit) e o job `seguranca` (`pnpm audit`). Toda `uses:` é fixada por SHA de commit, com a versão no comentário, e o runner é `ubuntu-26.04`, nunca `ubuntu-latest`. Um terceiro workflow, semanal (`links-dkim.yml`), abre os links de documentação da lista de seletores DKIM e acusa o que quebrou ou deixou de citar o seletor (ou, na página do provedor que define a chave, o tamanho de 2048 bits); não é check obrigatório, porque depende de sites de terceiros.
 
-**Por que esta:** é grátis em repositório público e fica ao lado do código. Fixar por SHA impede que uma tag movida troque o código que roda no CI sem ninguém ver.
+**Por que este:** é grátis em repositório público e fica ao lado do código. Fixar por SHA impede que uma tag movida troque o código que roda no CI sem ninguém ver.
 
 **Estudar:** `on: pull_request`, `permissions: contents: read`, `concurrency`, pin por SHA.
 
@@ -237,7 +237,7 @@ O CodeQL analisa o código-fonte em busca de padrões de vulnerabilidade (sem bu
 
 Abre um PR por semana (domingo, 09:00, horário de Brasília) com as atualizações minor e patch agrupadas, para o npm e para as Actions. Release nova espera sete dias antes de ser proposta.
 
-**Por que esta:** os SHAs fixados das Actions envelhecem sozinhos; sem o Dependabot ninguém os atualiza. O cooldown dá tempo de uma versão quebrada ou comprometida ser retirada.
+**Por que este:** os SHAs fixados das Actions envelhecem sozinhos; sem o Dependabot ninguém os atualiza. O cooldown dá tempo de uma versão quebrada ou comprometida ser retirada.
 
 **Estudar:** `groups`, `cooldown`, a diferença entre atualização de versão e de segurança.
 
@@ -247,7 +247,7 @@ Abre um PR por semana (domingo, 09:00, horário de Brasília) com as atualizaç�
 
 Roda o Lighthouse sobre a pasta `public/` (`lhci autorun`, servidor estático embutido) nas quatro páginas (`index.html`, `404.html` e as duas de `en/`), em celular e em desktop, três medições e a mediana. Limites em `.github/lighthouse/{mobile,desktop}.json`: acessibilidade = 1 e desempenho, boas práticas e SEO a partir de 0,95, além de contraste, console, CLS e peso (150 KB). Não é check obrigatório: a nota varia em runner compartilhado. Depois de cada deploy, o `deploy.yml` mede também o endereço real, com os mesmos limites (`producao-{mobile,desktop}.json`). O `@lhci/cli` entra por `npx` numa variável do workflow, e não no `package.json`, porque a árvore dele traz vulnerabilidades altas que derrubariam o `pnpm audit` do job `seguranca`. A auditoria `robots-txt` fica de fora: a CSP sem `connect-src 'self'` impede o Lighthouse de baixar o arquivo.
 
-**Por que esta:** pega regressão de carga, de acessibilidade e de estrutura antes do deploy. Não exercita a consulta DoH real.
+**Por que este:** pega regressão de carga, de acessibilidade e de estrutura antes do deploy. Não exercita a consulta DoH real.
 
 **Estudar:** as quatro categorias do Lighthouse, `median-run`, o que mede o CLS.
 

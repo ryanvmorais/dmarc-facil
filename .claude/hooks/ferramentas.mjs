@@ -7,6 +7,8 @@
  * entre `.cmd` (Windows) e shell script (Unix).
  */
 
+// @ts-check
+
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";

@@ -6,6 +6,8 @@
  * Claude Code repassa ao agente para ele seguir o caminho certo.
  */
 
+// @ts-check
+
 import { lerEvento } from "./ferramentas.mjs";
 
 // Sufixos protegidos (comparados em minúsculas e com "/") e o caminho certo de cada um.

@@ -3,7 +3,7 @@ feature: Fundação — esqueleto sem build, validação do domínio, portão de
 status: concluído
 date: 2026-10-31
 related: []
-origin: conception
+origin: concepção
 ---
 
 # 001 — Fundação

@@ -3,7 +3,7 @@ feature: Inglês — o DMARC Fácil inteiro em /en/, com o mesmo código e os te
 status: concluído
 date: 2026-11-07
 related: [006-pagina, 007-hospedagem]
-origin: conception
+origin: concepção
 ---
 
 # 008 — Inglês: tarefas
