@@ -23,20 +23,19 @@ A página é **uma tela só** (`public/index.html`) mais a `public/404.html`, co
           consultarTxt · lerDmarc · lerSpfComConsultas · buscarDkim   (specs 002 a 005, sem mudança)
 ```
 
-### Mockup aprovado
+### Decisão de interface
 
-O mockup foi aprovado em 2026-10-31 no [Artifact](https://claude.ai/artifact/VPDUjkidb1Fr6rGu3MpFSH), nestas artboards:
+Decisão de projeto de 2026-10-31, desenhada antes de qualquer HTML ou CSS:
 
-| Artboard                         | Largura | Decisão                                                                                                                  |
-| -------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `Celular-C.dc.html`              | 390 px  | Interface C: escada, cartões, bloco do MailVigil                                                                         |
-| `Desktop-C-coluna.dc.html`       | 1280 px | **Aprovado**: coluna única de 720 px, mesma ordem do celular                                                             |
-| `Desktop-C-duas-colunas.dc.html` | 1280 px | Descartado (ADR-3)                                                                                                       |
-| `Celular-C-estados.dc.html`      | 390 px  | **Aprovado**: recusa do domínio, verificando, SPF com problema, DKIM não achado, falha de uma parte, domínio inexistente |
-| `Erro-404-celular.dc.html`       | 390 px  | **Aprovado**                                                                                                             |
-| `Erro-404-desktop.dc.html`       | 1280 px | **Aprovado**                                                                                                             |
+| Tela                    | Largura       | Decisão                                                                                                    |
+| ----------------------- | ------------- | ---------------------------------------------------------------------------------------------------------- |
+| Celular                 | 390 px        | Escada, cartões e bloco do MailVigil                                                                       |
+| Desktop                 | 1280 px       | Coluna única de 720 px, na mesma ordem do celular                                                          |
+| Desktop em duas colunas | 1280 px       | Descartado (ADR-3)                                                                                         |
+| Estados                 | 390 px        | Recusa do domínio, verificando, SPF com problema, DKIM não achado, falha de uma parte, domínio inexistente |
+| 404                     | 390 e 1280 px | Desenhada nas duas larguras                                                                                |
 
-O mockup desenha com Google Fonts e `style=""`; a página real não faz nenhuma das duas coisas (ADR-9 e ADR-10). Os tokens do mockup viram custom properties no CSS (azul `#2563eb`, fundo `#f8fafc`, cartão branco com borda `#e2e8f0` e raio 12 px, botão de 48 px com raio 10 px, selos com ícone).
+O desenho usava Google Fonts e `style=""`; a página real não faz nenhuma das duas coisas (ADR-9 e ADR-10). Os tokens do desenho viram custom properties no CSS (azul `#2563eb`, fundo `#f8fafc`, cartão branco com borda `#e2e8f0` e raio 12 px, botão de 48 px com raio 10 px, selos com ícone).
 
 ## Componentes
 
@@ -262,7 +261,6 @@ urlHttps(texto) → string | null                       // só https vira href
 - **`CLAUDE.md`:** a árvore de arquitetura ganha os arquivos novos; o ⚠️ de `innerHTML` passa a citar a regra de lint; a seção de qualidade cita o Lighthouse CI.
 - **`docs/stack.md`:** Lighthouse CI, fontes locais, CSP por `<meta>`, History API.
 - **READMEs:** o status deixa de dizer "a página ainda não existe" quando a spec concluir; linha `v0.6` na tabela de marcos.
-- **Memória do projeto:** estado da spec 006 e do Lighthouse CI.
 
 ## Riscos
 

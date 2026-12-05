@@ -86,7 +86,7 @@
 }
 
 /* 2. Tokens
- * Vêm do mockup aprovado (spec 006, ADR-3). Texto contra o fundo do cartão: 4,5:1 ou mais
+ * Definidos na spec 006 (ADR-3). Texto contra o fundo do cartão: 4,5:1 ou mais
  * (RF-07); o azul da marca contra o branco passa em 5,1:1.
  * O tema escuro segue o sistema (`prefers-color-scheme`), sem botão: só redefine estes mesmos
  * tokens, no bloco logo abaixo, então nenhuma regra do resto do arquivo conhece o tema. Por
@@ -130,7 +130,7 @@
   --fonte-codigo: "JetBrains Mono", "JetBrains Mono reserva", monospace;
 }
 
-/* Tema escuro (mockup aprovado). Mesmos nomes dos tokens claros; `test/tema-escuro.test.js`
+/* Tema escuro (spec 006). Mesmos nomes dos tokens claros; `test/tema-escuro.test.js`
  * exige que nenhum fique de fora e mede o contraste dos pares de texto e fundo. A marca
  * continua o azul `#2563eb` nos botões (branco sobre ele passa em 5,2:1); o azul claro
  * `--cor-marca-escura` é só para link e texto sobre o fundo escuro. */

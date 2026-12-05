@@ -1,9 +1,11 @@
 /**
  * @file Testes de impessoalidade: o que está versionado é escrito para quem clona o repositório.
  *
- * Nenhum arquivo versionado cita o mantenedor pelo nome, a não ser os de autoria e licença, e o
- * `CLAUDE.md` e o `.claude/` não dependem de comandos (skills) que só existem na máquina de
- * quem mantém o projeto. Instrução e operação que só o mantenedor executa (conta, token,
+ * Nenhum arquivo versionado cita o mantenedor pelo nome, a não ser os de autoria e licença; o
+ * `CLAUDE.md`, o `.claude/` e as specs não dependem de comandos (skills) que só existem na
+ * máquina de quem mantém o projeto; e nenhum arquivo aponta para o que só existe nessa máquina
+ * (pasta de usuário, configuração pessoal do Claude Code, nota da memória) ou para o rastro de
+ * uma sessão (link de Artifact). Instrução e operação que só o mantenedor executa (conta, token,
  * divulgação) ficam fora do repositório. O papel vem no lugar do nome: "o mantenedor".
  */
 
@@ -77,8 +79,22 @@ describe("impessoalidade: o nome do mantenedor", () => {
 // ---------------------------------------------------------------------------
 
 // Comandos de skills pessoais: quem clona o repositório não os tem.
+// As famílias (`atualizar-*`, `auditoria-*`) pegam também o comando que ainda não existe.
 const COMANDOS_PESSOAIS =
-  /(?<![\w/.-])\/(spec|idioma|stack|estilo-arquivos|fechar-sessao|atualizar-(docs|dependencias|ferramentas)|revisar-dependabot|nova-interface|novo-projeto|preparar-release|qualidade-python|limpar-branches|enxugar-memoria|auditoria-[a-z]+)(?![\w-])/;
+  /(?<![\w/.-])\/(spec|idioma|stack|estilo-arquivos|fechar-sessao|atualizar-[a-z]+|revisar-dependabot|nova-interface|novo-projeto|preparar-release|qualidade(-python)?|limpar-branches|enxugar-memoria|auditoria-[a-z]+)(?![\w-])/;
+
+// O que só existe na máquina do mantenedor: a pasta de usuário dele (no Windows ou no Linux;
+// `C:\Users\voce` de exemplo não conta), a configuração pessoal do Claude Code, a pasta de
+// orientações fora do repositório e as regras que só valem lá.
+const SO_NA_MAQUINA =
+  /CLAUDE\.md global|regra global|~[/\\]\.claude\b|[A-Za-z]:[/\\]+Users[/\\]+ryanv\b|\/home\/ryan[a-z]*\b|orientacoes-pessoais/i;
+// Rastro de sessão: o link de um Artifact do claude.ai, que quem clona não abre.
+const LINK_ARTIFACT = /claude\.ai\/(code\/)?artifacts?\//i;
+// Nota da memória do Claude: wikilink com hífen ou caminho memory/<nome>. O `[[entry]]` do TOML
+// não tem hífen e o `in-memory/` tem hífen antes: nenhum dos dois casa.
+const LINK_MEMORIA = new RegExp(
+  String.raw`\[\[[a-z0-9]+(?:-[a-z0-9]+)+\]\]|(?<![\w/-])memory/[a-z0-9]+(?:-[a-z0-9]+)+`,
+);
 
 describe("impessoalidade: os detectores acusam o que procuram", () => {
   it("o nome: acusa a palavra inteira e deixa o usuário do GitHub", () => {
@@ -100,10 +116,12 @@ describe("impessoalidade: os detectores acusam o que procuram", () => {
     "/atualizar-docs",
     "/atualizar-dependencias",
     "/atualizar-ferramentas",
+    "/atualizar-tudo",
     "/revisar-dependabot",
     "/nova-interface",
     "/novo-projeto",
     "/preparar-release",
+    "/qualidade",
     "/qualidade-python",
     "/limpar-branches",
     "/enxugar-memoria",
@@ -125,18 +143,72 @@ describe("impessoalidade: os detectores acusam o que procuram", () => {
       "/spec-nova",
       "/stack_x",
       "/auditoria-",
+      "docs/qualidade.md",
+      "/qualidades",
     ]) {
       assert.doesNotMatch(texto, COMANDOS_PESSOAIS, texto);
     }
   });
+
+  it("a máquina: acusa a pasta de usuário, a configuração pessoal e a pasta de orientações", () => {
+    for (const texto of [
+      "veja o CLAUDE.md global",
+      "como manda a regra global",
+      "mora em `~/.claude/skills/`",
+      "em ~\\.claude\\regras",
+      "C:\\Users\\ryanv\\Documents",
+      "c:/Users/ryanv/x",
+      "/home/ryan/projetos",
+      "/home/ryanv/x",
+      "em orientacoes-pessoais/dmarc-facil/",
+    ]) {
+      assert.match(texto, SO_NA_MAQUINA, texto);
+    }
+    for (const texto of [
+      "o `CLAUDE.md` do projeto",
+      "a regra do projeto",
+      "a pasta `.claude/` do repositório",
+      "C:\\Users\\voce\\projeto",
+      "/home/app",
+      "orientações pessoais",
+    ]) {
+      assert.doesNotMatch(texto, SO_NA_MAQUINA, texto);
+    }
+  });
+
+  it("o rastro de sessão: acusa o link de Artifact e deixa o domínio solto", () => {
+    for (const texto of [
+      "https://claude.ai/artifact/AbC123",
+      "https://claude.ai/artifacts/AbC123",
+      "https://claude.ai/code/artifact/AbC123",
+    ]) {
+      assert.match(texto, LINK_ARTIFACT, texto);
+    }
+    for (const texto of ["https://claude.ai/", "um artifact de build", "claude.ai/chat/x"]) {
+      assert.doesNotMatch(texto, LINK_ARTIFACT, texto);
+    }
+  });
+
+  it("a memória: acusa a nota com hífen e deixa o TOML e o in-memory", () => {
+    for (const texto of ["veja [[dmarc-facil-decisoes]]", "em memory/lacunas-conhecidas.md"]) {
+      assert.match(texto, LINK_MEMORIA, texto);
+    }
+    for (const texto of ["[[entry]]", "cache in-memory/rapido-demais", "memory/notas", "memory"]) {
+      assert.doesNotMatch(texto, LINK_MEMORIA, texto);
+    }
+  });
 });
 
-describe("impessoalidade: orientação para o Claude Code", () => {
-  it("o CLAUDE.md e o .claude/ não citam skills pessoais", opcoes, async () => {
+describe("impessoalidade: orientação para o Claude Code e specs", () => {
+  it("o CLAUDE.md, o .claude/ e as specs não citam skills pessoais", opcoes, async () => {
     const alvos = (versionados ?? []).filter(
-      (arquivo) => arquivo === "CLAUDE.md" || arquivo.startsWith(".claude/"),
+      (arquivo) =>
+        arquivo === "CLAUDE.md" || arquivo.startsWith(".claude/") || arquivo.startsWith("specs/"),
     );
-    assert.ok(alvos.length >= 2, "esperava o CLAUDE.md e arquivos em .claude/");
+    assert.ok(
+      alvos.some((arquivo) => arquivo.startsWith("specs/")) && alvos.includes("CLAUDE.md"),
+      "esperava o CLAUDE.md e as specs",
+    );
 
     /** @type {string[]} */
     const achados = [];
@@ -149,5 +221,33 @@ describe("impessoalidade: orientação para o Claude Code", () => {
     }
 
     assert.deepEqual(achados, [], `Descreva a regra no próprio arquivo:\n${achados.join("\n")}`);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A MÁQUINA E A SESSÃO
+// ---------------------------------------------------------------------------
+
+describe("impessoalidade: a máquina e a sessão", () => {
+  it("nenhum arquivo aponta para a máquina, um Artifact ou a memória", opcoes, async () => {
+    /** @type {string[]} */
+    const achados = [];
+    for (const arquivo of versionados ?? []) {
+      // Este arquivo cita os padrões nos próprios detectores.
+      if (arquivo === "test/impessoalidade.test.js" || EXTENSOES_BINARIAS.test(arquivo)) continue;
+      const linhas = (await readFile(new URL(arquivo, RAIZ), "utf8")).split("\n");
+      linhas.forEach((linha, indice) => {
+        for (const padrao of [SO_NA_MAQUINA, LINK_ARTIFACT, LINK_MEMORIA]) {
+          const casou = padrao.exec(linha);
+          if (casou) achados.push(`${arquivo}:${indice + 1} (${casou[0]})`);
+        }
+      });
+    }
+
+    assert.deepEqual(
+      achados,
+      [],
+      `Descreva o que o arquivo precisa sem apontar para fora do repositório:\n${achados.join("\n")}`,
+    );
   });
 });

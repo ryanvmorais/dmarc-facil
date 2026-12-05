@@ -208,7 +208,7 @@ Tabela dos códigos de achado, o contrato que a spec da página consome:
 ## Impacto no código existente
 
 - `public/js/resposta-doh.js` e `public/js/nome-dns.js`: só são importados, sem alteração.
-- `CLAUDE.md`: a seção de arquitetura ganha a linha de `dmarc.js`. Feito no `/atualizar-docs` de fim de sessão.
+- `CLAUDE.md`: a seção de arquitetura ganha a linha de `dmarc.js`.
 - `docs/stack.md`: nenhuma tecnologia nova (só JavaScript puro).
 - README (os dois idiomas) e roadmap de `specs/README.md`: marco `v0.3` ao concluir.
 - Nada muda em CI, hooks, dependências nem configuração.

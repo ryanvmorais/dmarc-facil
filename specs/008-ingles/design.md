@@ -21,9 +21,9 @@ en/index.html ─► /js/entrada-en.js ─┬─► pagina.js   (o mesmo módulo
 
 A lógica, o CSS, as fontes, o favicon e o `pagina.js` são **um arquivo só**, servidos pelos mesmos caminhos absolutos às duas páginas. Só mudam os dois HTMLs, o catálogo, a imagem social e a entrada.
 
-### Interface (mockup aprovado)
+### Interface
 
-O mockup aprovado (390 px e largura do painel, claro e escuro, com e sem resultado, em PT e EN) fixa a interface. Decisão e motivo:
+O desenho de interface (390 px e largura do painel, claro e escuro, com e sem resultado, em PT e EN) fixa a interface. Decisão e motivo:
 
 - **Seletor no cabeçalho e no rodapé**, como dois links de texto "PT" e "EN", no canto direito do cabeçalho e na ponta direita do rodapé de duas pontas. O atual leva `aria-current="page"` e o sublinhado da marca. Texto, e não bandeira: bandeira é país, não idioma, e não se lê em leitor de tela.
 - **Link, e não botão**: cada idioma é uma página com endereço próprio, então o clique, o clique do meio e o "copiar endereço do link" funcionam sem script.
@@ -231,7 +231,7 @@ O `EstadoParte` de falha (`tipos.js`) guarda `motivo` e `valor?` do mesmo jeito,
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A refatoração das etapas 1 e 2 muda uma frase em português sem ninguém ver | Os testes atuais comparam as frases; a etapa 2 acrescenta um teste que monta o resultado de um domínio sintético com o catálogo `pt` e compara com a saída de antes |
 | Os dois HTMLs divergem com o tempo                                         | O teste de esqueleto (ADR-1) compara ids, classes e a ordem                                                                                                         |
-| Tradução ruim ou termo técnico traduzido por engano                        | O mantenedor revisa o catálogo `en/` antes do merge (RNF-06); o teste de paridade garante que `p=none`, `~all` e demais trechos entre crases ficam intactos         |
+| Tradução ruim ou termo técnico traduzido por engano                        | Revisão humana do catálogo `en/` antes do merge (RNF-06); o teste de paridade garante que `p=none`, `~all` e demais trechos entre crases ficam intactos             |
 | `/en` e a 404 sob `/en/` não se comportarem como a spec 007 supõe          | Conferidos no endereço real na etapa 4; se diferirem, o ajuste é na spec e no teste, sem mudar `public/`                                                            |
 | Link de idioma com texto hostil do campo                                   | `href` montado com base fixa e `URLSearchParams`; teste com `javascript:`, `<script>` e `%00`                                                                       |
 | Lighthouse da página em inglês cair abaixo dos limites                     | A página em inglês mede-se em CI como a portuguesa (RF-08); o peso não cresce, porque cada página baixa um catálogo só                                              |

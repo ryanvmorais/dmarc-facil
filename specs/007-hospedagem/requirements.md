@@ -19,7 +19,7 @@ O que a spec 006 deixou para esta: a CSP da página vai por `<meta>`, que **não
 Três regras do projeto pesam aqui (`CLAUDE.md`):
 
 - **Sem log e sem rastreador.** Só a estatística agregada da hospedagem. Nenhum recurso da hospedagem pode injetar script na página (a Web Analytics da Cloudflare injeta um _beacon_ e, se ligada, quebra a regra e a CSP).
-- **Publicar é ato do mantenedor.** A configuração e o workflow ficam no repositório e o passo a passo, fora dele; criar o projeto na Cloudflare, conectar o domínio, criar o token e o primeiro deploy são do mantenedor.
+- **Publicar exige a conta dona do domínio.** A configuração e o workflow ficam no repositório; criar o projeto na Cloudflare, conectar o domínio, criar o token e o primeiro deploy são feitos no painel, por quem tem a conta.
 - **Sem dependência de runtime.** O que vai ao navegador continua sendo código nosso. A ferramenta de deploy é só de desenvolvimento e não pode derrubar o `pnpm audit` obrigatório (o mesmo cuidado do `@lhci/cli`).
 
 ## Objetivos
@@ -151,7 +151,7 @@ Três regras do projeto pesam aqui (`CLAUDE.md`):
 
 - **Given** o repositório
   **When** o mantenedor precisa publicar pela primeira vez
-  **Then** o guia operacional do mantenedor (mantido fora do repositório) traz o passo a passo em ordem (criar o projeto, conectar o domínio, criar o token com o escopo certo, guardar o segredo, desligar o `workers.dev` e a Web Analytics, primeiro deploy, conferência), cada passo dizendo quem faz e o que conferir.
+  **Then** os passos de painel seguem esta ordem: criar o projeto, conectar o domínio, criar o token com o escopo certo, guardar o segredo, desligar o `workers.dev` e a Web Analytics, primeiro deploy e conferência; o repositório guarda só os nomes de segredos e ambientes que o workflow espera.
 - **Given** o `README.md`, o `README.en.md`, o `CLAUDE.md` e o `docs/stack.md`
   **When** a spec é concluída
   **Then** dizem onde o site está e qual tecnologia o serve, sem prometer data de lançamento.

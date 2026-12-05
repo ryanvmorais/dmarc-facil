@@ -36,6 +36,6 @@ Tarefas pequenas, na ordem. Cada etapa fecha com o portão de qualidade (`pnpm f
 ## Etapa 4 — Documentação e fechamento
 
 - [x] `CLAUDE.md`: acrescentar `dmarc.js` ao mapa de arquitetura. — ADR-1
-- [x] `specs/README.md`: linha `003-parser-dmarc` no roadmap (entrega `v0.3`, `concluído`); a tabela de marcos do `README.md` e do `README.en.md`, nos dois idiomas. — fluxo `/spec implementar`
+- [x] `specs/README.md`: linha `003-parser-dmarc` no roadmap (entrega `v0.3`, `concluído`); a tabela de marcos do `README.md` e do `README.en.md`, nos dois idiomas.
 - [x] Frontmatter dos três documentos para `status: concluído`.
 - [x] Portão de qualidade final. — `format:check`, `lint`, `typecheck` e `test` verdes (153 testes, 49 novos em `test/dmarc.test.js`); as etapas 1 a 3 foram escritas juntas e o portão rodou uma vez sobre o conjunto.

@@ -153,7 +153,7 @@ Nenhuma.
 
 ## Decisões resolvidas
 
-1. A ordem dos resolvedores é Cloudflare primeiro, Google como fallback (decisão da Fase 0).
+1. A ordem dos resolvedores é Cloudflare primeiro, Google como fallback (decisão de projeto anterior a esta spec; as medições de CORS do design confirmam que os dois servem o navegador).
 2. O resolvedor que respondeu é parte do resultado, porque a página diz ao visitante quem viu o domínio e o IP dele.
 3. O nome DNS é montado pelo chamador e validado aqui como defesa em profundidade; este módulo aceita sublinhado (`_dmarc`), ao contrário de `normalizarDominio`.
 4. O fallback também dispara em SERVFAIL e REFUSED: esses `Status` indicam que o resolvedor não conseguiu resolver, e o outro pode conseguir. NXDOMAIN e NOERROR são definitivos e não disparam fallback. Aprovado em 2026-10-31.

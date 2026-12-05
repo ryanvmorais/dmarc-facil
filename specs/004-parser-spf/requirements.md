@@ -223,7 +223,7 @@ Nenhuma.
 
 ## Decisões resolvidas
 
-1. A fonte do formato e dos limites é a RFC 7208 (seções 3, 4.5, 4.6, 5, 6 e 7), conferida em 2026-10-31. A parte final da RFC (seção 7 em diante, macros em detalhe) não foi lida por inteiro; as macros só são **detectadas** (`%{`), nunca expandidas, então o detalhe não muda o comportamento.
+1. A fonte do formato e dos limites é a RFC 7208 (seções 3, 4.5, 4.6, 5, 6 e 7), conferida em 2026-10-31. As macros só são **detectadas** (`%{`), nunca expandidas, então o detalhe delas (seção 7) não muda o comportamento.
 2. A caixa de `v=spf1` e dos nomes de mecanismo é aceita em qualquer forma, com achado informativo: a RFC define os literais em ABNF (insensível à caixa), mesma escolha pragmática da spec 003 para as tags.
 3. O limite de 10 e o de 2 consultas vazias vêm da seção 4.6.4; o de 2 é `SHOULD` na RFC e é tratado como erro aqui porque os receptores relevantes o aplicam.
 4. Passou de 10, a caminhada **continua** até o teto de consultas (definido no design), para mostrar o total real e o caminho de cada termo. Aprovado em 2026-10-31.

@@ -36,6 +36,6 @@ Tarefas pequenas, na ordem. Cada etapa fecha com o portão de qualidade (`pnpm f
 
 - [x] `CLAUDE.md`: acrescentar `nome-dns.js`, `resposta-doh.js` e `doh.js` ao mapa de arquitetura. — ADR-3
 - [x] `docs/stack.md`: acrescentar `fetch`, `AbortSignal.timeout` e DNS-over-HTTPS (JSON) à stack, com o que estudar. — ADR-5, ADR-7
-- [x] `specs/README.md`: linha `002-consulta-doh` no roadmap (entrega `v0.2`, `concluído`); a tabela de marcos do `README.md` e do `README.en.md` só se o texto atual já listar marcos. — fluxo `/spec implementar`
+- [x] `specs/README.md`: linha `002-consulta-doh` no roadmap (entrega `v0.2`, `concluído`); a tabela de marcos do `README.md` e do `README.en.md` só se o texto atual já listar marcos.
 - [x] Frontmatter dos três documentos para `status: concluído`.
 - [x] Portão de qualidade final. — prettier, eslint e tsc sem aviso; 104 testes, 104 passam, 0 falham
