@@ -14,7 +14,7 @@ As specs 001 a 005 entregam a lógica: validar o domínio, consultar TXT por DNS
 
 O visitante é quem recebeu "seu DMARC está em `p=none`" de um provedor de e-mail e não sabe o que fazer. A página precisa responder, sem jargão antes da hora, três coisas: **o que o meu domínio publica**, **está certo?** e **o que eu faço agora?** (de `p=none` para `quarantine` e depois `reject`).
 
-A interface foi decidida antes desta spec (mockup no [Artifact](https://claude.ai/artifact/VPDUjkidb1Fr6rGu3MpFSH), aprovado em 2026-10-31): **interface C**, com a escada `none` → `quarantine` → `reject`, a etiqueta "Próximo passo" no degrau seguinte ao atual, e o cartão de DMARC só com o registro e o selo. O mockup existe em 390 px; o de 1280 px (e o 404) entram no design, antes de qualquer HTML ou CSS (`/nova-interface`).
+A interface foi decidida antes desta spec (decisão de projeto, 2026-10-31): a escada `none` → `quarantine` → `reject`, a etiqueta "Próximo passo" no degrau seguinte ao atual, e o cartão de DMARC só com o registro e o selo. O desenho de 390 px veio primeiro; o de 1280 px e o do 404 entram no design, antes de qualquer HTML ou CSS.
 
 Quatro regras do projeto pesam aqui e nenhuma pode regredir (`CLAUDE.md`):
 

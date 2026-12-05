@@ -10,7 +10,7 @@ origin: conception
 
 ## Contexto e problema
 
-O DMARC Fácil só existe em português. O DMARC, o SPF e o DKIM não são problema brasileiro: quem administra o e-mail de um domínio em qualquer país precisa da mesma explicação e do mesmo próximo passo (de `p=none` para `quarantine` e `reject`). Quem chega de uma página em inglês (o MailVigil, os posts, as listas de ferramentas) cai numa página que não lê.
+O DMARC Fácil só existe em português. O DMARC, o SPF e o DKIM não são problema brasileiro: quem administra o e-mail de um domínio em qualquer país precisa da mesma explicação e do mesmo próximo passo (de `p=none` para `quarantine` e `reject`). Quem chega de uma página em inglês cai numa página que não lê.
 
 Hoje o português está espalhado em três lugares:
 
@@ -24,7 +24,7 @@ Decisões já tomadas (o mantenedor, 2026-11-07), que esta spec registra e não 
 - O nome "DMARC Fácil" fica igual no inglês: é marca.
 - O seletor de idioma (PT e EN) fica no cabeçalho e no rodapé e leva o `?dominio=` junto, só preenchendo o campo, como a spec 006 já faz (ADR-8).
 - O convite do MailVigil, no rodapé e no cartão do resultado, continua apontando para o repositório, nos dois idiomas.
-- Os textos em inglês e o texto de apoio em português são provisórios: o mantenedor os revisa antes do merge.
+- Os textos em inglês e o texto de apoio em português passam por revisão humana antes do merge.
 
 Quatro regras do projeto pesam aqui (`CLAUDE.md`):
 
@@ -204,7 +204,7 @@ zero pacote de runtime e zero ferramenta de build; o que vai ao navegador contin
 
 ### RNF-06 — Qualidade do texto
 
-o inglês é natural e curto, direto como o português, e revisado pelo mantenedor antes do merge; textos ainda sem revisão levam o marcador `[provisório]` na spec e nunca vão ao ar assim.
+o inglês é natural e curto, direto como o português, e revisado por uma pessoa antes do merge; nenhum texto vai ao ar sem essa revisão.
 
 ### RNF-07 — Manutenção
 
@@ -224,7 +224,7 @@ Nenhuma.
 
 ## Perguntas resolvidas
 
-1. **O seletor de idioma no cabeçalho está no mockup aprovado?** Sim: o mockup aprovado traz o seletor "PT EN" no cabeçalho e no rodapé de duas pontas. Não é preciso mockup novo (design, seção Interface).
+1. **O seletor de idioma no cabeçalho já está na decisão de interface?** Sim: o mockup traz o seletor "PT EN" no cabeçalho e no rodapé de duas pontas. Não é preciso mockup novo (design, seção Interface).
 2. **Chave de idioma faltando em produção:** o teste de paridade e o tipo do catálogo impedem; o que sobra é a frase genérica de falha no idioma da página, nunca o código cru (design, ADR-11).
 3. **`social-en.png`:** o PNG português é gerado pelo Chrome a partir do HTML ao lado dele; o inglês segue o mesmo método, com teste igual (design, ADR-8).
 

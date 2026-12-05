@@ -10,7 +10,7 @@ origin: conception
 
 ## Visão geral
 
-O site é a pasta `public/` servida como **Workers Static Assets**, um Worker só de arquivos (sem `main`, sem código de servidor) ligado ao domínio `dmarc-facil.ryanmorais.com.br` por uma rota de domínio personalizado. Tudo o que dá para versionar mora no repositório: `wrangler.json` (projeto, rota, pasta e tratamento da 404), `public/_headers` (cabeçalhos e cache), `public/robots.txt` e `public/sitemap.xml`, o workflow `deploy.yml` e o script de conferência. O que só existe no painel (criar o token, o ambiente `producao` e os segredos, desligar recursos da zona) fica no guia operacional do mantenedor, mantido fora do repositório.
+O site é a pasta `public/` servida como **Workers Static Assets**, um Worker só de arquivos (sem `main`, sem código de servidor) ligado ao domínio `dmarc-facil.ryanmorais.com.br` por uma rota de domínio personalizado. Tudo o que dá para versionar mora no repositório: `wrangler.json` (projeto, rota, pasta e tratamento da 404), `public/_headers` (cabeçalhos e cache), `public/robots.txt` e `public/sitemap.xml`, o workflow `deploy.yml` e o script de conferência. O que só existe no painel (criar o token, o ambiente `producao` e os segredos, desligar recursos da zona) é feito uma vez no painel, pela conta dona do domínio; o repositório guarda só os nomes que o workflow espera.
 
 ```text
  PR ─▶ ci.yml (qualidade + seguranca) ─┐
@@ -59,7 +59,7 @@ A conferência do que está no ar (RF-07) é um passo do workflow, não do port�
 }
 ```
 
-Sem `main` (assets-only) e sem `$schema`: o `wrangler` não é dependência do projeto, e o schema oficial vem dentro do pacote. JSON estrito, sem comentário: o porquê de cada chave está nos ADRs e no guia operacional do mantenedor.
+Sem `main` (assets-only) e sem `$schema`: o `wrangler` não é dependência do projeto, e o schema oficial vem dentro do pacote. JSON estrito, sem comentário: o porquê de cada chave está nos ADRs.
 
 ### `public/_headers`
 
@@ -193,7 +193,7 @@ jobs:
 
 ### ADR-7 — Nada injetado: comparar o HTML byte a byte e desligar o que mexe na zona
 
-**Decisão.** A conferência compara o hash do HTML, do JavaScript, do CSS, do `robots.txt` e do `sitemap.xml` servidos com o dos arquivos de `public/`. O guia operacional do mantenedor desliga, para o subdomínio ou a zona: Web Analytics da Cloudflare, Rocket Loader, Email Address Obfuscation e qualquer otimização automática que reescreva HTML ou JavaScript, e liga "Always Use HTTPS" (RF-01).
+**Decisão.** A conferência compara o hash do HTML, do JavaScript, do CSS, do `robots.txt` e do `sitemap.xml` servidos com o dos arquivos de `public/`. No painel ficam desligados, para o subdomínio ou a zona: Web Analytics da Cloudflare, Rocket Loader, Email Address Obfuscation e qualquer otimização automática que reescreva HTML ou JavaScript; "Always Use HTTPS" fica ligado (RF-01).
 **Alternativas.** Confiar que o plano gratuito não injeta nada (a Web Analytics pode ser ativada pelo painel sem nenhum commit); só olhar o HTML no navegador (a injeção às vezes depende do cabeçalho `Accept` ou do agente).
 **Porquê.** A regra "sem rastreador" é do projeto, e a CSP bloquearia um `<script>` injetado, mas quebraria a página em silêncio. A comparação transforma "nada foi injetado" de promessa em fato verificado a cada deploy.
 **Trade-off.** A conferência vê o que o runner do GitHub recebe, que pode diferir do que um navegador recebe (por exemplo, otimizações por agente). Por isso o passo a passo também manda abrir a página uma vez no navegador e ver o painel de rede.
@@ -207,7 +207,7 @@ jobs:
 
 ### ADR-9 — Token com o menor escopo e caminho de volta documentado
 
-**Decisão.** O token tem o menor escopo possível (só o deploy deste projeto) e vive apenas como segredo do ambiente `producao`. Há dois caminhos de volta, descritos no guia operacional do mantenedor: **(1)** reverter o commit por PR e deixar o deploy automático republicar; **(2)** emergência, `wrangler rollback` na conta, para a versão anterior. Um rollback real é feito uma vez antes do lançamento.
+**Decisão.** O token tem o menor escopo possível (só o deploy deste projeto) e vive apenas como segredo do ambiente `producao`. Há dois caminhos de volta: **(1)** reverter o commit por PR e deixar o deploy automático republicar; **(2)** emergência, `wrangler rollback` na conta, para a versão anterior. Um rollback real é feito uma vez antes do lançamento.
 **Alternativas.** Token de conta inteira (alcance maior que o necessário); chave global (nunca); sem caminho documentado (o problema aparece às duas da manhã).
 **Porquê.** Um segredo vazado deve poder, no máximo, trocar o conteúdo deste site. A doc da Cloudflare recomenda limitar o token à conta que recebe o deploy.
 **Trade-off.** Criar o domínio personalizado pode pedir permissão de DNS na zona além da do modelo; isso só aparece no primeiro deploy e o passo a passo diz como ampliar o escopo o mínimo necessário (risco registrado).
@@ -234,7 +234,7 @@ jobs:
 - **`workflow_run` e segredo.** O workflow só roda a partir da `main`, com checkout do commit já mergeado. Mitigação: a condição `event == 'push'` e `head_repository`, o ambiente restrito à `main`, e um teste que falha se o deploy aceitar `pull_request`.
 - **`wrangler` e a doc mudam.** Mitigação: versão fixa, revisão manual a cada mês junto do Lighthouse, conferência do que está no ar a cada deploy.
 - **HSTS publicado é difícil de desfazer.** Mitigação: `max-age` de um ano, sem `includeSubDomains` nem `preload`; o escopo é um subdomínio só deste site.
-- **Domínio apontado para o Worker antes de o conteúdo estar certo.** O primeiro deploy já publica. Mitigação: o guia operacional manda conferir o `workflow_dispatch` com o resumo antes de divulgar o endereço; divulgar é ato do mantenedor.
+- **Domínio apontado para o Worker antes de o conteúdo estar certo.** O primeiro deploy já publica. Mitigação: conferir o `workflow_dispatch` com o resumo antes de divulgar o endereço.
 
 ## Testes
 
@@ -259,6 +259,6 @@ O que a implementação mudou em relação ao texto acima, com o motivo:
 - **O deploy leva `--message "<sha>"`** (a flag existe na 4.152.0, conferida em `deploy --help`), para o histórico de versões da Cloudflare registrar o commit, e `WRANGLER_SEND_METRICS=false`.
 - **Os relatórios do Lighthouse de produção** viram o artefato `lighthouse-producao` (14 dias), como no `lighthouse.yml`.
 - **`wrangler deploy --dry-run`** na 4.152.0 leu o `wrangler.json` e a pasta `public/` sem erro (36 arquivos), antes do primeiro deploy real.
-- **A configuração da zona não é alterada.** `ryanmorais.com.br` também serve o site principal (atrás da Cloudflare). A conferência de RF-06 prova que a zona não reescreve o conteúdo; o `Segredo de origem` vale para todas as requisições e o Worker não lê nem devolve o cabeçalho; o `robots.txt` gerenciado da zona prepende um bloco, e a conferência o aceita como prefixo.
+- **A configuração da zona não é alterada.** A zona `ryanmorais.com.br` também serve outros sites (atrás da Cloudflare). A conferência de RF-06 prova que a zona não reescreve o conteúdo; o `Segredo de origem` vale para todas as requisições e o Worker não lê nem devolve o cabeçalho; o `robots.txt` gerenciado da zona prepende um bloco, e a conferência o aceita como prefixo.
 - **Primeiro deploy (2026-10-31, run #1): o `deploy` passou e a conferência falhou em tudo** com "não foi possível abrir o endereço": o domínio personalizado e o certificado ainda não estavam de pé quando o runner abriu o endereço. Minutos depois, `pnpm hospedagem:conferir` deu seis verificações verdes e uma falha, a esperada: o `robots.txt` servido leva na frente o bloco gerenciado da Cloudflare (Bot Preference Sync), que termina em `# END Cloudflare Managed Content`. A conferência passou a ignorar esse bloco e a comparar o resto com `public/robots.txt`. O `_headers` valeu na 404 e o `Cache-Control` das fontes não se juntou ao padrão: os dois riscos do design não se confirmaram.
 - **`http://` não passa mais por "recusado" quando nem o `https://` abre.** O run #1 mostrou o falso verde: com o DNS ainda sem resposta, a falha de conexão do `http://` contava como recusa. Agora a verificação falha nesse caso.
