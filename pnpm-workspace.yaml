@@ -5,21 +5,3 @@
 # Espera uma semana (em minutos) antes de resolver uma release nova, o mesmo cooldown do
 # Dependabot: uma versão recém-publicada pode estar quebrada ou comprometida no dia em que sai.
 minimumReleaseAge: 10080
-
-# Exceção pontual à carência acima, para uma correção de segurança que não pode esperar.
-#
-# cross-spawn: a 7.1.0 (2026-11-28) corrige o GHSA-ghv9-86vm-4v8m (injeção de comando no Windows, ao
-# executar arquivos .bat e .cmd), de severidade crítica, que reprova o `pnpm audit` do CI. Vem só das
-# ferramentas de desenvolvimento (ESLint e afins). Sai daqui a partir de 2026-12-06, quando a
-# 7.1.2 completa a semana de carência.
-minimumReleaseAgeExclude:
-  - cross-spawn
-
-# Avisos aceitos pelo `pnpm audit` do CI, cada um com o motivo e a condição de saída.
-#
-# GHSA-3924-r96c-gp9w (minimatch 11.0.6 a 11.0.9, severidade baixa): vem só do ESLint, ferramenta de
-# desenvolvimento, e nada dele vai ao ar. A correção, 11.0.10 (2026-11-30), completa a semana de
-# carência em 2026-12-07; nesse dia o lock sobe para ela e esta exceção sai.
-auditConfig:
-  ignoreGhsas:
-    - GHSA-3924-r96c-gp9w
