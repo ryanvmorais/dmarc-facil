@@ -11,7 +11,7 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // ---------------------------------------------------------------------------
@@ -20,6 +20,26 @@ import { fileURLToPath } from "node:url";
 
 // <raiz>/.claude/hooks/ferramentas.mjs  ->  <raiz>
 export const RAIZ = fileURLToPath(new URL("../../", import.meta.url));
+
+/**
+ * Dá o caminho de um arquivo em relação à raiz do projeto.
+ *
+ * O agente também edita arquivo fora do repositório (um rascunho numa pasta temporária, outro
+ * projeto aberto na mesma sessão). Os hooks usam esta função para agir só no que é do projeto.
+ *
+ * @param {string} caminho Caminho absoluto do arquivo, como o Claude Code envia.
+ * @returns {string | null} O caminho relativo à raiz, com `/`, ou `null` se o arquivo fica fora
+ *   do projeto. A própria raiz (não é um arquivo) e o caminho relativo ou vazio também dão
+ *   `null`.
+ */
+export const relativoAoProjeto = (caminho) => {
+  // Um caminho relativo dependeria do diretório em que o hook foi chamado.
+  if (!isAbsolute(caminho)) return null;
+  const relativo = relative(RAIZ, caminho);
+  // Em outra unidade do Windows, o `relative` devolve o caminho absoluto de destino.
+  const fora = relativo === ".." || relativo.startsWith(`..${sep}`) || isAbsolute(relativo);
+  return relativo === "" || fora ? null : relativo.split(sep).join("/");
+};
 
 // Caminhos fixos dentro do `node_modules`: é o que dispensa o `pnpm exec` (ver o cabeçalho).
 const BINARIOS = {
@@ -35,13 +55,15 @@ const BINARIOS = {
 /**
  * Lê o evento que o Claude Code envia ao hook pelo stdin.
  *
- * @returns {Promise<Record<string, any>>} O evento, ou `{}` se o JSON for inválido.
+ * @returns {Promise<Record<string, any>>} O evento, ou `{}` se a entrada não for um objeto JSON.
  */
 export const lerEvento = async () => {
   let texto = "";
   for await (const pedaco of process.stdin) texto += pedaco;
   try {
-    return JSON.parse(texto);
+    const evento = JSON.parse(texto);
+    // `null`, número e texto também são JSON válido, e ler um campo de `null` derrubaria o hook.
+    return typeof evento === "object" && evento !== null ? evento : {};
   } catch {
     return {};
   }
