@@ -29,9 +29,13 @@ permissions:
 
 # Dois merges seguidos não se atropelam: o segundo espera o primeiro terminar, sem cancelá-lo
 # no meio do upload.
+# O `queue: max` deixa os deploys em fila: com o padrão, o grupo guarda um pendente só, e cada
+# run novo cancela o que esperava. Todo CI concluído com a branch `main` cria um run deste
+# workflow, mesmo o que o `if:` do job pula; com a fila, ele não tira a vez de ninguém.
 concurrency:
   group: deploy
   cancel-in-progress: false
+  queue: max
 
 env:
   # 4.152.0 saiu em 2026-10-22, mais de 7 dias antes de entrar aqui (o `minimumReleaseAge` do
