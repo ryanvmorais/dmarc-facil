@@ -281,7 +281,10 @@ describe("deploy.yml: ferramentas e concorrência", () => {
   });
 
   it("a concorrência espera o deploy em curso, sem cancelá-lo", () => {
-    assert.match(deploy, /concurrency:\n {2}group: deploy\n {2}cancel-in-progress: false/);
+    assert.match(
+      deploy,
+      /concurrency:\n {2}group: deploy\n {2}cancel-in-progress: false\n {2}queue: max/,
+    );
   });
 
   it("limita o tempo do job a 30 minutos", () => {
