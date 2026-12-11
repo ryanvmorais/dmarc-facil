@@ -68,15 +68,15 @@ The **ladder** shows which step your DMARC is on (`p=none`, `p=quarantine` or `p
 
 ## DMARC Fácil and other tools
 
-|                       | DMARC Fácil                                                                | [MXToolbox](https://mxtoolbox.com/SuperTool.aspx)                       | [EasyDMARC](https://easydmarc.com/tools/domain-scanner)                                       |
-| --------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Records per lookup    | DMARC, SPF and DKIM on a single page                                       | One lookup per record                                                   | The Domain Scanner combines the three; the standalone tools are separate                      |
-| DKIM                  | Looks at 15 common selectors and accepts your own                          | You must enter the selector                                             | Selector field and "detect all selectors", from predefined selectors and reports already seen |
-| DMARC next step       | A `none` → `quarantine` → `reject` ladder with the current step marked     | Flags `p=none` as a failure, without showing the steps                  | Advises moving to `reject`, with a button to their platform                                   |
-| Where the domain goes | To a public DNS resolver (Cloudflare or Google); no server of ours gets it | To the service's server and, in the page URL, to analytics and ad tools | To the service's server                                                                       |
-| Sign-up               | None                                                                       | Not asked                                                               | The basic result needs none; the full report asks for name and email                          |
+|                       | DMARC Fácil                                                                | [MXToolbox](https://mxtoolbox.com/SuperTool.aspx)                                               | [EasyDMARC](https://easydmarc.com/tools/domain-scanner)                                       |
+| --------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Records per lookup    | DMARC, SPF and DKIM on a single page                                       | The Email Health report combines DMARC and SPF, without DKIM; the standalone tools are separate | The Domain Scanner combines the three; the standalone tools are separate                      |
+| DKIM                  | Looks at 15 common selectors and accepts your own                          | You must enter the selector                                                                     | Selector field and "detect all selectors", from predefined selectors and reports already seen |
+| DMARC next step       | A `none` → `quarantine` → `reject` ladder with the current step marked     | Flags `p=none` as a failure, without showing the steps                                          | Advises moving to `reject`, with a button to their platform                                   |
+| Where the domain goes | To a public DNS resolver (Cloudflare or Google); no server of ours gets it | To the service's server and, in the page URL, to analytics and ad tools                         | To the service's server                                                                       |
+| Sign-up               | None                                                                       | Not asked                                                                                       | The basic result needs none; the full report asks for name and email                          |
 
-_Comparison checked against the official websites, with lookups of public domains, in November 2026._
+_Comparison checked against the official websites, with lookups of public domains, in November 2026; the MXToolbox column again in December 2026._
 
 Use DMARC Fácil to see the DMARC, SPF and DKIM of a domain at once, learn the next step and not have to know the DKIM selector. To monitor a domain continuously or to diagnose DNS and email in general, use a monitoring service; what DMARC Fácil does not do is in [Scope and limitations](#scope-and-limitations).
 
