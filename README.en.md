@@ -9,7 +9,7 @@
 
 **DMARC Fácil is a DMARC, SPF and DKIM checker that runs in your browser: you type a domain, it queries the DNS, explains each record in plain language, in Brazilian Portuguese or in English, and tells you the next step to stop your email from being spoofed.**
 
-**Use it now:** [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br). No install and no account needed.
+**Use it now:** [dmarc-facil.ryanmorais.com.br/en/](https://dmarc-facil.ryanmorais.com.br/en/) to check a domain, or [the header analyzer](https://dmarc-facil.ryanmorais.com.br/en/email-header/) to understand an email you received. No install and no account needed.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/dmarc-facil-dmarc-spf-dkim-checker-hero-en.png">
@@ -20,9 +20,9 @@ _A check from start to finish on the real page, running this repository's code, 
 
 Most DMARC checkers show the raw record and leave the rest to the reader, and nearly all of them are in English only, which leaves out anyone searching for "verificar DMARC" or "meu e-mail cai no spam". Here each record comes explained in plain language, with the state of each part and the DMARC ladder (`p=none`, `p=quarantine`, `p=reject`) showing which step the domain is on and what to do to move up.
 
-It is built for site owners, developers and small agencies who work in Portuguese or English, in Brazil or elsewhere, and anyone can use it from anywhere: the tool only queries public DNS. It is plain JavaScript, with no build step and no runtime dependency, and has no server: the page queries DNS straight from your browser. It follows the system's light or dark theme. The page comes in two languages, Portuguese at [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br) and English at [/en/](https://dmarc-facil.ryanmorais.com.br/en/), with a PT/EN switch in the header and the footer.
+It is built for site owners, developers and small agencies who work in Portuguese or English, in Brazil or elsewhere, and anyone can use it from anywhere: the check only queries public DNS. It is plain JavaScript, with no build step and no runtime dependency, and has no server: the page queries DNS straight from your browser. It follows the system's light or dark theme. Both tools come in two languages, Portuguese at [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br) and English at [/en/](https://dmarc-facil.ryanmorais.com.br/en/), with a PT/EN switch in the header and the footer.
 
-> **Status:** live at [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br). It checks the DMARC, SPF and DKIM of a domain, and the check runs entirely in the browser of whoever uses it.
+> **Status:** live at [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br). It checks the DMARC, SPF and DKIM of a domain and reads the header of an email, and both run entirely in the browser of whoever uses them.
 
 <details>
 <summary>See the whole result page</summary>
@@ -59,9 +59,36 @@ The **ladder** shows which step your DMARC is on (`p=none`, `p=quarantine` or `p
 - **Warning:** the record works, but there is a next step to make it safer; puts the card at "Attention".
 - **Information:** context, with nothing to do; does not change the badge.
 
+## Analyze an email header
+
+Got a strange message and want to know whether it really came from who it says? Every email carries a header, a technical text that your email program hides. Paste it into [Analyze a header](https://dmarc-facil.ryanmorais.com.br/en/email-header/) and read, in plain language, what it says:
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/dmarc-facil-email-header-analyzer-result-en.png">
+  <img alt="DMARC Fácil header analysis animation in five steps: the empty field, the pasted header and the Analyze button, the main sentence with the DMARC (Failed), SPF and DKIM (Passed) badges, the sender's addresses with the reply going to another domain and the message's path through three servers" src="docs/images/dmarc-facil-email-header-analyzer-demo-en.gif">
+</picture>
+
+_An analysis from start to finish on the real page, with the example it offers ("See an example"): a made-up message, with domains and IPs reserved for documentation._
+
+- **What was recorded:** the SPF, DKIM and DMARC results noted in the message, with the domain of each one and the name of the server that noted it.
+- **The sender's addresses:** who says they sent it, where your reply goes and where error notices are returned, and whether the domains are the same.
+- **The message's path:** the servers it went through, with the time and the wait of each step, and which steps may have been written by the sender.
+
+The page shows where to find the header in Gmail and Outlook. It tells you what was recorded and by whom, and never says that an email is safe or that it is a scam: a scammer can also pass all three checks, with a domain of their own.
+
+<details>
+<summary>See the whole analysis page</summary>
+
+![DMARC Fácil header analysis page with the example: the field with the pasted text, the main sentence, what was recorded, the sender's addresses (the reply goes to another domain) and the message's path through three servers, with a total wait of 2 min 44 sec](docs/images/dmarc-facil-email-header-analyzer-full-page-en.png)
+
+_The whole page with the same example: SPF and DKIM passed for `example.net`, but the sender shown is `example.com`, which is why DMARC failed._
+
+</details>
+
 ## Privacy and use
 
-- **The query leaves your browser.** The domain goes to a public DNS-over-HTTPS resolver (Cloudflare or Google), which sees the domain and your IP address. No project server receives what you type, and the project keeps no log of domains.
+- **The header you paste does not leave your browser.** It carries personal data, so the page that reads it is not allowed to open any connection (`connect-src 'none'`, in its security policy). The text does not go to the address, the history or the browser's storage either.
+- **The domain query leaves your browser.** The domain goes to a public DNS-over-HTTPS resolver (Cloudflare or Google), which sees the domain and your IP address. No project server receives what you type, and the project keeps no log of domains.
 - **Public DNS only.** The tool reads records anyone can query. It does not scan or connect to the server of the domain being checked, and sends nothing to it.
 - **No trackers.** The page loads no third-party script, font or image. It is served by Cloudflare, which measures access only in aggregate.
 - **DKIM:** the selector is chosen by whoever sends the email, and DNS does not allow listing them. So the page looks at common selectors and says "I did not find it in these selectors", never "you have no DKIM". You can also enter your own selector.
@@ -82,12 +109,13 @@ Use DMARC Fácil to see the DMARC, SPF and DKIM of a domain at once, learn the n
 
 ## Scope and limitations
 
-DMARC Fácil is small on purpose: it reads the DNS and explains what it finds. For each limit, what to use instead.
+DMARC Fácil is small on purpose: it reads the DNS, or the header you paste, and explains what it finds. For each limit, what to use instead.
 
-- **It reads DNS only.** It does not send email or test whether a message reaches the inbox. _Instead:_ use an email deliverability testing tool.
+- **It does not test delivery.** It does not send email or check whether a message reaches the inbox. _Instead:_ use an email deliverability testing tool.
 - **It does not read DMARC reports.** Aggregate (RUA) reports tell you who sends email on behalf of the domain. _Instead:_ [MailVigil](https://github.com/ryanvmorais/mailvigil) reads those reports on your machine.
 - **DKIM depends on the selector.** The page only finds the key in common selectors and in the one you type. _Instead:_ find the selector in the header of one of your emails (`DKIM-Signature`, the `s=` field) and enter it on the page.
 - **It shows what the public resolver returned right now.** A recent DNS change may take a while to show up because of caching. _Instead:_ wait for the record's TTL and check again.
+- **The header analysis reads what was already recorded.** It does not verify the signature again, look up who owns an IP or read the body and attachments. _Instead:_ if a message makes you suspicious, contact the supposed sender through a channel you already know.
 
 ## Development
 

@@ -1,6 +1,6 @@
 ---
 feature: Cabeçalho — cole o cabeçalho de um e-mail e entenda quem o enviou, sem nada sair do navegador
-status: em andamento
+status: concluído
 date: 2026-12-14
 related: [006-pagina, 007-hospedagem, 008-ingles]
 origin: concepção
@@ -110,7 +110,7 @@ Um PR só: a página, a aba e a política sem conexões chegam juntas (ADR-16).
 - [x] 5.16 `.github/lighthouse/producao-{mobile,desktop}.json`, o comentário de `.github/workflows/lighthouse.yml` e `test/lighthouse-producao.test.js`: quatro endereços. Registrar aqui o peso e as notas de cada página. — RNF-03 Resultado: nota 100 em desempenho, acessibilidade, boas práticas e SEO nas seis páginas de `public/`, em celular e em desktop. O Lighthouse CI parava na quinta página da pasta; o `maxAutodiscoverUrls: 0` tirou o teto, com teste. Peso no servidor local com compressão: inicial de 127.766 para 128.404 bytes, `/en/` de 126.816 para 127.467, `/cabecalho-de-email/` com 82.643 e `/en/email-header/` com 82.672. Os quatro endereços no ar são medidos na 6.1.
 - [x] 5.17 No navegador, com a política da hospedagem: nenhum pedido de rede ao analisar, trocar, recusar e abrir o exemplo; endereço, histórico e armazenamento sem nada; campo vazio ao recarregar, no Chrome e no Firefox. — RF-09 Resultado: nenhum pedido, endereço, histórico e armazenamento sem mudança no Chrome; nenhum pedido e armazenamento vazio também no Firefox 161; campo vazio ao recarregar nos dois. Controle: um `fetch` feito na página é barrado pela política.
 - [x] 5.18 NVDA nos dois idiomas: abas, erro, chegada do resultado, selos, etapas tracejadas e navegação por títulos. — RNF-04, ADR-14 Resultado: seis roteiros em cada idioma, com o NVDA 2026.3.2 no Chrome. Tudo é lido na ordem da tela, o erro é ouvido com o foco de volta ao campo e o resultado começa pela frase principal. Um defeito achado e corrigido: a espera e o horário saíam grudados (ajuste 41 do `design.md`).
-- [ ] 5.19 Revisão humana de todos os textos novos, nos dois idiomas. — RNF-06
+- [x] 5.19 Revisão humana de todos os textos novos, nos dois idiomas. — RNF-06 Resultado: revisados em 2026-12-14, nos dois idiomas.
 - [x] 5.20 `CLAUDE.md` e `docs/stack.md`: o mapa, a proibição de rede e a política por página. — RNF-01
 - [x] 5.21 **Portão de qualidade**, com `package.json` e `pnpm-lock.yaml` sem dependência nova desde a etapa 0. — RNF-05 Resultado: `format:check`, `lint` e `typecheck` limpos; 1942 testes, 1942 passam; os dois arquivos sem mudança desde a etapa 0.
 
@@ -118,11 +118,11 @@ Um PR só: a página, a aba e a política sem conexões chegam juntas (ADR-16).
 
 Bloqueada por: etapa 5.
 
-- [ ] 6.1 O deploy: `pnpm hospedagem:conferir` e o Lighthouse dos quatro endereços, com os números registrados aqui. — RF-12, RNF-03
-- [ ] 6.2 No endereço real: a política recebida pelas duas páginas novas, o redirecionamento sem a barra e a 404 sob cada uma. — RF-09, RF-12, ADR-4
-- [ ] 6.3 `README.md` e `README.en.md`: a ferramenta nova, com captura feita do exemplo. As capturas e as animações da página inicial ganham as abas. — RF-11
-- [ ] 6.4 Conferir cada RF e RNF contra o que está no ar e registrar os desvios no `design.md`. `status: concluído` nos três arquivos e em `specs/README.md`. — RF-01 a RF-12
-- [ ] 6.5 **Portão de qualidade.**
+- [x] 6.1 O deploy: `pnpm hospedagem:conferir` e o Lighthouse dos quatro endereços, com os números registrados aqui. — RF-12, RNF-03 Resultado (2026-12-14): as 16 conferências passam. No Lighthouse, 100 nas quatro notas em todas as 24 medições (quatro endereços, celular e desktop, três vezes cada). Peso máximo, em bytes, com o limite de 153.600: 151.666 na inicial, 151.316 em `/en/`, 97.724 em `/cabecalho-de-email/` e 97.711 em `/en/email-header/`.
+- [x] 6.2 No endereço real: a política recebida pelas duas páginas novas, o redirecionamento sem a barra e a 404 sob cada uma. — RF-09, RF-12, ADR-4 Resultado: as duas páginas e a 404 sob cada uma recebem uma política só, com `connect-src 'none'`; sem a barra, 307 para o endereço com ela.
+- [x] 6.3 `README.md` e `README.en.md`: a ferramenta nova, com captura feita do exemplo. As capturas e as animações da página inicial ganham as abas. — RF-11 Resultado: uma seção por README, com uma animação do exemplo, a captura parada para quem prefere menos movimento e a página inteira num bloco recolhido.
+- [x] 6.4 Conferir cada RF e RNF contra o que está no ar e registrar os desvios no `design.md`. `status: concluído` nos três arquivos e em `specs/README.md`. — RF-01 a RF-12 Resultado: um desvio, o ajuste 44. No endereço real, nos dois idiomas e a 320 px: nenhum pedido de rede ao analisar, trocar, recusar e abrir o exemplo (um `fetch` de controle é barrado); endereço, histórico e armazenamento sem mudança; parâmetros do endereço ignorados; marcação hostil mostrada como texto; sem rolagem horizontal. As abas funcionam sem JavaScript, e as páginas iniciais não baixam nada da ferramenta nova.
+- [x] 6.5 **Portão de qualidade.** Resultado: `format:check`, `lint` e `typecheck` limpos; 1974 testes, 1974 passam.
 
 ## Apêndice A — Textos que o desenho de referência não mostra
 

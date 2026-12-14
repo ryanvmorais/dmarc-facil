@@ -1,6 +1,6 @@
 ---
 feature: Cabeçalho — cole o cabeçalho de um e-mail e entenda quem o enviou, sem nada sair do navegador
-status: em andamento
+status: concluído
 date: 2026-12-14
 related: [006-pagina, 007-hospedagem, 008-ingles]
 origin: concepção
@@ -393,3 +393,4 @@ A aparência é conferida contra o desenho de referência, a 390 e 1280 px, nos 
 41. **RNF-04, a espera e o horário:** a distância entre os dois é do CSS, e o leitor de tela os lia grudados. Uma vírgula só para ele os separa; na tela nada muda.
 42. **RF-04, o resumo do Gmail:** quem copia a tela "Mostrar original" inteira leva junto um resumo com "From:" ou "De:", e a leitura parava nele. O resumo se reconhece pelos rótulos "SPF:", "DKIM:" e "DMARC:", iguais em qualquer idioma, e só acima do primeiro `Received` ou `Authentication-Results` e antes da primeira linha vazia: quem envia a mensagem não consegue fazer a leitura pular o que o servidor escreveu. O aviso é o de linhas não reconhecidas, sem texto novo.
 43. **RF-05, o `none` do DMARC:** a norma diz que o domínio não tem registro, mas o que a página lê é a anotação de um servidor. Num e-mail interno do Microsoft 365 ele anotou `dmarc=none` para um domínio com DMARC publicado. A frase passou a dizer que é uma anotação e onde conferir, e o selo é "Não encontrado": "Não usado" afirmava o que a página não sabe. A aba é citada pelo nome, sem link com o domínio, para nada do texto colado sair da página.
+44. **RF-08, o `Return-Path` de outro domínio:** a explicação completa (é comum, o que conferir, sozinho não prova golpe) ficou só no `Reply-To`, para onde a pessoa responderia. No `Return-Path` a frase é a do desenho de referência: "É outro domínio. É comum quando a empresa envia por um serviço de e-mail." Esse é o caso normal de quem envia por um serviço, e quem recebe não tem o que conferir ali.

@@ -9,7 +9,7 @@
 
 **O DMARC Fácil é um verificador de DMARC, SPF e DKIM que roda no navegador: você digita o domínio, ele consulta o DNS, explica cada registro em linguagem simples, em português ou em inglês, e diz qual é o próximo passo para o seu e-mail deixar de ser falsificado.**
 
-**Use agora:** [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br). Não precisa instalar nada nem criar conta.
+**Use agora:** [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br) para verificar um domínio, ou [a análise de cabeçalho](https://dmarc-facil.ryanmorais.com.br/cabecalho-de-email/) para entender um e-mail que você recebeu. Não precisa instalar nada nem criar conta.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/dmarc-facil-dmarc-spf-dkim-checker-hero.png">
@@ -20,9 +20,9 @@ _Uma verificação do começo ao fim na página real, rodando o código deste re
 
 Quem pesquisa "verificar DMARC" ou "meu e-mail cai no spam" encontra, quase sempre, ferramentas em inglês que mostram o registro e deixam o resto por conta de quem lê. Aqui cada registro vem explicado, com o estado de cada parte e a escada do DMARC (`p=none`, `p=quarantine`, `p=reject`) mostrando em que degrau o domínio está e o que fazer para subir.
 
-Ele é feito para donos de site, desenvolvedores e agências pequenas, no Brasil ou fora dele, e qualquer pessoa pode usá-lo de qualquer lugar: a ferramenta só consulta o DNS público. É JavaScript puro, sem build e sem dependência de runtime, e não tem servidor: a página consulta o DNS direto do seu navegador. Segue o tema claro ou escuro do sistema. A página tem dois idiomas: português em [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br) e inglês em [/en/](https://dmarc-facil.ryanmorais.com.br/en/), com o seletor PT/EN no cabeçalho e no rodapé.
+Ele é feito para donos de site, desenvolvedores e agências pequenas, no Brasil ou fora dele, e qualquer pessoa pode usá-lo de qualquer lugar: a verificação só consulta o DNS público. É JavaScript puro, sem build e sem dependência de runtime, e não tem servidor: a página consulta o DNS direto do seu navegador. Segue o tema claro ou escuro do sistema. As duas ferramentas têm dois idiomas: português em [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br) e inglês em [/en/](https://dmarc-facil.ryanmorais.com.br/en/), com o seletor PT/EN no cabeçalho e no rodapé.
 
-> **Status:** no ar em [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br). Verifica o DMARC, o SPF e o DKIM de um domínio, e a verificação roda inteira no navegador de quem usa.
+> **Status:** no ar em [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br). Verifica o DMARC, o SPF e o DKIM de um domínio e lê o cabeçalho de um e-mail, e as duas coisas rodam inteiras no navegador de quem usa.
 
 <details>
 <summary>Ver a página inteira do resultado</summary>
@@ -59,9 +59,36 @@ A **escada** mostra em que degrau o seu DMARC está (`p=none`, `p=quarantine` ou
 - **Aviso:** o registro funciona, mas há um próximo passo para deixá-lo mais seguro; deixa o cartão em "Atenção".
 - **Informação:** contexto, sem nada a fazer; não muda o selo.
 
+## Analisar o cabeçalho de um e-mail
+
+Recebeu uma mensagem estranha e quer saber se ela veio mesmo de quem diz? Todo e-mail carrega um cabeçalho, um texto técnico que o programa de e-mail esconde. Cole esse texto em [Analisar cabeçalho](https://dmarc-facil.ryanmorais.com.br/cabecalho-de-email/) e leia, em linguagem simples, o que ele conta:
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/dmarc-facil-email-header-analyzer-result.png">
+  <img alt="Animação da análise de cabeçalho do DMARC Fácil em cinco passos: o campo vazio, o cabeçalho colado e o botão Analisar, a frase principal com os selos de DMARC (Falhou), SPF e DKIM (Passou), os endereços do remetente com a resposta indo para outro domínio e o caminho da mensagem por três servidores" src="docs/images/dmarc-facil-email-header-analyzer-demo.gif">
+</picture>
+
+_Uma análise do começo ao fim na página real, com o exemplo que ela mesma oferece ("Ver um exemplo"): uma mensagem fictícia, com domínios e IPs reservados para documentação._
+
+- **O que foi registrado:** o resultado de SPF, DKIM e DMARC anotado na mensagem, com o domínio de cada um e o nome do servidor que o anotou.
+- **Os endereços do remetente:** quem diz que enviou, para onde vai a sua resposta e para onde voltam os avisos de erro, e se os domínios são os mesmos.
+- **O caminho da mensagem:** os servidores por onde ela passou, com o horário e a espera de cada etapa, e quais etapas podem ter sido escritas por quem enviou.
+
+A página mostra onde achar o cabeçalho no Gmail e no Outlook. Ela conta o que foi registrado e por quem, e nunca diz que um e-mail é seguro ou que é golpe: quem aplica um golpe também pode passar nas três verificações, com um domínio próprio.
+
+<details>
+<summary>Ver a página inteira da análise</summary>
+
+![Página de análise de cabeçalho do DMARC Fácil com o exemplo: o campo com o texto colado, a frase principal, o que foi registrado, os endereços do remetente (a resposta vai para outro domínio) e o caminho da mensagem por três servidores, com 2 min 44 s de espera total](docs/images/dmarc-facil-email-header-analyzer-full-page.png)
+
+_A página inteira com o mesmo exemplo: o SPF e o DKIM passaram por `example.net`, mas o remetente que aparece é `example.com`, e por isso o DMARC falhou._
+
+</details>
+
 ## Privacidade e uso
 
-- **A consulta sai do seu navegador.** O domínio vai a um resolvedor DNS-over-HTTPS público (Cloudflare ou Google), que enxerga o domínio e o seu endereço IP. Nenhum servidor do projeto recebe o que você digita, e o projeto não guarda log de domínios.
+- **O cabeçalho colado não sai do navegador.** Ele traz dados pessoais, e por isso a página que o lê é proibida de abrir qualquer conexão (`connect-src 'none'`, na política de segurança). O texto também não vai para o endereço, para o histórico nem para o armazenamento do navegador.
+- **A consulta do domínio sai do seu navegador.** O domínio vai a um resolvedor DNS-over-HTTPS público (Cloudflare ou Google), que enxerga o domínio e o seu endereço IP. Nenhum servidor do projeto recebe o que você digita, e o projeto não guarda log de domínios.
 - **Só DNS público.** A ferramenta lê registros que qualquer pessoa pode consultar. Ela não escaneia, não conecta e não envia nada ao servidor do domínio verificado.
 - **Sem rastreador.** A página não carrega script, fonte nem imagem de terceiros. Ela é servida pela Cloudflare, que mede o acesso apenas de forma agregada.
 - **DKIM:** o seletor é escolha de quem envia o e-mail e o DNS não permite listá-los. Por isso a página procura em seletores comuns e diz "não encontrei nesses seletores", nunca "você não tem DKIM". Você também pode informar o seu seletor.
@@ -82,12 +109,13 @@ Use o DMARC Fácil para ver o DMARC, o SPF e o DKIM de um domínio de uma vez, s
 
 ## Escopo e limitações
 
-O DMARC Fácil é pequeno de propósito: lê o DNS e explica o que encontra. Para cada limite, o que usar no lugar.
+O DMARC Fácil é pequeno de propósito: lê o DNS, ou o cabeçalho que você colar, e explica o que encontra. Para cada limite, o que usar no lugar.
 
-- **Ele lê só o DNS.** Não envia e-mail nem testa se uma mensagem chega à caixa de entrada. _Em vez disso:_ use uma ferramenta de teste de entrega de e-mail.
+- **Ele não testa a entrega.** Não envia e-mail nem verifica se uma mensagem chega à caixa de entrada. _Em vez disso:_ use uma ferramenta de teste de entrega de e-mail.
 - **Ele não lê relatórios DMARC.** Os relatórios agregados (RUA) dizem quem envia e-mail em nome do domínio. _Em vez disso:_ o [MailVigil](https://github.com/ryanvmorais/mailvigil) lê esses relatórios na sua máquina.
 - **O DKIM depende do seletor.** A página só acha a chave nos seletores comuns e no que você digitar. _Em vez disso:_ veja o seletor no cabeçalho de um e-mail seu (`DKIM-Signature`, campo `s=`) e informe-o na página.
 - **Ele mostra o que o resolvedor público devolveu agora.** Uma mudança recente no DNS pode demorar a aparecer por causa do cache. _Em vez disso:_ espere o TTL do registro e verifique de novo.
+- **A análise de cabeçalho lê o que já foi registrado.** Ela não confere a assinatura de novo, não consulta o dono de um IP e não lê o corpo nem os anexos. _Em vez disso:_ na dúvida sobre uma mensagem, fale com quem a teria enviado por um canal que você já conhece.
 
 ## Desenvolvimento
 
