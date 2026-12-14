@@ -11,7 +11,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 
 import { lerCss } from "./ajudas/folhas.js";
-import { catalogos } from "./ajudas/textos.js";
+import { FERRAMENTAS } from "./ajudas/textos.js";
 import { caracteresDa } from "./ajudas/woff2.js";
 
 const PUBLIC = new URL("../public/", import.meta.url);
@@ -102,15 +102,17 @@ describe("caracteres da Sora", () => {
 
   // O catálogo inteiro, e não só os títulos: qualquer frase dele pode virar título sem que alguém
   // se lembre da fonte.
-  for (const [idioma, catalogo] of Object.entries(catalogos)) {
-    it(`todo texto do catálogo existe na fonte (${idioma})`, () => {
-      const textos = textosDe(catalogo);
+  for (const { nome, minimo, catalogos } of FERRAMENTAS) {
+    for (const [idioma, catalogo] of Object.entries(catalogos)) {
+      it(`todo texto do catálogo existe na fonte (${nome}, ${idioma})`, () => {
+        const textos = textosDe(catalogo);
 
-      assert.ok(textos.length > 100, "não achei os textos do catálogo");
-      for (const texto of textos) {
-        assert.deepEqual(faltando(texto), [], texto);
-      }
-    });
+        assert.ok(textos.length > minimo, "não achei os textos do catálogo");
+        for (const texto of textos) {
+          assert.deepEqual(faltando(texto), [], texto);
+        }
+      });
+    }
   }
 
   it("a busca acusa um caractere fora do conjunto", () => {

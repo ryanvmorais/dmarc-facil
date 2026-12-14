@@ -1,0 +1,80 @@
+/**
+ * @file Análise do cabeçalho colado: confere o tamanho, reconhece se é um cabeçalho e reúne o que
+ * os leitores acharam (RF-02 da spec 009, ADR-1 e ADR-6).
+ *
+ * Devolve dados e códigos, nunca frase. É puro: sem DOM, sem rede.
+ */
+
+// @ts-check
+
+import { lerAutenticacao } from "./autenticacao.js";
+import { lerCampos } from "./campos.js";
+
+/** @typedef {import("./autenticacao.js").Registro} Registro */
+/** @typedef {"vazio" | "grande-demais" | "nao-reconhecido"} MotivoRecusa */
+/**
+ * `valor` só existe em `grande-demais`: quantos caracteres o texto tem.
+ *
+ * @typedef {{ ok: false, motivo: MotivoRecusa, valor?: number }} RecusaCabecalho
+ */
+/**
+ * `registros` traz os `Authentication-Results` de cima para baixo: o primeiro alimenta os selos.
+ *
+ * @typedef {{
+ *   ok: true, registros: Registro[], linhasIgnoradas: number, corpoIgnorado: boolean
+ * }} Analise
+ */
+
+// ---------------------------------------------------------------------------
+// LIMITES E CÓDIGOS
+// ---------------------------------------------------------------------------
+
+// 1 MB: cabe uma mensagem inteira com anexo pequeno, e um cabeçalho tem poucos KB. O limite conta
+// caracteres; num cabeçalho, quase todo ASCII, dá no mesmo que contar bytes.
+export const LIMITE_CARACTERES = 1_048_576;
+
+/** @type {readonly MotivoRecusa[]} */
+export const MOTIVOS = ["vazio", "grande-demais", "nao-reconhecido"];
+
+// Os campos que a página mostra. Sem nenhum deles não há o que dizer, e uma frase com dois pontos
+// (`Aviso: ...`) não passa por cabeçalho.
+const CAMPOS_RECONHECIDOS = new Set([
+  "authentication-results",
+  "received",
+  "from",
+  "reply-to",
+  "return-path",
+]);
+
+// ---------------------------------------------------------------------------
+// ANÁLISE
+// ---------------------------------------------------------------------------
+
+/**
+ * Analisa o texto colado.
+ *
+ * @param {string} texto - O que o visitante colou.
+ * @returns {Analise | RecusaCabecalho} O que foi lido, ou o motivo da recusa. Nunca lança.
+ */
+export const analisarCabecalho = (texto) => {
+  // O tamanho vem antes de qualquer leitura, até de saber se há algo escrito.
+  if (texto.length > LIMITE_CARACTERES) {
+    return { ok: false, motivo: "grande-demais", valor: texto.length };
+  }
+  if (texto.trim() === "") {
+    return { ok: false, motivo: "vazio" };
+  }
+
+  const { campos, linhasIgnoradas, corpoIgnorado } = lerCampos(texto);
+  if (!campos.some(({ nome }) => CAMPOS_RECONHECIDOS.has(nome))) {
+    return { ok: false, motivo: "nao-reconhecido" };
+  }
+  return {
+    ok: true,
+    registros: campos
+      .filter(({ nome }) => nome === "authentication-results")
+      .map(({ valor }) => lerAutenticacao(valor)),
+    linhasIgnoradas,
+    corpoIgnorado,
+  };
+};

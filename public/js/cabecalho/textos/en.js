@@ -1,0 +1,247 @@
+/**
+ * @file Catálogo em inglês da análise de cabeçalho (spec 009).
+ *
+ * Mesmas chaves do português (`pt.js`), a referência; o `tsc` e o teste de paridade conferem.
+ * Trecho entre crases aparece em fonte monoespaçada, e `{nome}` marca o lugar de um valor, trocado
+ * por `preencher`. A página nunca diz se o e-mail é confiável: ver
+ * `test/cabecalho-veredito.test.js`.
+ *
+ * É dado puro: sem DOM, sem rede, sem lógica.
+ */
+
+// @ts-check
+
+/** @typedef {import("./tipos.js").Explicacao} Explicacao */
+
+// ---------------------------------------------------------------------------
+// EXPLICAÇÃO DE CADA RESULTADO
+// ---------------------------------------------------------------------------
+
+// Iguais nos três métodos.
+/** @type {Explicacao} */
+const ERRO_PASSAGEIRO = {
+  texto: "The server hit a temporary error and did not finish the check.",
+};
+/** @type {Explicacao} */
+const DESCONHECIDO = {
+  texto:
+    "The server wrote `{cru}`, which is not one of the results defined by the standard. It does not count as “passed”.",
+};
+
+/** @type {Record<"spf" | "dkim" | "dmarc", Record<string, Explicacao>>} */
+const explicacao = {
+  spf: {
+    pass: {
+      texto: "The server that delivered the message is allowed to send on behalf of `{dominio}`.",
+      semDominio:
+        "The server that delivered the message is allowed to send on behalf of the sending domain.",
+    },
+    fail: {
+      texto:
+        "`{dominio}` says this server is not allowed to send on its behalf. It also happens with forwarded messages.",
+      semDominio:
+        "The sending domain says this server is not allowed to send on its behalf. It also happens with forwarded messages.",
+    },
+    softfail: {
+      texto:
+        "`{dominio}` says this server is probably not allowed to send on its behalf, but does not ask for rejection.",
+      semDominio:
+        "The sending domain says this server is probably not allowed to send on its behalf, but does not ask for rejection.",
+    },
+    none: {
+      texto: "The server found no SPF record for `{dominio}`.",
+      semDominio: "The server found no SPF record for the sending domain.",
+    },
+    neutral: {
+      texto: "`{dominio}` does not say whether this server may send on its behalf.",
+      semDominio: "The sending domain does not say whether this server may send on its behalf.",
+    },
+    policy: { texto: "A rule of the server itself changed the SPF result." },
+    temperror: ERRO_PASSAGEIRO,
+    permerror: {
+      texto: "The SPF record of `{dominio}` has an error that prevents the check.",
+      semDominio: "The SPF record of the sending domain has an error that prevents the check.",
+    },
+    desconhecido: DESCONHECIDO,
+  },
+  dkim: {
+    pass: {
+      texto: "The signature of `{dominio}` checks out: what it covers did not change on the way.",
+      semDominio: "The signature checks out: what it covers did not change on the way.",
+    },
+    fail: {
+      texto:
+        "The signature of `{dominio}` does not check out. The message may have changed on the way, as mailing lists do, or the signature may not come from there.",
+      semDominio:
+        "The signature does not check out. The message may have changed on the way, as mailing lists do, or the signature may not come from the domain it names.",
+    },
+    none: { texto: "The message was not signed." },
+    neutral: { texto: "There was a signature, but the server neither accepted nor rejected it." },
+    policy: {
+      texto: "The message was signed, but the server did not accept something in the signature.",
+    },
+    temperror: ERRO_PASSAGEIRO,
+    permerror: { texto: "An error in the signature or in the key prevented the check." },
+    desconhecido: DESCONHECIDO,
+  },
+  dmarc: {
+    pass: {
+      texto: "SPF or DKIM passed for a domain that matches the sender's, `{dominio}`.",
+      semDominio: "SPF or DKIM passed for a domain that matches the sender's.",
+    },
+    fail: {
+      texto:
+        "Neither SPF nor DKIM passed for a domain that matches the sender's, `{dominio}`. It happens with spoofed messages, but also with misconfigured sending or forwarded messages.",
+      semDominio:
+        "Neither SPF nor DKIM passed for a domain that matches the sender's. It happens with spoofed messages, but also with misconfigured sending or forwarded messages.",
+    },
+    none: {
+      texto: "The server found no DMARC record for `{dominio}`.",
+      semDominio: "The server found no DMARC record for the sender's domain.",
+    },
+    temperror: ERRO_PASSAGEIRO,
+    permerror: {
+      texto: "An error, such as a malformed DMARC record, prevented the check.",
+    },
+    desconhecido: DESCONHECIDO,
+  },
+};
+
+// ---------------------------------------------------------------------------
+// CATÁLOGO
+// ---------------------------------------------------------------------------
+
+/** @type {import("./tipos.js").Textos} */
+export const textos = {
+  // O formato dos números na página.
+  idioma: "en",
+
+  // A palavra do selo. O ícone e a cor vêm do estado, em `apresentacao.js`.
+  selo: {
+    pass: "Passed",
+    fail: "Failed",
+    softfail: "Soft fail",
+    none: "Not used",
+    neutral: "Neutral",
+    policy: "Local rule",
+    temperror: "Error",
+    permerror: "Error",
+    desconhecido: "Not recognized",
+    "sem-registro": "Not recorded",
+  },
+
+  // O resultado dentro de uma frase, depois do nome do método: "SPF passed".
+  trecho: {
+    pass: "passed",
+    fail: "failed",
+    softfail: "with a soft fail",
+    none: "not used",
+    neutral: "neutral",
+    policy: "with a local rule",
+    temperror: "with an error",
+    permerror: "with an error",
+    desconhecido: "with an unrecognized result",
+  },
+
+  // Como se junta uma lista: "a, b and c".
+  lista: { virgula: ", ", final: " and " },
+
+  // A frase principal. `{lista}` são os trechos acima, e `{metodos}`, os nomes dos que faltam.
+  frase: {
+    registrou: "`{servidor}` recorded: {lista}",
+    registrouSemNome: "A server that did not identify itself recorded: {lista}",
+    faltam: "; {metodos} not recorded",
+    nenhumRegistro: "The pasted text has no record of SPF, DKIM or DMARC",
+    nenhumDosTres: "`{servidor}` did not record SPF, DKIM or DMARC",
+    nenhumDosTresSemNome: "A server that did not identify itself did not record SPF, DKIM or DMARC",
+    nadaVerificado: "`{servidor}` recorded that it did no checks",
+    nadaVerificadoSemNome: "A server that did not identify itself recorded that it did no checks",
+  },
+
+  // A linha abaixo da frase: no máximo uma.
+  sentido: {
+    semRegistro:
+      "This does not mean they failed. Maybe only part of the header was copied, or the provider does not record the result.",
+    incompleto:
+      "This record has quotes or parentheses that never close, and what comes after them was not read.",
+    emOutro: "The first record has none of the three, but another one does: see “Other records”.",
+    nadaVerificado: "This does not mean that SPF, DKIM or DMARC failed.",
+    passaram:
+      "This confirms the sender's domain, `{dominio}`, not that the message is trustworthy: anyone can register a domain and pass all three.",
+    passaramSemDominio:
+      "This confirms the sender's domain, not that the message is trustworthy: anyone can register a domain and pass all three.",
+    outroDominio:
+      "{metodo} passed for `{outro}`, not for the domain shown as the sender, `{dominio}`.",
+    outroDominioDosDois:
+      "SPF and DKIM passed for `{outro}`, not for the domain shown as the sender, `{dominio}`.",
+    outrosDominios:
+      "SPF passed for `{spf}` and DKIM for `{dkim}`, not for the domain shown as the sender, `{dominio}`.",
+    semNome: "Without the server name, there is no way to know who wrote this result.",
+  },
+
+  quemAfirma: {
+    comNome:
+      "This result only counts if `{servidor}` is your email provider's server. The sender can also write a record like this in the message.",
+    semNome:
+      "This result would only count with the name of your email provider's server. The sender can also write a record like this in the message.",
+  },
+
+  explicacao,
+
+  // O método que o primeiro registro não traz.
+  ausente: {
+    semNenhum: "The pasted text has no record of this result.",
+    comOutros: "The pasted text has no record of this result. This does not mean it failed.",
+    incompleto:
+      "There is no way to tell: the record has quotes or parentheses that never close, and the rest of it was not read.",
+    emOutro:
+      "The first record does not have this result. Another one, written by `{servidor}`, does: see “Other records”.",
+    emOutroSemNome:
+      "The first record does not have this result. Another one, from a server that did not identify itself, does: see “Other records”.",
+  },
+
+  // Mais de uma assinatura DKIM no mesmo registro.
+  assinaturas: {
+    total: "{total} signatures",
+    algumaPassou: "One signature that checks out is enough.",
+    nenhumaPassou: "None of the signatures passed the check.",
+    item: "`{dominio}` {trecho}",
+    itemSemDominio: "Domain not given: {trecho}",
+  },
+
+  noTexto: "In the text: {lista}",
+
+  // Os `Authentication-Results` abaixo do primeiro.
+  outros: {
+    titulo: "Other record in the text (1)",
+    tituloVarios: "Other records in the text ({total})",
+    passou: "{metodo} {trecho} (`{cru}`) for `{dominio}`",
+    naoPassou: "{metodo} {trecho} (`{cru}`) for `{dominio}`",
+    semDominio: "{metodo} {trecho} (`{cru}`)",
+    mais: "{total} more",
+    registro:
+      "{frase}. It may have been written on the way or by the sender, so it is not part of the result above.",
+  },
+
+  avisos: {
+    corpo: "The text had the body of the message. It was ignored: only the header was read.",
+    linha: "1 line was not recognized and was left out.",
+    linhas: "{total} lines were not recognized and were left out.",
+    assinaturas: "Showing {maximo} of {total} DKIM signatures.",
+    outros: "Showing {maximo} of {total} other records.",
+  },
+
+  // Uma recusa por motivo. Só a de texto não reconhecido tem título: as outras são o erro do campo.
+  recusa: {
+    vazio: { texto: "Paste the email header before analyzing." },
+    "grande-demais": {
+      texto:
+        "The text has {tamanho} MB, and the limit is {limite} MB. Nothing was read. Paste only the header, without the body and the attachments: it is the top part, up to the first blank line.",
+    },
+    "nao-reconhecido": {
+      titulo: "No email header found in this text",
+      texto:
+        "A header has lines like `Received: from…` and `From: …`. The text you see when you open the email does not work. Here is how to copy it:",
+    },
+  },
+};

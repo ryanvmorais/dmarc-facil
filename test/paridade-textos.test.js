@@ -1,38 +1,25 @@
 /**
  * @file Testes de paridade entre os catálogos de textos dos idiomas (RF-04, ADR-4 e ADR-12 da
- * spec 008).
+ * spec 008; RF-11 da spec 009).
  *
  * O `tsc` já recusa chave faltando ou sobrando em `textos/<idioma>/index.js` (o tipo `Textos` vem
  * do português). O que o tipo não vê, porque `string` é `string`, este teste confere: as mesmas
  * chaves, os mesmos marcadores `{nome}` em cada texto, o mesmo número de trechos entre crases e
- * nenhum texto vazio. Os idiomas comparados são os de `IDIOMAS`, e cada um é comparado com o
- * primeiro, a referência. Com um idioma só, a comparação com a referência é trivial, então os
- * testes de `compararCatalogos` a alimentam com catálogos defeituosos de propósito: a conferência
- * precisa falhar quando deve, senão a paridade passaria sem comparar nada.
+ * nenhum texto vazio. Cada ferramenta de `FERRAMENTAS` tem os seus catálogos, e cada idioma é
+ * comparado com o português, a referência. Os testes de `compararCatalogos` a alimentam com
+ * catálogos defeituosos de propósito: a conferência precisa falhar quando deve, senão a paridade
+ * passaria sem comparar nada.
  */
 
 // @ts-check
 
 import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 
-// ---------------------------------------------------------------------------
-// IDIOMAS
-// ---------------------------------------------------------------------------
-
-// A referência vem primeiro: acrescentar texto começa por ela (ADR-4).
-const REFERENCIA = "pt";
-const IDIOMAS = ["pt", "en"];
-
-/** @type {Record<string, unknown>} */
-const CATALOGOS = Object.fromEntries(
-  await Promise.all(
-    IDIOMAS.map(async (idioma) => [
-      idioma,
-      (await import(`../public/js/textos/${idioma}/index.js`)).textos,
-    ]),
-  ),
-);
+import { METODOS, RESULTADOS } from "../public/js/cabecalho/autenticacao.js";
+import { MOTIVOS } from "../public/js/cabecalho/analise.js";
+import { catalogosCabecalho, FERRAMENTAS } from "./ajudas/textos.js";
 
 // ---------------------------------------------------------------------------
 // COMPARAÇÃO
@@ -128,23 +115,73 @@ const textosVazios = (catalogo) =>
 // ---------------------------------------------------------------------------
 
 describe("paridade dos catálogos de textos", () => {
-  it("a lista de idiomas começa pela referência", () => {
-    assert.equal(IDIOMAS[0], REFERENCIA);
+  it("todo catálogo de public/js/ está na lista de ferramentas", async () => {
+    const pasta = new URL("../public/js/", import.meta.url);
+    const achados = [];
+    for (const nome of await readdir(pasta, { recursive: true })) {
+      const caminho = nome.replaceAll("\\", "/");
+      if (
+        caminho.endsWith(".js") &&
+        /^export const textos\b/m.test(await readFile(new URL(caminho, pasta), "utf8"))
+      ) {
+        achados.push(caminho);
+      }
+    }
+    const daLista = FERRAMENTAS.flatMap(({ arquivo, catalogos }) =>
+      Object.keys(catalogos).map((idioma) => arquivo.replace("*", idioma)),
+    );
+
+    assert.deepEqual(achados.sort(), daLista.sort());
   });
 
-  it("o catálogo de referência tem texto para conferir", () => {
-    const textos = Object.keys(achatar(CATALOGOS[REFERENCIA]));
+  for (const { nome, minimo, catalogos } of FERRAMENTAS) {
+    it(`${nome}: o catálogo de referência tem texto para conferir`, () => {
+      const textos = Object.keys(achatar(catalogos.pt));
 
-    assert.ok(textos.length > 100, `só ${textos.length} textos`);
-  });
-
-  for (const idioma of IDIOMAS) {
-    it(`${idioma}: mesmas chaves, marcadores e trechos de código que a referência`, () => {
-      assert.deepEqual(compararCatalogos(CATALOGOS[REFERENCIA], CATALOGOS[idioma]), []);
+      assert.ok(textos.length > minimo, `só ${textos.length} textos`);
     });
 
-    it(`${idioma}: nenhum texto vazio`, () => {
-      assert.deepEqual(textosVazios(CATALOGOS[idioma]), []);
+    it(`${nome}: mesmas chaves, marcadores e trechos de código que a referência`, () => {
+      assert.deepEqual(compararCatalogos(catalogos.pt, catalogos.en), []);
+    });
+
+    for (const [idioma, catalogo] of Object.entries(catalogos)) {
+      it(`${nome}, ${idioma}: nenhum texto vazio`, () => {
+        assert.deepEqual(textosVazios(catalogo), []);
+      });
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------
+// CÓDIGOS DA ANÁLISE DE CABEÇALHO
+// Cada lista fechada que os módulos exportam, comparada com as chaves do catálogo: código sem texto
+// deixaria um buraco na tela, e texto sem código é texto morto.
+// ---------------------------------------------------------------------------
+
+describe("cobertura dos códigos da análise de cabeçalho", () => {
+  for (const [idioma, textos] of Object.entries(catalogosCabecalho)) {
+    const chaves = (/** @type {object} */ parte) => Object.keys(parte).sort();
+    const codigos = new Set([...METODOS.flatMap((metodo) => RESULTADOS[metodo]), "desconhecido"]);
+
+    it(`${idioma}: selo e trecho de cada resultado`, () => {
+      assert.deepEqual(chaves(textos.selo), [...codigos, "sem-registro"].sort());
+      assert.deepEqual(chaves(textos.trecho), [...codigos].sort());
+    });
+
+    it(`${idioma}: explicação de cada resultado de cada método`, () => {
+      assert.deepEqual(chaves(textos.explicacao), [...METODOS].sort());
+      for (const metodo of METODOS) {
+        assert.deepEqual(
+          chaves(textos.explicacao[metodo]),
+          [...RESULTADOS[metodo], "desconhecido"].sort(),
+          metodo,
+        );
+      }
+    });
+
+    it(`${idioma}: frase de cada motivo de recusa`, () => {
+      assert.deepEqual(chaves(textos.recusa), [...MOTIVOS].sort());
     });
   }
 });
