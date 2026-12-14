@@ -24,6 +24,7 @@ import {
   conferirHospedagem,
   enderecoDaRota,
   lerCabecalhosEsperados,
+  resolverCabecalhos,
 } from "../scripts/conferir-hospedagem.mjs";
 import {
   BLOCO_GERENCIADO,
@@ -68,7 +69,7 @@ const falhas = (resultado) => resultado.verificacoes.filter((v) => !v.ok).map((v
  */
 const detalheDe = (resultado, nome) => resultado.verificacoes.find((v) => v.nome === nome)?.detalhe;
 
-// As dez verificações do site íntegro, na ordem, com o detalhe de quando passam.
+// As verificações do site íntegro, na ordem, com o detalhe de quando passam.
 const INTEGRO = [
   ["Página inicial", "200, corpo idêntico ao index.html, cabeçalhos de segurança presentes"],
   ["Página 404", "status 404, corpo idêntico ao 404.html, cabeçalhos de segurança presentes"],
@@ -77,6 +78,18 @@ const INTEGRO = [
   [
     "Página 404 em inglês",
     "status 404, corpo idêntico ao en/404.html, cabeçalhos de segurança presentes",
+  ],
+  ["Página de cabeçalho", "200, corpo idêntico ao arquivo, política sem conexões"],
+  ["/cabecalho-de-email sem a barra", "redireciona para /cabecalho-de-email/"],
+  [
+    "Página 404 sob /cabecalho-de-email/",
+    "status 404, corpo idêntico ao 404.html, a mesma política",
+  ],
+  ["Página de cabeçalho em inglês", "200, corpo idêntico ao arquivo, política sem conexões"],
+  ["/en/email-header sem a barra", "redireciona para /en/email-header/"],
+  [
+    "Página 404 sob /en/email-header/",
+    "status 404, corpo idêntico ao en/404.html, a mesma política",
   ],
   ["JavaScript e CSS", "200, corpos idênticos, cache revalida"],
   ["Fonte", "200, corpo idêntico, cache-control igual ao do _headers"],
@@ -130,6 +143,56 @@ describe("lerCabecalhosEsperados", () => {
       ),
       "no-referrer",
     );
+  });
+});
+
+describe("resolverCabecalhos", () => {
+  const texto = [
+    "/*",
+    "  Referrer-Policy: no-referrer",
+    "  Content-Security-Policy: geral",
+    "/pasta/*",
+    "  ! Content-Security-Policy",
+    "  Content-Security-Policy: da pasta",
+    "/outra/*",
+    "  Content-Security-Policy: da outra",
+    "/exata",
+    "  ! referrer-policy",
+  ].join("\n");
+
+  it("a regra da pasta que remove a herdada fica só com a dela, e o resto continua", () => {
+    for (const caminho of ["/pasta/", "/pasta/a/b"]) {
+      assert.deepEqual(
+        [...resolverCabecalhos(texto, caminho)],
+        [
+          ["referrer-policy", "no-referrer"],
+          ["content-security-policy", "da pasta"],
+        ],
+        caminho,
+      );
+    }
+  });
+
+  it("sem a remoção, as duas políticas se juntam, como na plataforma", () => {
+    assert.equal(
+      resolverCabecalhos(texto, "/outra/").get("content-security-policy"),
+      "geral, da outra",
+    );
+  });
+
+  it("um endereço fora da pasta, mesmo com o começo do nome igual, fica com a geral", () => {
+    for (const caminho of ["/", "/pasta", "/pasta-nova/", "/en/pasta/"]) {
+      assert.equal(
+        resolverCabecalhos(texto, caminho).get("content-security-policy"),
+        "geral",
+        caminho,
+      );
+    }
+  });
+
+  it("a regra sem asterisco vale só para o endereço exato", () => {
+    assert.equal(resolverCabecalhos(texto, "/exata").has("referrer-policy"), false);
+    assert.equal(resolverCabecalhos(texto, "/exata/a").has("referrer-policy"), true);
   });
 });
 
@@ -188,11 +251,11 @@ describe("enderecoDaRota", () => {
 // ---------------------------------------------------------------------------
 
 describe("conferirHospedagem: site íntegro", () => {
-  it("passa nas dez verificações", async () => {
+  it("passa em todas as verificações", async () => {
     const resultado = await conferir();
     assert.deepEqual(falhas(resultado), []);
     assert.equal(resultado.ok, true);
-    assert.equal(resultado.verificacoes.length, 10);
+    assert.equal(resultado.verificacoes.length, INTEGRO.length);
   });
 
   it("aceita o http:// recusado, como a conexão que não abre", async () => {
@@ -338,7 +401,7 @@ describe("conferirHospedagem: o que derruba cada verificação", () => {
         : undefined,
     );
     assert.deepEqual(falhas(resultado), ["Fonte"]);
-    assert.match(resultado.verificacoes[6]?.detalhe ?? "", /cache-control: esperado/);
+    assert.match(detalheDe(resultado, "Fonte") ?? "", /cache-control: esperado/);
   });
 
   it("código JavaScript guardado sem revalidar (ADR-4)", async () => {
@@ -351,7 +414,7 @@ describe("conferirHospedagem: o que derruba cada verificação", () => {
         : undefined,
     );
     assert.deepEqual(falhas(resultado), ["JavaScript e CSS"]);
-    assert.match(resultado.verificacoes[5]?.detalhe ?? "", /não obriga a revalidar/);
+    assert.match(detalheDe(resultado, "JavaScript e CSS") ?? "", /não obriga a revalidar/);
   });
 
   it("JavaScript com content-type de texto comum", async () => {
@@ -373,7 +436,10 @@ describe("conferirHospedagem: o que derruba cada verificação", () => {
         : undefined,
     );
     assert.deepEqual(falhas(resultado), ["robots.txt, sitemap.xml e security.txt"]);
-    assert.match(resultado.verificacoes[7]?.detalhe ?? "", /^robots\.txt: /);
+    assert.match(
+      detalheDe(resultado, "robots.txt, sitemap.xml e security.txt") ?? "",
+      /^robots\.txt: /,
+    );
   });
 
   it("security.txt fora do ar (a pasta .well-known não chegou à hospedagem)", async () => {
@@ -383,7 +449,10 @@ describe("conferirHospedagem: o que derruba cada verificação", () => {
         : undefined,
     );
     assert.deepEqual(falhas(resultado), ["robots.txt, sitemap.xml e security.txt"]);
-    assert.match(resultado.verificacoes[7]?.detalhe ?? "", /^\.well-known\/security\.txt: /);
+    assert.match(
+      detalheDe(resultado, "robots.txt, sitemap.xml e security.txt") ?? "",
+      /^\.well-known\/security\.txt: /,
+    );
   });
 
   it("robots.txt com o bloco gerenciado da Cloudflare na frente passa (Bot Preference Sync)", async () => {
@@ -428,6 +497,12 @@ Disallow: /
       "Página em inglês",
       "/en sem a barra",
       "Página 404 em inglês",
+      "Página de cabeçalho",
+      "/cabecalho-de-email sem a barra",
+      "Página 404 sob /cabecalho-de-email/",
+      "Página de cabeçalho em inglês",
+      "/en/email-header sem a barra",
+      "Página 404 sob /en/email-header/",
       "JavaScript e CSS",
       "Fonte",
       "robots.txt, sitemap.xml e security.txt",
@@ -447,6 +522,12 @@ Disallow: /
       "Página em inglês",
       "/en sem a barra",
       "Página 404 em inglês",
+      "Página de cabeçalho",
+      "/cabecalho-de-email sem a barra",
+      "Página 404 sob /cabecalho-de-email/",
+      "Página de cabeçalho em inglês",
+      "/en/email-header sem a barra",
+      "Página 404 sob /en/email-header/",
       "JavaScript e CSS",
       "Fonte",
       "robots.txt, sitemap.xml e security.txt",
@@ -513,10 +594,19 @@ describe("conferirHospedagem: o que pede e como", () => {
         `${ENDERECO}en/`,
         `${ENDERECO}en`,
         `${ENDERECO}en/conferencia-caminho-inexistente/a/b`,
+        `${ENDERECO}cabecalho-de-email/`,
+        `${ENDERECO}cabecalho-de-email`,
+        `${ENDERECO}cabecalho-de-email/conferencia-caminho-inexistente`,
+        `${ENDERECO}en/email-header/`,
+        `${ENDERECO}en/email-header`,
+        `${ENDERECO}en/email-header/conferencia-caminho-inexistente`,
         `${ENDERECO}js/entrada-pt.js`,
         `${ENDERECO}js/entrada-en.js`,
+        `${ENDERECO}js/cabecalho/entrada-pt.js`,
+        `${ENDERECO}js/cabecalho/entrada-en.js`,
         `${ENDERECO}css/pagina.css`,
         `${ENDERECO}css/verificacao.css`,
+        `${ENDERECO}css/cabecalho.css`,
         `${ENDERECO}fonts/${FONTE}`,
         `${ENDERECO}robots.txt`,
         `${ENDERECO}sitemap.xml`,
@@ -570,7 +660,7 @@ describe("conferirHospedagem: o que pede e como", () => {
         "public/fonts/ não tem nenhuma fonte .woff2 para conferir",
       );
       assert.equal(pedidos.filter((p) => p.url.includes("/fonts/")).length, 0);
-      assert.equal(pedidos.length, 14);
+      assert.equal(pedidos.length, 23);
     } finally {
       await rm(pasta, { recursive: true, force: true });
     }
@@ -610,7 +700,7 @@ describe("conferirHospedagem: cada página e cada arquivo", () => {
     });
   }
 
-  for (const folha of ["css/pagina.css", "css/verificacao.css"]) {
+  for (const folha of ["css/pagina.css", "css/verificacao.css", "css/cabecalho.css"]) {
     it(`${folha} reescrita pela hospedagem`, async () => {
       const resultado = await conferir(async (url) =>
         url.pathname === `/${folha}`
@@ -727,6 +817,93 @@ describe("conferirHospedagem: cada página e cada arquivo", () => {
 
     assert.deepEqual(falhas(resultado), []);
   });
+});
+
+describe("conferirHospedagem: as páginas de cabeçalho", () => {
+  for (const { nome, caminho, arquivoDaPagina, arquivo404 } of [
+    {
+      nome: "Página de cabeçalho",
+      caminho: "/cabecalho-de-email/",
+      arquivoDaPagina: "cabecalho-de-email/index.html",
+      arquivo404: "404.html",
+    },
+    {
+      nome: "Página de cabeçalho em inglês",
+      caminho: "/en/email-header/",
+      arquivoDaPagina: "en/email-header/index.html",
+      arquivo404: "en/404.html",
+    },
+  ]) {
+    const semBarra = caminho.slice(0, -1);
+
+    it(`${caminho} com a política geral, que permite conexões, falha (ADR-4)`, async () => {
+      const resultado = await conferir(async (url) =>
+        url.pathname === caminho ? resposta(await arquivo(arquivoDaPagina), 200, {}) : undefined,
+      );
+
+      assert.deepEqual(falhas(resultado), [nome]);
+      assert.match(
+        detalheDe(resultado, nome) ?? "",
+        /^content-security-policy: esperado ".*connect-src 'none'/,
+      );
+    });
+
+    it(`${caminho} com as duas políticas juntas, porque a herdada não saiu, falha`, async () => {
+      const certa = resolverCabecalhos(TEXTO_HEADERS, caminho).get("content-security-policy");
+      const resultado = await conferir(async (url) =>
+        url.pathname === caminho
+          ? resposta(await arquivo(arquivoDaPagina), 200, {
+              "content-security-policy": `${GERAIS.get("content-security-policy")}, ${certa}`,
+            })
+          : undefined,
+      );
+
+      assert.deepEqual(falhas(resultado), [nome]);
+    });
+
+    it(`${caminho} com o corpo da página inicial falha`, async () => {
+      const politica = resolverCabecalhos(TEXTO_HEADERS, caminho).get("content-security-policy");
+      const resultado = await conferir(async (url) =>
+        url.pathname === caminho
+          ? resposta(await arquivo("index.html"), 200, {
+              "content-security-policy": politica ?? "",
+            })
+          : undefined,
+      );
+
+      assert.deepEqual(falhas(resultado), [nome]);
+      assert.match(detalheDe(resultado, nome) ?? "", /^o corpo difere/);
+    });
+
+    it(`${semBarra} servido em 200, ou redirecionado para outro lugar, falha`, async () => {
+      for (const trocada of [
+        async () => resposta(await arquivo(arquivoDaPagina), 200, {}),
+        async () => new Response(null, { status: 308, headers: { location: "/" } }),
+        async () => new Response(null, { status: 303, headers: { location: caminho } }),
+      ]) {
+        const resultado = await conferir(async (url) =>
+          url.pathname === semBarra ? trocada() : undefined,
+        );
+
+        assert.deepEqual(falhas(resultado), [`${semBarra} sem a barra`]);
+      }
+    });
+
+    it(`a 404 sob ${caminho} com a política geral, ou com status 200, falha`, async () => {
+      const politica = resolverCabecalhos(TEXTO_HEADERS, caminho).get("content-security-policy");
+      for (const trocada of [
+        async () => resposta(await arquivo(arquivo404), 404, {}),
+        async () =>
+          resposta(await arquivo(arquivo404), 200, { "content-security-policy": politica ?? "" }),
+      ]) {
+        const resultado = await conferir(async (url) =>
+          url.pathname.startsWith(`${caminho}conferencia-`) ? trocada() : undefined,
+        );
+
+        assert.deepEqual(falhas(resultado), [`Página 404 sob ${caminho}`]);
+      }
+    });
+  }
 });
 
 describe("conferirHospedagem: redirecionamentos", () => {

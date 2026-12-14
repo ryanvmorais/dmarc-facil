@@ -1,5 +1,6 @@
 /**
- * @file Confere o que está no ar contra o que está em `public/` (RF-06 e RF-07 da spec 007).
+ * @file Confere o que está no ar contra o que está em `public/` (RF-06 e RF-07 da spec 007; as
+ * páginas de cabeçalho, RF-12 da spec 009).
  *
  * Os testes do portão só provam o que o repositório envia: o `_headers` pode estar certo no
  * arquivo e a plataforma não aplicá-lo na 404, ou a zona pode injetar um script no HTML. Este
@@ -35,10 +36,21 @@ const AGENTE = "dmarc-facil-conferir-hospedagem (+https://github.com/ryanvmorais
 const CAMINHO_INEXISTENTE = "/conferencia-caminho-inexistente/a/b";
 // O mesmo, sob `/en/`: a 404 mais próxima da hospedagem tem de ser a em inglês (ADR-9 da spec 008).
 const CAMINHO_INEXISTENTE_EN = "/en/conferencia-caminho-inexistente/a/b";
-// As entradas de JavaScript, uma por idioma: o código que a página carrega primeiro.
-const ENTRADAS_JS = ["js/entrada-pt.js", "js/entrada-en.js"];
-// As folhas de estilo: a comum e a da verificação de domínio (ADR-2 da spec 009).
-const FOLHAS_CSS = ["css/pagina.css", "css/verificacao.css"];
+// As páginas de cabeçalho, uma por idioma. Cada uma tem a sua política, sem conexões (ADR-4 da spec
+// 009), e a 404 de um caminho abaixo dela é a do idioma.
+const PAGINAS_DE_CABECALHO = [
+  { nome: "Página de cabeçalho", caminho: "/cabecalho-de-email/", pagina404: "404.html" },
+  { nome: "Página de cabeçalho em inglês", caminho: "/en/email-header/", pagina404: "en/404.html" },
+];
+// As entradas de JavaScript, uma por página: o código que ela carrega primeiro.
+const ENTRADAS_JS = [
+  "js/entrada-pt.js",
+  "js/entrada-en.js",
+  "js/cabecalho/entrada-pt.js",
+  "js/cabecalho/entrada-en.js",
+];
+// As folhas de estilo: a comum e a de cada ferramenta (ADR-2 da spec 009).
+const FOLHAS_CSS = ["css/pagina.css", "css/verificacao.css", "css/cabecalho.css"];
 // `http://` só pode terminar em redirecionamento (para `https://`) ou em conexão recusada; nunca em 200.
 const REDIRECIONAMENTOS = [301, 302, 307, 308];
 // Com o "Bot Preference Sync" ligado na zona, a Cloudflare põe o seu bloco de content signals na
@@ -50,17 +62,17 @@ const FIM_BLOCO_GERENCIADO = "# END Cloudflare Managed Content";
 // ---------------------------------------------------------------------------
 
 /**
- * Lê os cabeçalhos que uma regra do `_headers` manda para as respostas.
+ * Junta os cabeçalhos das regras do `_headers` que `vale` aceita, de cima para baixo.
  *
- * Linha sem recuo abre uma regra; linha com recuo é um cabeçalho da regra aberta. Nome em
- * minúsculas, porque o HTTP não distingue caixa. Cabeçalho repetido na regra junta os valores
- * com `, `, como a plataforma faz.
+ * Linha sem recuo abre uma regra; linha com recuo é um cabeçalho da regra aberta, e `! Nome` tira
+ * o que as regras de antes mandaram. Nome em minúsculas, porque o HTTP não distingue caixa.
+ * Cabeçalho repetido junta os valores com `, `, como a plataforma faz.
  *
  * @param {string} textoHeaders - O conteúdo do `public/_headers`.
- * @param {string} regra - A regra, ex.: ``"/*"`` ou ``"/fonts/*"``.
+ * @param {(regra: string) => boolean} vale - Se a regra entra.
  * @returns {Map<string, string>} Nome (minúsculo) → valor.
  */
-export const lerCabecalhosEsperados = (textoHeaders, regra) => {
+const juntarCabecalhos = (textoHeaders, vale) => {
   /** @type {Map<string, string>} */
   const cabecalhos = new Map();
   let naRegra = false;
@@ -69,11 +81,19 @@ export const lerCabecalhosEsperados = (textoHeaders, regra) => {
       continue;
     }
     if (!/^\s/.test(linha)) {
-      naRegra = linha.trim() === regra;
+      naRegra = vale(linha.trim());
+      continue;
+    }
+    if (!naRegra) {
+      continue;
+    }
+    const removido = /^\s+!\s*([\w-]+)\s*$/.exec(linha)?.[1];
+    if (removido !== undefined) {
+      cabecalhos.delete(removido.toLowerCase());
       continue;
     }
     const separador = linha.indexOf(":");
-    if (!naRegra || separador === -1) {
+    if (separador === -1) {
       continue;
     }
     const nome = linha.slice(0, separador).trim().toLowerCase();
@@ -83,6 +103,29 @@ export const lerCabecalhosEsperados = (textoHeaders, regra) => {
   }
   return cabecalhos;
 };
+
+/**
+ * Lê os cabeçalhos que uma regra do `_headers` manda para as respostas.
+ *
+ * @param {string} textoHeaders - O conteúdo do `public/_headers`.
+ * @param {string} regra - A regra, ex.: ``"/*"`` ou ``"/fonts/*"``.
+ * @returns {Map<string, string>} Nome (minúsculo) → valor.
+ */
+export const lerCabecalhosEsperados = (textoHeaders, regra) =>
+  juntarCabecalhos(textoHeaders, (outra) => outra === regra);
+
+/**
+ * Os cabeçalhos que um endereço recebe: a soma de todas as regras que o alcançam, com as remoções.
+ *
+ * @param {string} textoHeaders - O conteúdo do `public/_headers`.
+ * @param {string} caminho - O caminho pedido, ex.: ``"/cabecalho-de-email/"``.
+ * @returns {Map<string, string>} Nome (minúsculo) → valor.
+ */
+export const resolverCabecalhos = (textoHeaders, caminho) =>
+  juntarCabecalhos(textoHeaders, (regra) =>
+    // O `*` das regras do projeto está sempre no fim e vale também para nada.
+    regra.endsWith("*") ? caminho.startsWith(regra.slice(0, -1)) : caminho === regra,
+  );
 
 /**
  * Compara os cabeçalhos esperados com os de uma resposta.
@@ -300,7 +343,57 @@ export const conferirHospedagem = async ({ endereco, pasta, buscar = fetch }) =>
     ),
   );
 
-  // 4. JavaScript e CSS: idênticos (nada reescrito) e, no código, cache que obriga a revalidar.
+  // 4. As páginas de cabeçalho (spec 009): o corpo, a política própria no lugar da herdada, o
+  //    endereço sem a barra e a 404 logo abaixo de cada uma.
+  for (const { nome, caminho, pagina404 } of PAGINAS_DE_CABECALHO) {
+    const esperados = resolverCabecalhos(textoHeaders, caminho);
+    const html = await arquivo(`${caminho.slice(1)}index.html`);
+    const pagina = await abrir(url(caminho), buscar);
+    verificacoes.push(
+      resultado(
+        nome,
+        pagina === null
+          ? naoAbriu
+          : [
+              ...conferirCorpo(pagina, 200, html),
+              ...compararCabecalhos(esperados, pagina.resposta.headers),
+            ],
+        "200, corpo idêntico ao arquivo, política sem conexões",
+      ),
+    );
+
+    const enderecoSemBarra = caminho.slice(0, -1);
+    const curta = await abrir(url(enderecoSemBarra), buscar);
+    const destinoDaCurta = curta?.resposta.headers.get("location") ?? "";
+    verificacoes.push(
+      resultado(
+        `${enderecoSemBarra} sem a barra`,
+        curta === null
+          ? naoAbriu
+          : REDIRECIONAMENTOS.includes(curta.resposta.status) &&
+              new URL(destinoDaCurta, endereco).href === url(caminho)
+            ? []
+            : [`respondeu ${curta.resposta.status} para "${destinoDaCurta}" em vez de ${caminho}`],
+        `redireciona para ${caminho}`,
+      ),
+    );
+
+    const perdida = await abrir(url(`${caminho}conferencia-caminho-inexistente`), buscar);
+    verificacoes.push(
+      resultado(
+        `Página 404 sob ${caminho}`,
+        perdida === null
+          ? naoAbriu
+          : [
+              ...conferirCorpo(perdida, 404, await arquivo(pagina404)),
+              ...compararCabecalhos(esperados, perdida.resposta.headers),
+            ],
+        `status 404, corpo idêntico ao ${pagina404}, a mesma política`,
+      ),
+    );
+  }
+
+  // 5. JavaScript e CSS: idênticos (nada reescrito) e, no código, cache que obriga a revalidar.
   /** @type {string[]} */
   const problemasCodigo = [];
   for (const entrada of ENTRADAS_JS) {
@@ -336,7 +429,7 @@ export const conferirHospedagem = async ({ endereco, pasta, buscar = fetch }) =>
     resultado("JavaScript e CSS", problemasCodigo, "200, corpos idênticos, cache revalida"),
   );
 
-  // 5. Uma fonte: idêntica e com o cache longo do `_headers` (a plataforma pode juntá-lo ao padrão).
+  // 6. Uma fonte: idêntica e com o cache longo do `_headers` (a plataforma pode juntá-lo ao padrão).
   const fonte = (await readdir(join(pasta, "fonts"))).filter((f) => f.endsWith(".woff2")).sort()[0];
   const aberta = fonte === undefined ? null : await abrir(url(`/fonts/${fonte}`), buscar);
   verificacoes.push(
@@ -354,7 +447,7 @@ export const conferirHospedagem = async ({ endereco, pasta, buscar = fetch }) =>
     ),
   );
 
-  // 6. Descoberta: robots.txt, sitemap.xml e security.txt idênticos aos arquivos. O security.txt
+  // 7. Descoberta: robots.txt, sitemap.xml e security.txt idênticos aos arquivos. O security.txt
   //    fica sob `.well-known/`, e a pasta com ponto no nome tem de ter chegado à hospedagem.
   /** @type {string[]} */
   const problemasDescoberta = [];
@@ -377,7 +470,7 @@ export const conferirHospedagem = async ({ endereco, pasta, buscar = fetch }) =>
     ),
   );
 
-  // 7. O `_headers` é consumido pela plataforma e não pode ser publicado.
+  // 8. O `_headers` é consumido pela plataforma e não pode ser publicado.
   const headers = await abrir(url("/_headers"), buscar);
   verificacoes.push(
     resultado(
@@ -391,7 +484,7 @@ export const conferirHospedagem = async ({ endereco, pasta, buscar = fetch }) =>
     ),
   );
 
-  // 8. `http://` redireciona para `https://` ou é recusado; nunca é servido. Se nem o https abre
+  // 9. `http://` redireciona para `https://` ou é recusado; nunca é servido. Se nem o https abre
   //    (DNS, certificado), "recusado" seria um falso verde: não dá para afirmar nada.
   const claro = new URL("/", endereco);
   claro.protocol = "http:";
