@@ -38,9 +38,12 @@ const faltando = (texto) =>
  * @returns {string[]} O texto de cada um, sem as tags de dentro.
  */
 const titulosDe = (html) =>
-  [
-    ...html.matchAll(/<(\w+)[^>]*\bclass="(?:[^"]* )?titulo(?: [^"]*)?"[^>]*>([\s\S]*?)<\/\1>/g),
-  ].map((achado) => (achado[2] ?? "").replace(/<[^>]+>/g, ""));
+  Array.from(
+    html.matchAll(/<(\w+)[^>]*\bclass="(?:[^"]* )?titulo(?: [^"]*)?"[^>]*>([\s\S]*?)<\/\1>/g),
+    // O texto entre as tags é recolhido, em vez de as tags serem apagadas.
+    (achado) =>
+      Array.from((achado[2] ?? "").matchAll(/(?:^|>)([^<]*)/g), (trecho) => trecho[1]).join(""),
+  );
 
 /**
  * @param {unknown} valor - Um catálogo, ou parte dele.
