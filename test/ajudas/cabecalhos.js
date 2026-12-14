@@ -32,6 +32,17 @@ export const autenticado = (...valores) =>
   );
 
 // ---------------------------------------------------------------------------
+// RESUMO DO GMAIL
+// ---------------------------------------------------------------------------
+
+// O que a tela "Mostrar original" mostra acima do cabeçalho, com os botões, como sai ao copiar a
+// tela inteira. O "From:" em inglês é também nome de campo; o "De:" não é campo que a página leia.
+export const RESUMO_DO_GMAIL = {
+  pt: "Mensagem original\n\nID da mensagem\t<1@example.com>\nDe:\tResumo <resumo@example.com>\nPara:\tvoce@example.org\nAssunto:\tDo resumo\nSPF:\tPASS com o IP 192.0.2.1\nDKIM:\t'PASS' com o domínio example.com\nDMARC:\t'PASS'\n\nFazer o download do original\nCopiar para a área de transferência\n\n",
+  en: "Original Message\n\nMessage ID\t<1@example.com>\nFrom:\tResumo <resumo@example.com>\nTo:\tvoce@example.org\nSubject:\tDo resumo\nSPF:\tPASS with IP 192.0.2.1\nDKIM:\t'PASS' with domain example.com\nDMARC:\t'PASS'\n\nDownload Original\nCopy to clipboard\n\n",
+};
+
+// ---------------------------------------------------------------------------
 // CENÁRIOS DO DESENHO DE REFERÊNCIA
 // ---------------------------------------------------------------------------
 

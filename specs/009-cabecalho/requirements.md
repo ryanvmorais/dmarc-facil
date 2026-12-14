@@ -121,6 +121,9 @@ Regras do projeto que pesam aqui (`CLAUDE.md`): dado de terceiros entra na pági
 - **Given** linhas vazias antes do primeiro campo, ou fins de linha `CRLF`, `LF` ou misturados
   **When** o texto é lido
   **Then** o resultado é o mesmo do texto sem essas diferenças.
+- **Given** a tela "Mostrar original" do Gmail copiada inteira, com o resumo acima do cabeçalho
+  **When** é lida
+  **Then** o resumo é pulado, o resultado é o do cabeçalho, e as linhas puladas contam como não reconhecidas.
 - **Given** uma linha que não é campo nem continuação
   **When** é encontrada no meio do cabeçalho
   **Then** é ignorada e contada, a leitura continua, e a página avisa que houve linhas não reconhecidas.
