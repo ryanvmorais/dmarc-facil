@@ -131,7 +131,10 @@ const desenharEtapa = ({ nome, de, espera, horario, motivo, cheia, soLeitor }) =
     c("p", { class: "etapa-nome" }, nome),
     paragrafo("etapa-de", de),
     c("p", { class: "etapa-hora" }, [
-      espera === null ? null : c("span", { class: "espera" }, espera),
+      // A distância entre os dois é só do CSS: sem a vírgula, o leitor de tela os lê grudados.
+      espera === null
+        ? null
+        : c("span", { class: "espera" }, [espera, c("span", { class: "so-leitor" }, ",\u{a0}")]),
       c("span", {}, horario),
     ]),
     paragrafo("etapa-motivo", motivo),

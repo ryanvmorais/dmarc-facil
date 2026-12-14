@@ -389,3 +389,4 @@ A aparência é conferida contra o desenho de referência, a 390 e 1280 px, nos 
 38. **ADR-12, o nome citado:** na explicação do remetente, o nome aparece entre aspas e sem elemento próprio. Ele já chega sem caractere de direção, e as aspas com letra latina logo depois impedem que ele troque a ordem do que está em volta; um teste confere que é o único caso.
 39. **RF-02, os passos da recusa:** quando o texto não é um cabeçalho, o cartão copia os passos da seção "Onde achar o cabeçalho", que some enquanto isso, para eles não aparecerem duas vezes. O link para a seção passa a levar ao cartão.
 40. **Testes, o documento falso:** a árvore da página é montada a partir do HTML de verdade. Um `id` trocado só no HTML ou só no script derruba o teste.
+41. **RNF-04, a espera e o horário:** a distância entre os dois é do CSS, e o leitor de tela os lia grudados. Uma vírgula só para ele os separa; na tela nada muda.

@@ -219,9 +219,26 @@ for (const { idioma } of PAGINAS) {
       );
       // O que o tracejado diz aos olhos, o leitor de tela ouve.
       assert.deepEqual(
-        etapas.map((no) => no.querySelectorAll(".so-leitor").length),
+        etapas.map(
+          (no) => no.querySelectorAll(".so-leitor").filter((item) => item.tag === "p").length,
+        ),
         [1, 1, 0],
       );
+    });
+
+    it("separa a espera do horário também para o leitor de tela (RNF-04)", () => {
+      const pagina = abrir(idioma);
+      pagina.analisar(CENARIOS.resultado);
+      const [primeira = "", ...demais] = pagina.resultado
+        .querySelectorAll(".etapa-hora")
+        .map((no) => no.texto());
+
+      // A primeira etapa não tem espera: só o horário, sem vírgula sobrando na frente.
+      assert.equal(demais.length, 2);
+      assert.match(primeira, /^\S+ ?\d/);
+      for (const linha of demais) {
+        assert.match(linha, /^2 .*(?:depois|later),\u{a0}\S/u);
+      }
     });
   });
 
