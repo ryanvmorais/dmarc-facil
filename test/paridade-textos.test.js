@@ -19,6 +19,7 @@ import { describe, it } from "node:test";
 
 import { METODOS, RESULTADOS } from "../public/js/cabecalho/autenticacao.js";
 import { MOTIVOS } from "../public/js/cabecalho/analise.js";
+import { SEM_ESPERA } from "../public/js/cabecalho/caminho.js";
 import { catalogosCabecalho, FERRAMENTAS } from "./ajudas/textos.js";
 
 // ---------------------------------------------------------------------------
@@ -182,6 +183,14 @@ describe("cobertura dos códigos da análise de cabeçalho", () => {
 
     it(`${idioma}: frase de cada motivo de recusa`, () => {
       assert.deepEqual(chaves(textos.recusa), [...MOTIVOS].sort());
+    });
+
+    it(`${idioma}: frase de cada motivo de não haver espera`, () => {
+      // Na primeira etapa não falta espera: não há o que explicar.
+      assert.deepEqual(
+        [...chaves(textos.caminho.motivo), "primeira"].sort(),
+        [...SEM_ESPERA].sort(),
+      );
     });
   }
 });

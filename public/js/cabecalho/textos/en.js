@@ -113,7 +113,7 @@ const explicacao = {
 
 /** @type {import("./tipos.js").Textos} */
 export const textos = {
-  // O formato dos números na página.
+  // O formato dos números e dos horários na página.
   idioma: "en",
 
   // A palavra do selo. O ícone e a cor vêm do estado, em `apresentacao.js`.
@@ -223,12 +223,49 @@ export const textos = {
       "{frase}. It may have been written on the way or by the sender, so it is not part of the result above.",
   },
 
+  // O cartão do caminho. A espera e o total vêm com a duração pronta, ex.: "2 min 42 sec".
+  caminho: {
+    nota: "Solid line: from the server that recorded the result onward. Dashed: earlier steps, which may have been written by the sender. Times are in this device's time zone.",
+    notaSemEtapa:
+      "No step has the name of the server that recorded the result. All of them may have been written by the sender. Times are in this device's time zone.",
+    notaSemServidor:
+      "The text does not have the name of a server that recorded the result. All the steps may have been written by the sender. Times are in this device's time zone.",
+    vazio: "The pasted text does not have the path of the message (no `Received` field).",
+    semNome: "Unidentified server",
+    de: "received from {de} ({ip})",
+    deSemIp: "received from {de}",
+    deSemNome: "received from {ip}, which did not give its name",
+    deNinguem: "does not say who delivered it",
+    semHorario: "No time",
+    // O formato da data, um dos nomes do `dateStyle` do navegador. Em inglês, o `short` deixaria o
+    // dia e o mês em dúvida.
+    formatoDaData: "medium",
+    espera: "{duracao} later",
+    esperaDesconhecida: "Unknown wait",
+    menosDeUmSegundo: "less than 1 sec",
+    // Por que a espera é desconhecida.
+    motivo: {
+      "sem-horario": "This server did not record the time.",
+      "horario-ilegivel": "The time this server recorded could not be read.",
+      "anterior-sem-horario": "The previous step has no time.",
+      relogio:
+        "The time is earlier than that of a previous step: the clock of one of the servers may be wrong.",
+    },
+    // Só para leitor de tela: na tela, é o traço que diz.
+    tracejada: "May have been written by the sender.",
+    total: "Total wait:",
+    totalDesconhecido: "unknown",
+    totalSemUma: "{duracao}, not counting 1 step with an unknown wait",
+    totalSemVarias: "{duracao}, not counting {total} steps with an unknown wait",
+  },
+
   avisos: {
     corpo: "The text had the body of the message. It was ignored: only the header was read.",
     linha: "1 line was not recognized and was left out.",
     linhas: "{total} lines were not recognized and were left out.",
     assinaturas: "Showing {maximo} of {total} DKIM signatures.",
     outros: "Showing {maximo} of {total} other records.",
+    etapas: "Showing the {maximo} most recent steps, of {total}.",
   },
 
   // Uma recusa por motivo. Só a de texto não reconhecido tem título: as outras são o erro do campo.

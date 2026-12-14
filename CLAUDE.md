@@ -107,8 +107,9 @@ public/                  # o site: é o que vai para a hospedagem, sem build
     cabecalho/           # a análise de cabeçalho de e-mail (spec 009); módulos puros
       campos.js          # lerCampos: texto colado → campos; separar: valor → palavras, aspas e comentários
       autenticacao.js    # lerAutenticacao: um Authentication-Results → servidor e resultados; escolherResultado: qual vale
+      caminho.js         # lerCaminho: os Received → etapas, horários e esperas; somarEsperas
       analise.js         # analisarCabecalho: limite de 1 MB, recusas e a reunião dos leitores
-      apresentacao.js    # apresentarCabecalho, apresentarRecusa: análise + catálogo → frase, selos e avisos
+      apresentacao.js    # apresentarCabecalho, apresentarRecusa: análise + catálogo → frase, selos, caminho e avisos
       textos/            # o catálogo: pt.js (a referência), en.js e tipos.js
 test/                    # testes com o runner nativo do Node (node:test); ajudas/ monta chaves, estados, os catálogos (textos.js: catálogo novo entra na lista `FERRAMENTAS`), os cabeçalhos fictícios (cabecalhos.js), a linha de base dos textos, um documento falso, as folhas de estilo (folhas.js: teste que lê CSS lê todas por ela), os `import` de um módulo (imports.js), os caracteres de uma fonte (woff2.js), o site falso da hospedagem (site-falso.js) e o `fetch` falso com que os testes rodam os scripts de scripts/ num processo filho (fetch-falso.js)
 scripts/                 # scripts em Node (conferir-links-dkim.mjs: links dos provedores; conferir-hospedagem.mjs: o que está no ar)

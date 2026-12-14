@@ -79,7 +79,7 @@ describe("cabeçalhos fictícios", () => {
     const pasta = new URL("./", import.meta.url);
     const testes = (await readdir(pasta)).filter((nome) => /^cabecalho-.*\.test\.js$/.test(nome));
 
-    for (const esperado of ["campos", "autenticacao", "analise", "apresentacao"]) {
+    for (const esperado of ["campos", "autenticacao", "caminho", "analise", "apresentacao"]) {
       assert.ok(testes.includes(`cabecalho-${esperado}.test.js`), `faltou ${esperado}`);
     }
     for (const nome of [...testes, "ajudas/cabecalhos.js"]) {
