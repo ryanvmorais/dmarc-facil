@@ -52,9 +52,14 @@ import { textoDoAchado, textoDoMotivo } from "./textos/resolver.js";
 /**
  * @typedef {{
  *   id: "dmarc" | "spf" | "dkim", titulo: string, fase: "verificando" | "pronto" | "falha",
- *   selo: Selo, resumo: string, registro?: TextoCortado, achados: AchadoVisivel[],
- *   extra?: ExtraDkim
+ *   selo: Selo, resumo: string, acao?: string, registro?: TextoCortado,
+ *   achados: AchadoVisivel[], extra?: ExtraDkim
  * }} Cartao
+ */
+/**
+ * Um item da linha de selos do resultado. `selo` é ``null`` enquanto a parte é verificada.
+ *
+ * @typedef {{ id: Cartao["id"], titulo: string, selo: Selo | null }} ItemVeredito
  */
 /** @typedef {{ texto: string, codigo: boolean }} Trecho */
 
@@ -365,11 +370,15 @@ export const apresentarSpf = (textos, estado) => {
 
   const { spf, consultas, achados } = estado.resultado;
   if (spf.situacao === "ausente") {
-    return cartao(textos, "spf", estado, { resumo: frases.ausente.texto });
+    return cartao(textos, "spf", estado, {
+      resumo: frases.ausente.texto,
+      acao: frases.acaoAusente.texto,
+    });
   }
   if (spf.situacao === "multiplos") {
     return cartao(textos, "spf", estado, {
       resumo: preencher(frases.multiplos.texto, { quantidade: spf.quantidade }),
+      acao: frases.acaoMultiplos.texto,
     });
   }
   if (spf.situacao === "invalido") {
@@ -598,6 +607,20 @@ export const anunciarInicio = (textos, dominio) =>
  */
 export const anunciarInexistente = (textos, dominio) =>
   preencher(textos.interface.anuncio.inexistente.texto, { dominio });
+
+/**
+ * A linha de selos do resultado: o nome e o selo de cada cartão, para o veredito dos três aparecer
+ * antes deles. É o mesmo selo do cartão, nunca uma segunda conta.
+ *
+ * @param {Cartao[]} cartoes - Os cartões, na ordem da página.
+ * @returns {ItemVeredito[]} Um item por cartão; o que ainda é verificado vem sem selo.
+ */
+export const apresentarVeredito = (cartoes) =>
+  cartoes.map(({ id, titulo, fase, selo }) => ({
+    id,
+    titulo,
+    selo: fase === "verificando" ? null : selo,
+  }));
 
 /**
  * A frase do fim da verificação. Usa só a palavra do selo de cada cartão, em minúsculas, para

@@ -87,6 +87,12 @@ Quatro regras do projeto pesam aqui e nenhuma pode regredir (`CLAUDE.md`):
 - **Given** um domínio que não existe (NXDOMAIN na consulta do próprio domínio; NXDOMAIN em `_dmarc.` ou `_domainkey.` sozinho é normal e não conta)
   **When** o resultado chega
   **Then** a página diz que não encontrou esse domínio (e sugere conferir a digitação) em vez de mostrar três cartões de "sem registro".
+- **Given** uma verificação em andamento ou terminada
+  **When** o visitante olha logo abaixo do título do resultado
+  **Then** vê a linha de selos: DMARC, SPF e DKIM, cada um com o mesmo selo do seu cartão, ou um esqueleto enquanto a parte é verificada.
+- **Given** a verificação que termina
+  **When** o visitante não rolou a página desde o envio e o domínio existe
+  **Then** a tela vai até o título do resultado, sem animação com `prefers-reduced-motion`; se ele já rolou, a tela fica onde está, e se o domínio não existe ela só rola o bastante para o aviso aparecer.
 
 ### RF-03 — Escada do DMARC (interface C)
 
@@ -131,7 +137,10 @@ Quatro regras do projeto pesam aqui e nenhuma pode regredir (`CLAUDE.md`):
   **Then** o número aparece como "pelo menos N" e o texto diz que a contagem pode estar maior.
 - **Given** `situacao: "ausente"`
   **When** o cartão é mostrado
-  **Then** o selo é "Problema" e o texto diz o que a ausência causa.
+  **Then** o selo é "Problema" e o texto diz o que a ausência causa e como publicar o registro.
+- **Given** `situacao: "multiplos"`
+  **When** o cartão é mostrado
+  **Then** o selo é "Problema" e o texto diz que o SPF deixa de valer e como juntar os registros num só.
 
 ### RF-06 — Cartão de DKIM e seletores
 

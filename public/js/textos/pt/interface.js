@@ -153,6 +153,7 @@ const dmarc = {
 /**
  * @type {{
  *   ausente: TextoFixo, invalido: TextoFixo, multiplos: TextoFixo,
+ *   acaoAusente: TextoFixo, acaoMultiplos: TextoFixo,
  *   consultas: TextoFixo, consultasPeloMenos: TextoFixo, passouDoLimite: TextoFixo,
  *   terminaEm: TextoFixo, semAll: TextoFixo, redirecionado: TextoFixo
  * }}
@@ -168,6 +169,15 @@ const spf = {
   multiplos: {
     texto:
       "Há {quantidade} registros SPF no mesmo nome. Isso é erro: quem recebe devolve `permerror` e o SPF deixa de valer.",
+  },
+  // O que fazer nos dois casos que não têm achado para dizê-lo (RF-05).
+  acaoAusente: {
+    texto:
+      "Crie um registro TXT no próprio domínio que comece com `v=spf1`, traga o `include` que o seu provedor de e-mail informa e termine em `~all`. Se o domínio não envia e-mail, basta `v=spf1 -all`.",
+  },
+  acaoMultiplos: {
+    texto:
+      "Junte tudo num registro só: um `v=spf1` no começo, os `include` e os endereços de todos no meio e um `all` no fim. Depois apague os outros.",
   },
   consultas: {
     texto: "{total} de {limite} consultas DNS, no pior caso.",

@@ -147,6 +147,7 @@ const dmarc = {
 /**
  * @type {{
  *   ausente: TextoFixo, invalido: TextoFixo, multiplos: TextoFixo,
+ *   acaoAusente: TextoFixo, acaoMultiplos: TextoFixo,
  *   consultas: TextoFixo, consultasPeloMenos: TextoFixo, passouDoLimite: TextoFixo,
  *   terminaEm: TextoFixo, semAll: TextoFixo, redirecionado: TextoFixo
  * }}
@@ -162,6 +163,14 @@ const spf = {
   multiplos: {
     texto:
       "There are {quantidade} SPF records at the same name. That is an error: receivers return `permerror` and SPF stops working.",
+  },
+  acaoAusente: {
+    texto:
+      "Create a TXT record on the domain itself that starts with `v=spf1`, has the `include` your email provider gives you and ends in `~all`. If the domain does not send email, `v=spf1 -all` is enough.",
+  },
+  acaoMultiplos: {
+    texto:
+      "Merge them into a single record: one `v=spf1` at the start, every `include` and address in the middle and one `all` at the end. Then delete the others.",
   },
   consultas: {
     texto: "{total} of {limite} DNS lookups, in the worst case.",

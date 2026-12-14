@@ -25,6 +25,7 @@ import {
   apresentarDkim,
   apresentarDmarc,
   apresentarSpf,
+  apresentarVeredito,
   lerSeletoresDigitados,
   partirCodigo,
   preencher,
@@ -346,6 +347,9 @@ const desenharCartao = (textos, cartao, acoes) => {
   if (cartao.resumo !== "") {
     filhos.push(c("p", { class: "resumo" }, trechos(cartao.resumo)));
   }
+  if (cartao.acao !== undefined) {
+    filhos.push(c("p", { class: "resumo" }, trechos(cartao.acao)));
+  }
   // DKIM com chave em mais de um seletor: uma linha por seletor, com o tipo e o tamanho da
   // chave (com um só, o próprio resumo já os diz).
   const encontrados = cartao.extra?.encontrados ?? [];
@@ -398,6 +402,27 @@ const desenharCartao = (textos, cartao, acoes) => {
   }
   return c("div", { class: `cartao cartao-${cartao.id}` }, filhos);
 };
+
+/**
+ * A linha logo abaixo do título do resultado: cada registro e o seu selo. A parte que ainda é
+ * verificada mostra um esqueleto da altura do selo, para nada pular quando ele chega.
+ *
+ * @param {import("./apresentacao.js").ItemVeredito[]} itens - Os três, na ordem dos cartões.
+ * @returns {Element} A lista.
+ */
+const desenharVeredito = (itens) =>
+  c(
+    "ul",
+    { class: "veredito" },
+    itens.map((item) =>
+      c("li", {}, [
+        c("span", { class: "veredito-nome" }, item.titulo),
+        item.selo === null
+          ? c("span", { class: "esqueleto veredito-espera" })
+          : desenharSelo(item.selo),
+      ]),
+    ),
+  );
 
 /**
  * @param {Textos} textos - O catálogo do idioma da página.
@@ -501,6 +526,34 @@ export const ligarLinksDeIdioma = (links, campo) => {
 };
 
 // ---------------------------------------------------------------------------
+// IDA AO RESULTADO
+// ---------------------------------------------------------------------------
+
+/**
+ * Leva o foco ao título do resultado e a tela até ele, para os selos e o próximo passo aparecerem
+ * sem nenhum gesto (ADR-15). Quando a pessoa já rolou durante a consulta, só o foco muda: não se
+ * tira a página de quem lê. Quando o domínio não existe, vale a rolagem mínima do próprio foco: o
+ * que falta corrigir é o campo, logo acima, e o aviso só precisa caber na tela.
+ *
+ * @param {{
+ *   focus(opcoes?: FocusOptions): void, scrollIntoView(opcoes: ScrollIntoViewOptions): void
+ * }} titulo - O título do resultado.
+ * @param {{ inexistente: boolean, rolou: boolean, semMovimento: boolean }} situacao - Se o DNS não
+ *   conhece o domínio, se a página rolou desde o envio e se o visitante pediu menos movimento.
+ */
+export const irAoResultado = (titulo, { inexistente, rolou, semMovimento }) => {
+  if (inexistente) {
+    titulo.focus();
+    return;
+  }
+  titulo.focus({ preventScroll: true });
+  if (rolou) {
+    return;
+  }
+  titulo.scrollIntoView({ block: "start", behavior: semMovimento ? "instant" : "smooth" });
+};
+
+// ---------------------------------------------------------------------------
 // PÁGINA
 // ---------------------------------------------------------------------------
 
@@ -538,6 +591,8 @@ export const iniciarPagina = (textos) => {
   let geracaoDesenhada = 0;
   let geracaoAnunciada = 0;
   let mostrandoInexistente = false;
+  // Onde a página estava no envio: se mudou até o fim, quem lê já rolou por conta própria.
+  let rolagemNoEnvio = 0;
   let dominioAtual = "";
   let textoDigitado = "";
   /** @type {string[]} */
@@ -570,7 +625,7 @@ export const iniciarPagina = (textos) => {
       preencher(textos.interface.resultado.titulo.texto, { dominio }),
     );
     lugares = Object.fromEntries(
-      ["escada", ...PARTES, "rodape", "mailvigil"].map((nome) => {
+      ["veredito", "escada", ...PARTES, "rodape", "mailvigil"].map((nome) => {
         const lugar = /** @type {HTMLElement} */ (c("div"));
         lugar.hidden = true;
         return [nome, lugar];
@@ -638,6 +693,11 @@ export const iniciarPagina = (textos) => {
       }
     }
 
+    colocar(
+      /** @type {HTMLElement} */ (lugares["veredito"]),
+      desenharVeredito(apresentarVeredito(PARTES.map((parte) => cartaoDe(parte, estado)))),
+    );
+
     // O rodapé e o convite só aparecem com o resultado inteiro (RF-12).
     const terminou = !emAndamento(estado);
     const rodape = terminou ? rodapeDosResolvedores(textos, estado) : null;
@@ -652,7 +712,7 @@ export const iniciarPagina = (textos) => {
   };
 
   /**
-   * Anuncia o fim da verificação e leva o foco ao título do resultado, uma vez por verificação.
+   * Anuncia o fim da verificação e leva a pessoa ao resultado, uma vez por verificação.
    *
    * @param {EstadoVerificacao} estado - O estado.
    */
@@ -669,7 +729,14 @@ export const iniciarPagina = (textos) => {
           spf: apresentarSpf(textos, estado.partes.spf),
           dkim: apresentarDkim(textos, estado.partes.dkim),
         });
-    document.getElementById("titulo-resultado")?.focus();
+    const titulo = document.getElementById("titulo-resultado");
+    if (titulo !== null) {
+      irAoResultado(titulo, {
+        inexistente: estado.dominioInexistente,
+        rolou: window.scrollY !== rolagemNoEnvio,
+        semMovimento: matchMedia("(prefers-reduced-motion: reduce)").matches,
+      });
+    }
   };
 
   /**
@@ -798,6 +865,7 @@ export const iniciarPagina = (textos) => {
     }
     atualizarEndereco(lido.dominio);
     atualizarIdiomas();
+    rolagemNoEnvio = window.scrollY;
     void verificador.verificar(lido.dominio, seletoresExtras);
   });
 
