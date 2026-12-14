@@ -117,7 +117,8 @@ O desenho de referência cobre as telas a 390 e 1280 px, claro e escuro, com con
 | `policy`                        | Regra local     | `atencao`, amarelo      |
 | `temperror`, `permerror`        | Erro            | `atencao`, amarelo      |
 | `neutral`                       | Neutro          | `nao-verificado`, cinza |
-| `none`                          | Não usado       | `nao-verificado`, cinza |
+| `none` no SPF e no DKIM         | Não usado       | `nao-verificado`, cinza |
+| `none` no DMARC                 | Não encontrado  | `nao-verificado`, cinza |
 | fora da RFC 8601                | Não reconhecido | `nao-verificado`, cinza |
 | método ausente, ou nenhum campo | Sem registro    | `nao-verificado`, cinza |
 
@@ -391,3 +392,4 @@ A aparência é conferida contra o desenho de referência, a 390 e 1280 px, nos 
 40. **Testes, o documento falso:** a árvore da página é montada a partir do HTML de verdade. Um `id` trocado só no HTML ou só no script derruba o teste.
 41. **RNF-04, a espera e o horário:** a distância entre os dois é do CSS, e o leitor de tela os lia grudados. Uma vírgula só para ele os separa; na tela nada muda.
 42. **RF-04, o resumo do Gmail:** quem copia a tela "Mostrar original" inteira leva junto um resumo com "From:" ou "De:", e a leitura parava nele. O resumo se reconhece pelos rótulos "SPF:", "DKIM:" e "DMARC:", iguais em qualquer idioma, e só acima do primeiro `Received` ou `Authentication-Results` e antes da primeira linha vazia: quem envia a mensagem não consegue fazer a leitura pular o que o servidor escreveu. O aviso é o de linhas não reconhecidas, sem texto novo.
+43. **RF-05, o `none` do DMARC:** a norma diz que o domínio não tem registro, mas o que a página lê é a anotação de um servidor. Num e-mail interno do Microsoft 365 ele anotou `dmarc=none` para um domínio com DMARC publicado. A frase passou a dizer que é uma anotação e onde conferir, e o selo é "Não encontrado": "Não usado" afirmava o que a página não sabe. A aba é citada pelo nome, sem link com o domínio, para nada do texto colado sair da página.

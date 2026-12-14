@@ -126,6 +126,18 @@ const ESTADO_DO_SELO = {
   "sem-registro": "nao-verificado",
 };
 
+/**
+ * A entrada do catálogo com a palavra de um resultado, no selo e na frase. O `none` do DMARC tem a
+ * sua: "não usado" afirmaria que o domínio não tem DMARC, e há servidor que anota `none` em e-mail
+ * interno mesmo com o registro publicado.
+ *
+ * @param {Metodo} metodo - O método.
+ * @param {Codigo} codigo - O resultado lido.
+ * @returns {Codigo | "nao-encontrado"} A chave em `selo` e em `trecho`.
+ */
+const palavraDe = (metodo, codigo) =>
+  metodo === "dmarc" && codigo === "none" ? "nao-encontrado" : codigo;
+
 // O que não aparece na tela e mudaria um nome sem ninguém ver: formato, separador de linha e o que
 // o Unicode manda ignorar. A crase entra porque separa os trechos de código do catálogo.
 const INVISIVEL = /[\p{Cf}\p{Default_Ignorable_Code_Point}\p{Zl}\p{Zp}`]/gu;
@@ -275,7 +287,9 @@ const montarFrase = (textos, registro) => {
 
   const trechos = METODOS.flatMap((metodo) => {
     const resultado = escolherResultado(metodo, registro.metodos[metodo]);
-    return resultado === null ? [] : [`${nomeDo(metodo)} ${textos.trecho[resultado.codigo]}`];
+    return resultado === null
+      ? []
+      : [`${nomeDo(metodo)} ${textos.trecho[palavraDe(metodo, resultado.codigo)]}`];
   });
   // Os três juntos vão só com vírgula: com "e" antes do último, o DMARC pareceria uma conclusão.
   const lista = faltam.length === 0 ? trechos.join(textos.lista.virgula) : juntar(textos, trechos);
@@ -473,7 +487,10 @@ const montarLinha = (textos, metodo, primeiro, outros) => {
   );
   return {
     metodo: nomeDo(metodo),
-    selo: { estado: ESTADO_DO_SELO[escolhido.codigo], texto: selo[escolhido.codigo] },
+    selo: {
+      estado: ESTADO_DO_SELO[escolhido.codigo],
+      texto: selo[palavraDe(metodo, escolhido.codigo)],
+    },
     valor: varias
       ? preencher(frases.total, { total: contar(textos, assinaturas.length) })
       : escolhido.dominio === null
@@ -710,7 +727,7 @@ const descreverOutro = (textos, registro) => {
     const { codigo, dominio } = resultado;
     const valores = {
       metodo: nomeDo(metodo),
-      trecho: trecho[codigo],
+      trecho: trecho[palavraDe(metodo, codigo)],
       cru: noCabecalho(metodo, resultado),
     };
     return dominio === null
