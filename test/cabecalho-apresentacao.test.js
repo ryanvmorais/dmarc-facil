@@ -1,7 +1,7 @@
 /**
- * @file Testes da apresentação do cabeçalho: do texto colado à frase principal, aos selos, ao
- * caminho e aos avisos, nos dois idiomas (RF-05 a RF-07 da spec 009, ADR-6 a ADR-8, ADR-10,
- * ADR-12 e ADR-13).
+ * @file Testes da apresentação do cabeçalho: do texto colado à frase principal, aos selos, aos
+ * endereços, ao caminho e aos avisos, nos dois idiomas (RF-05 a RF-08 da spec 009, ADR-6 a ADR-8 e
+ * ADR-10 a ADR-13).
  *
  * Quase todos partem do texto do cabeçalho, e não de uma análise montada à mão: assim o teste pega
  * também o dado lido certo e mostrado no lugar errado. As frases esperadas estão por extenso.
@@ -91,6 +91,31 @@ const etapa = (nome, de, horario, espera, cheia, motivo = null) => ({
   soLeitor: cheia ? null : "Pode ter sido escrita por quem enviou.",
 });
 
+/**
+ * @param {string} rotulo - O que o campo é.
+ * @param {string} campo - O nome dele no texto.
+ * @returns {(enderecos: string[], selo: object | null, explicacao: string) => object} Monta a linha
+ *   esperada do campo, em português.
+ */
+const linhaDe = (rotulo, campo) => (enderecos, selo, explicacao) => ({
+  rotulo,
+  campo,
+  nomeExibido: null,
+  enderecos,
+  selo,
+  explicacao,
+});
+const daResposta = linhaDe("Para onde vai a sua resposta", "Reply-To");
+const doRetorno = linhaDe("Para onde voltam os avisos de erro", "Return-Path");
+const doRemetente = (
+  /** @type {string | null} */ nomeExibido,
+  /** @type {string} */ endereco,
+  /** @type {string} */ explicacao,
+) => ({
+  ...linhaDe("Quem diz que enviou", "From")([endereco], null, explicacao),
+  nomeExibido,
+});
+
 const NOTA_DO_TRACO =
   "Traço cheio: do servidor que registrou o resultado em diante. Tracejado: etapas anteriores, que podem ter sido escritas por quem enviou. Horários no fuso deste aparelho.";
 const NOTA_SEM_SERVIDOR =
@@ -99,6 +124,7 @@ const NOTA_SEM_SERVIDOR =
 const ESPERADOS = {
   pt: {
     resultado: {
+      mensagem: "Mensagem: “Confirme o endereço de entrega”, de 12/12/2026, 09:14",
       frase: "`mx.example.org` registrou: SPF passou, DKIM passou, DMARC falhou",
       sentido:
         "O SPF e o DKIM passaram por `example.net`, e não pelo domínio que aparece no remetente, `example.com`.",
@@ -131,6 +157,23 @@ const ESPERADOS = {
         ),
       ],
       outros: null,
+      enderecos: [
+        doRemetente(
+          "Nome exibido: Loja Exemplo",
+          "avisos@example.com",
+          "O nome “Loja Exemplo” é livre: quem envia escreve o que quiser. Olhe o endereço.",
+        ),
+        daResposta(
+          ["atendimento@example.net"],
+          { relacao: "diferente", texto: "Domínio diferente" },
+          "É outro domínio. É comum em newsletters e centrais de atendimento e, sozinho, não prova golpe. Antes de responder, confira esse endereço no site oficial da empresa.",
+        ),
+        doRetorno(
+          ["retorno@example.net"],
+          { relacao: "diferente", texto: "Domínio diferente" },
+          "É outro domínio. É comum quando a empresa envia por um serviço de e-mail.",
+        ),
+      ],
       caminho: {
         nota: NOTA_DO_TRACO,
         etapas: [
@@ -161,6 +204,8 @@ const ESPERADOS = {
       avisos: [],
     },
     passou: {
+      mensagem:
+        "Mensagem: “Programação de dezembro da biblioteca: oficinas, clube de leitura”, de 10/12/2026, 18:02",
       frase: "`mx.example.com` registrou: SPF passou, DKIM passou, DMARC passou",
       sentido:
         "Isso confirma o domínio do remetente, `example.org`, e não que a mensagem seja confiável: qualquer pessoa pode registrar um domínio e passar nas três.",
@@ -202,6 +247,23 @@ const ESPERADOS = {
           "`relay.example.net` registrou: SPF passou (`spf=pass`) por `example.org`. Pode ter sido escrito no caminho ou pelo próprio remetente, por isso não entra no resultado acima.",
         ],
       },
+      enderecos: [
+        doRemetente(
+          "Nome exibido: Biblioteca Exemplo",
+          "novidades@example.org",
+          "O nome “Biblioteca Exemplo” é livre: quem envia escreve o que quiser. Olhe o endereço.",
+        ),
+        daResposta(
+          ["contato@example.org"],
+          { relacao: "mesmo", texto: "Mesmo domínio" },
+          "É o mesmo domínio do remetente.",
+        ),
+        doRetorno(
+          ["lista-dezembro-2026+voce=example.com@retorno.example.org"],
+          { relacao: "subdominio", texto: "Subdomínio" },
+          "`retorno.example.org` fica dentro de `example.org`, o domínio do remetente.",
+        ),
+      ],
       caminho: {
         nota: NOTA_DO_TRACO,
         etapas: [
@@ -247,6 +309,7 @@ const ESPERADOS = {
       ],
     },
     semRegistro: {
+      mensagem: "Mensagem: “Mensagem não entregue”",
       frase: "O texto colado não traz registro de SPF, DKIM nem DMARC",
       sentido:
         "Isso não quer dizer que eles falharam. Pode ser que só parte do cabeçalho tenha sido copiada ou que o provedor não registre o resultado.",
@@ -262,6 +325,23 @@ const ESPERADOS = {
         ),
       ),
       outros: null,
+      enderecos: [
+        doRemetente(
+          "Nome exibido: Mail Delivery",
+          "mailer-daemon@example.org",
+          "O nome “Mail Delivery” é livre: quem envia escreve o que quiser. Olhe o endereço.",
+        ),
+        daResposta(
+          [],
+          null,
+          "O texto colado não traz este campo. Sem ele, a resposta vai para o endereço do remetente.",
+        ),
+        doRetorno(
+          ["<>"],
+          null,
+          "Está vazio de propósito: é assim que os servidores marcam os avisos automáticos.",
+        ),
+      ],
       caminho: {
         nota: "O texto colado não traz o caminho da mensagem (nenhum campo `Received`).",
         etapas: [],
@@ -270,6 +350,7 @@ const ESPERADOS = {
       avisos: [],
     },
     incomum: {
+      mensagem: "Mensagem: “Sua fatura de dezembro”, de 11/12/2026, 07:40",
       frase:
         "Um servidor que não se identificou registrou: SPF com falha leve e DKIM com resultado não reconhecido; DMARC sem registro",
       sentido: "Sem o nome do servidor, não dá para saber quem escreveu este resultado.",
@@ -302,6 +383,23 @@ const ESPERADOS = {
         ),
       ],
       outros: null,
+      enderecos: [
+        doRemetente(
+          "Nome exibido: Conta de Luz Exemplo",
+          "fatura@example.com",
+          "O nome “Conta de Luz Exemplo” é livre: quem envia escreve o que quiser. Olhe o endereço.",
+        ),
+        daResposta(
+          [],
+          null,
+          "O campo aparece 2 vezes, e cada programa de e-mail pode usar um. Por isso não foi comparado.",
+        ),
+        doRetorno(
+          ["fatura@example.com"],
+          { relacao: "mesmo", texto: "Mesmo domínio" },
+          "É o mesmo domínio do remetente.",
+        ),
+      ],
       caminho: {
         nota: NOTA_SEM_SERVIDOR,
         etapas: [
@@ -354,12 +452,13 @@ describe("cenários do desenho de referência", () => {
       assert.deepEqual({ frase, sentido }, ESPERADOS.en[nome]);
     });
 
-    it(`${nome}: os mesmos selos e as mesmas etapas nos dois idiomas`, () => {
+    it(`${nome}: os mesmos selos, etapas e relações nos dois idiomas`, () => {
       const [pt, en] = IDIOMAS.map((idioma) => {
-        const { registros, caminho } = apresentar(CENARIOS[nome], idioma);
+        const { registros, caminho, enderecos } = apresentar(CENARIOS[nome], idioma);
         return [
           registros.map(({ metodo, selo }) => [metodo, selo.estado]),
           caminho.etapas.map((uma) => [uma.nome, uma.cheia, uma.motivo !== null]),
+          enderecos.map((uma) => [uma.campo, uma.enderecos, uma.selo?.relacao]),
         ];
       });
 
@@ -713,6 +812,179 @@ describe("os outros registros", () => {
 // CAMINHO DA MENSAGEM
 // ---------------------------------------------------------------------------
 
+describe("a linha da mensagem", () => {
+  const mensagemDe = (/** @type {string} */ campos, /** @type {"pt" | "en"} */ idioma = "pt") =>
+    // O espaço antes de AM e PM muda com a versão do Intl.
+    apresentar(`From: x\n${campos}`, idioma).mensagem?.replace(/\s/g, " ");
+  const DATA = "Date: Sat, 12 Dec 2026 12:14:03 +0000";
+
+  it("com o assunto e a data, só um deles ou nenhum", () => {
+    assert.equal(mensagemDe(`Subject: oi\n${DATA}`), "Mensagem: “oi”, de 12/12/2026, 09:14");
+    assert.equal(mensagemDe("Subject: oi"), "Mensagem: “oi”");
+    assert.equal(mensagemDe(DATA), "Mensagem de 12/12/2026, 09:14");
+    assert.equal(apresentar("From: x").mensagem, null);
+  });
+
+  it("em inglês, com a data sem dúvida entre dia e mês", () => {
+    assert.equal(
+      mensagemDe(`Subject: oi\n${DATA}`, "en"),
+      "Message: “oi”, dated Dec 12, 2026, 9:14 AM",
+    );
+    assert.equal(mensagemDe("Subject: oi", "en"), "Message: “oi”");
+    assert.equal(mensagemDe(DATA, "en"), "Message dated Dec 12, 2026, 9:14 AM");
+  });
+});
+
+describe("os endereços do remetente", () => {
+  /**
+   * @param {string} texto - Os campos.
+   * @param {"pt" | "en"} [idioma="pt"] - O idioma da página.
+   * @returns {import("../public/js/cabecalho/apresentacao.js").LinhaEndereco[]} As três linhas.
+   */
+  const linhasDe = (texto, idioma = "pt") => apresentar(texto, idioma).enderecos;
+
+  it("em inglês, o cartão inteiro", () => {
+    assert.deepEqual(linhasDe(CENARIOS.passou, "en"), [
+      {
+        rotulo: "Who says they sent it",
+        campo: "From",
+        nomeExibido: "Display name: Biblioteca Exemplo",
+        enderecos: ["novidades@example.org"],
+        selo: null,
+        explicacao:
+          "The name “Biblioteca Exemplo” is free text: the sender can write anything. Look at the address.",
+      },
+      {
+        rotulo: "Where your reply goes",
+        campo: "Reply-To",
+        nomeExibido: null,
+        enderecos: ["contato@example.org"],
+        selo: { relacao: "mesmo", texto: "Same domain" },
+        explicacao: "It is the same domain as the sender's.",
+      },
+      {
+        rotulo: "Where error notices are returned",
+        campo: "Return-Path",
+        nomeExibido: null,
+        enderecos: ["lista-dezembro-2026+voce=example.com@retorno.example.org"],
+        selo: { relacao: "subdominio", texto: "Subdomain" },
+        explicacao: "`retorno.example.org` is inside `example.org`, the sender's domain.",
+      },
+    ]);
+    assert.deepEqual(
+      linhasDe(CENARIOS.resultado, "en").map(({ explicacao }) => explicacao),
+      [
+        "The name “Loja Exemplo” is free text: the sender can write anything. Look at the address.",
+        "It is another domain. This is common with newsletters and support desks and, on its own, does not prove a scam. Before you reply, check this address on the company's official website.",
+        "It is another domain. This is common when the company sends through an email service.",
+      ],
+    );
+  });
+
+  it("remetente sem nome", () => {
+    assert.deepEqual(
+      linhasDe("From: a@example.com")[0],
+      doRemetente(
+        null,
+        "a@example.com",
+        "O campo traz só o endereço, sem um nome. Ele também é escrito por quem envia: é o DMARC que confere o domínio.",
+      ),
+    );
+  });
+
+  it("os três campos ausentes, cada um com a sua explicação", () => {
+    assert.deepEqual(
+      linhasDe("Received: by a.test").map(({ enderecos, selo, explicacao }) => [
+        enderecos,
+        selo,
+        explicacao,
+      ]),
+      [
+        [
+          [],
+          null,
+          "O texto colado não traz este campo. Toda mensagem tem um: pode ser que só parte do cabeçalho tenha sido copiada.",
+        ],
+        [
+          [],
+          null,
+          "O texto colado não traz este campo. Sem ele, a resposta vai para o endereço do remetente.",
+        ],
+        [
+          [],
+          null,
+          "O texto colado não traz este campo. Quem costuma escrevê-lo é o servidor que entrega a mensagem na caixa de entrada.",
+        ],
+      ],
+    );
+  });
+
+  it("vários endereços e nenhum que se leia", () => {
+    const [from, replyTo, returnPath] = linhasDe(
+      "From: a@example.com\nReply-To: a@example.com, b@example.net\nReturn-Path: x",
+    );
+
+    assert.equal(from?.enderecos.length, 1);
+    assert.deepEqual(
+      replyTo,
+      daResposta(
+        ["a@example.com", "b@example.net"],
+        null,
+        "O campo traz 2 endereços. Por isso não foi comparado.",
+      ),
+    );
+    assert.deepEqual(
+      returnPath,
+      doRetorno(
+        [],
+        null,
+        "Não foi possível ler um endereço neste campo. Por isso não foi comparado.",
+      ),
+    );
+  });
+
+  it("subdomínio: a frase diz qual fica dentro de qual, com os nomes como foram comparados", () => {
+    const [, replyTo, returnPath] = linhasDe(
+      "From: a@News.Example.com\nReply-To: a@example.com\nReturn-Path: <a@x.news.example.com>",
+    );
+
+    assert.deepEqual(replyTo?.selo, { relacao: "subdominio", texto: "Subdomínio" });
+    assert.equal(
+      replyTo?.explicacao,
+      "`news.example.com`, o domínio do remetente, fica dentro de `example.com`.",
+    );
+    assert.deepEqual(returnPath?.selo, { relacao: "subdominio", texto: "Subdomínio" });
+    assert.equal(
+      returnPath?.explicacao,
+      "`x.news.example.com` fica dentro de `news.example.com`, o domínio do remetente.",
+    );
+  });
+
+  it("sem comparação: por causa do próprio domínio ou por causa do remetente", () => {
+    const DO_DOMINIO =
+      "O que vem depois do `@` não é um nome de domínio válido. Por isso não foi comparado.";
+    const DO_REMETENTE =
+      "Não foi comparado: falta no `From` um endereço só, com um nome de domínio válido.";
+    const explicacoes = (/** @type {string} */ from) =>
+      linhasDe(`${from}Reply-To: a@example.com\nReturn-Path: <a@[192.0.2.1]>`)
+        .slice(1)
+        .map(({ selo, explicacao }) => [selo, explicacao]);
+
+    assert.deepEqual(explicacoes("From: a@example.com\n")[1], [null, DO_DOMINIO]);
+    for (const from of [
+      "",
+      "From: x\n",
+      "From: a@example.com, b@example.com\n",
+      "From: a@[192.0.2.1]\n",
+    ]) {
+      assert.deepEqual(explicacoes(from), [
+        [null, DO_REMETENTE],
+        [null, DO_DOMINIO],
+      ]);
+    }
+  });
+});
+
 describe("o caminho da mensagem", () => {
   /**
    * @param {"pt" | "en"} idioma - O idioma da página.
@@ -984,6 +1256,22 @@ describe("tetos do que é mostrado", () => {
     assert.match(item(1520), / e mais 1\.500\. Pode ter/);
   });
 
+  it("20 endereços num campo: no teto não há aviso, um acima avisa", () => {
+    const com = (/** @type {number} */ total, /** @type {"pt" | "en"} */ idioma = "pt") => {
+      const lista = Array.from({ length: total }, (_, i) => `a${i}@example.com`).join(", ");
+      const { enderecos, avisos } = apresentar(`From: x\nReply-To: ${lista}`, idioma);
+      return [enderecos[1]?.enderecos.length, enderecos[1]?.enderecos.at(-1), avisos];
+    };
+
+    assert.deepEqual(com(20), [20, "a19@example.com", []]);
+    assert.deepEqual(com(1234), [
+      20,
+      "a19@example.com",
+      ["Mostrando 20 dos 1.234 endereços do campo `Reply-To`."],
+    ]);
+    assert.deepEqual(com(21, "en")[2], ["Showing 20 of 21 addresses in the `Reply-To` field."]);
+  });
+
   it("500 caracteres por valor", () => {
     const servidor = (/** @type {number} */ tamanho) =>
       apresentar(autenticado(`${"a".repeat(tamanho)}; none`)).frase.split("`")[1];
@@ -1064,6 +1352,73 @@ describe("texto de terceiros", () => {
       assert.equal(primeira?.nome, esperado);
       assert.equal(primeira?.de, `recebeu de ${esperado} (192.0.2.1)`);
     }
+  });
+});
+
+describe("texto de terceiros nos endereços e no assunto", () => {
+  const letra = (/** @type {number} */ codigo) => String.fromCodePoint(codigo);
+
+  /**
+   * @param {string} livre - O que vai no nome e no assunto.
+   * @param {string} [conta="a"] - O que vem antes do `@`.
+   * @returns {[string, string, string, string]} O nome exibido, a explicação, o endereço e a linha
+   *   da mensagem.
+   */
+  const ver = (livre, conta = "a") => {
+    const visivel = apresentar(`From: "${livre}" <${conta}@example.com>\nSubject: ${livre}`);
+    const [from] = visivel.enderecos;
+    assert.ok(from);
+    return [
+      from.nomeExibido ?? "",
+      from.explicacao,
+      from.enderecos[0] ?? "",
+      visivel.mensagem ?? "",
+    ];
+  };
+  const esperado = (/** @type {string} */ livre, conta = "a") => [
+    `Nome exibido: ${livre}`,
+    `O nome “${livre}” é livre: quem envia escreve o que quiser. Olhe o endereço.`,
+    `${conta}@example.com`,
+    `Mensagem: “${livre}”`,
+  ];
+
+  it("a marcação e o que parece marcador do catálogo saem como texto", () => {
+    for (const hostil of ["<script>alert(1)</script>", "{nome} {assunto} {data}"]) {
+      assert.deepEqual(ver(hostil), esperado(hostil));
+    }
+  });
+
+  it("controle, direção, separador de linha e crase viram o marcador, também codificados", () => {
+    for (const codigo of [
+      0x00, 0x0a, 0x1b, 0x60, 0x61c, 0x200e, 0x200f, 0x2028, 0x2029, 0x202a, 0x202e, 0x2066, 0x2069,
+    ]) {
+      const hexa = Array.from(
+        new TextEncoder().encode(letra(codigo)),
+        (byte) => `=${byte.toString(16).padStart(2, "0")}`,
+      ).join("");
+
+      assert.deepEqual(ver(`=?utf-8?q?a${hexa}b?=`), esperado("a�b"), codigo.toString(16));
+    }
+  });
+
+  it("no nome e no assunto, o invisível de que um emoji depende fica; no endereço, não", () => {
+    const familia = [0x1f469, 0x200d, 0x1f4bb].map(letra).join("");
+
+    assert.deepEqual(ver(familia, `a${letra(0x200b)}b`), esperado(familia, "a�b"));
+  });
+
+  it("500 caracteres no nome, no assunto e no endereço", () => {
+    const [no, acima] = [500, 501].map((tamanho) => "b".repeat(tamanho));
+    const cortado = `${"b".repeat(500)}…`;
+
+    assert.deepEqual(ver(no ?? ""), esperado(no ?? ""));
+    assert.deepEqual(ver(acima ?? ""), esperado(cortado));
+    // Com o `@example.com`, 500 e 501.
+    assert.equal(ver("x", "b".repeat(488))[2], `${"b".repeat(488)}@example.com`);
+    assert.equal(
+      ver("x", "b".repeat(489))[2],
+      `${`${"b".repeat(489)}@example.com`.slice(0, 500)}…`,
+    );
   });
 });
 

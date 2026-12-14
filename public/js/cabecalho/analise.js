@@ -8,11 +8,14 @@
 // @ts-check
 
 import { lerAutenticacao } from "./autenticacao.js";
-import { lerCaminho } from "./caminho.js";
+import { lerCaminho, lerData } from "./caminho.js";
 import { lerCampos } from "./campos.js";
+import { decodificar, lerEnderecos } from "./enderecos.js";
 
 /** @typedef {import("./autenticacao.js").Registro} Registro */
 /** @typedef {import("./caminho.js").Etapa} Etapa */
+/** @typedef {import("./enderecos.js").CampoDeEndereco} CampoDeEndereco */
+/** @typedef {import("./enderecos.js").Endereco} Endereco */
 /** @typedef {"vazio" | "grande-demais" | "nao-reconhecido"} MotivoRecusa */
 /**
  * `valor` só existe em `grande-demais`: quantos caracteres o texto tem.
@@ -20,11 +23,14 @@ import { lerCampos } from "./campos.js";
  * @typedef {{ ok: false, motivo: MotivoRecusa, valor?: number }} RecusaCabecalho
  */
 /**
+ * `assunto` e `instante` são os da mensagem, para a pessoa reconhecer qual é: ``null`` se faltam
+ * ou se o horário não se lê.
  * `registros` traz os `Authentication-Results` de cima para baixo: o primeiro alimenta os selos.
  * `etapas` traz os `Received` na ordem em que aconteceram, que no texto é de baixo para cima.
  *
  * @typedef {{
- *   ok: true, registros: Registro[], etapas: Etapa[], linhasIgnoradas: number,
+ *   ok: true, assunto: string | null, instante: number | null, registros: Registro[],
+ *   etapas: Etapa[], enderecos: Record<CampoDeEndereco, Endereco>, linhasIgnoradas: number,
  *   corpoIgnorado: boolean
  * }} Analise
  */
@@ -76,10 +82,20 @@ export const analisarCabecalho = (texto) => {
   const valoresDe = (/** @type {string} */ procurado) =>
     campos.filter(({ nome }) => nome === procurado).map(({ valor }) => valor);
   const registros = valoresDe("authentication-results").map(lerAutenticacao);
+  // A norma só permite um de cada. Se houver mais, vale o de cima.
+  const [assunto = ""] = valoresDe("subject");
+  const [data = ""] = valoresDe("date");
   return {
     ok: true,
+    assunto: decodificar(assunto).trim() || null,
+    instante: lerData(data),
     registros,
     etapas: lerCaminho(valoresDe("received"), registros[0]?.servidor ?? null),
+    enderecos: lerEnderecos({
+      from: valoresDe("from"),
+      replyTo: valoresDe("reply-to"),
+      returnPath: valoresDe("return-path"),
+    }),
     linhasIgnoradas,
     corpoIgnorado,
   };

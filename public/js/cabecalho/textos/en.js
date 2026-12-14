@@ -115,6 +115,9 @@ const explicacao = {
 export const textos = {
   // O formato dos números e dos horários na página.
   idioma: "en",
+  // O formato da data, um dos nomes do `dateStyle` do navegador. O `short` deixaria o dia e o mês
+  // em dúvida.
+  formatoDaData: "medium",
 
   // A palavra do selo. O ícone e a cor vêm do estado, em `apresentacao.js`.
   selo: {
@@ -145,6 +148,13 @@ export const textos = {
 
   // Como se junta uma lista: "a, b and c".
   lista: { virgula: ", ", final: " and " },
+
+  // Acima da frase principal, para a pessoa reconhecer de que e-mail se trata.
+  mensagem: {
+    completa: "Message: “{assunto}”, dated {data}",
+    soAssunto: "Message: “{assunto}”",
+    soData: "Message dated {data}",
+  },
 
   // A frase principal. `{lista}` são os trechos acima, e `{metodos}`, os nomes dos que faltam.
   frase: {
@@ -223,6 +233,60 @@ export const textos = {
       "{frase}. It may have been written on the way or by the sender, so it is not part of the result above.",
   },
 
+  // O cartão dos endereços. A relação entre os domínios nunca é dita como suspeita: os nomes não
+  // provam nada.
+  enderecos: {
+    rotulo: {
+      from: "Who says they sent it",
+      replyTo: "Where your reply goes",
+      returnPath: "Where error notices are returned",
+    },
+    nomeExibido: "Display name: {nome}",
+    remetente: {
+      comNome:
+        "The name “{nome}” is free text: the sender can write anything. Look at the address.",
+      semNome:
+        "The field has only the address, without a name. The sender writes it too: DMARC is what checks the domain.",
+    },
+    // O campo que não traz um endereço só.
+    situacao: {
+      ausente: {
+        from: "The pasted text does not have this field. Every message has one: maybe only part of the header was copied.",
+        replyTo:
+          "The pasted text does not have this field. Without it, your reply goes to the sender's address.",
+        returnPath:
+          "The pasted text does not have this field. It is usually written by the server that delivers the message to the inbox.",
+      },
+      repetido:
+        "The field appears {total} times, and each email program may use a different one. That is why it was not compared.",
+      varios: "The field has {total} addresses. That is why it was not compared.",
+      vazio: "It is empty on purpose: this is how servers mark automatic notices.",
+      ilegivel: "No address could be read in this field. That is why it was not compared.",
+    },
+    selo: {
+      mesmo: "Same domain",
+      subdominio: "Subdomain",
+      diferente: "Different domain",
+    },
+    relacao: {
+      mesmo: "It is the same domain as the sender's.",
+      subdominio: "`{dominio}` is inside `{remetente}`, the sender's domain.",
+      subdominioInverso: "`{remetente}`, the sender's domain, is inside `{dominio}`.",
+      diferente: {
+        replyTo:
+          "It is another domain. This is common with newsletters and support desks and, on its own, does not prove a scam. Before you reply, check this address on the company's official website.",
+        returnPath:
+          "It is another domain. This is common when the company sends through an email service.",
+      },
+    },
+    semComparacao: {
+      dominio:
+        "What comes after the `@` is not a valid domain name. That is why it was not compared.",
+      remetente:
+        "Not compared: the `From` field does not have a single address with a valid domain name.",
+    },
+  },
+
   // O cartão do caminho. A espera e o total vêm com a duração pronta, ex.: "2 min 42 sec".
   caminho: {
     nota: "Solid line: from the server that recorded the result onward. Dashed: earlier steps, which may have been written by the sender. Times are in this device's time zone.",
@@ -237,9 +301,6 @@ export const textos = {
     deSemNome: "received from {ip}, which did not give its name",
     deNinguem: "does not say who delivered it",
     semHorario: "No time",
-    // O formato da data, um dos nomes do `dateStyle` do navegador. Em inglês, o `short` deixaria o
-    // dia e o mês em dúvida.
-    formatoDaData: "medium",
     espera: "{duracao} later",
     esperaDesconhecida: "Unknown wait",
     menosDeUmSegundo: "less than 1 sec",
@@ -265,6 +326,7 @@ export const textos = {
     linhas: "{total} lines were not recognized and were left out.",
     assinaturas: "Showing {maximo} of {total} DKIM signatures.",
     outros: "Showing {maximo} of {total} other records.",
+    enderecos: "Showing {maximo} of {total} addresses in the `{campo}` field.",
     etapas: "Showing the {maximo} most recent steps, of {total}.",
   },
 

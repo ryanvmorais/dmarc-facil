@@ -1,5 +1,5 @@
 /**
- * @file Testes de `analisarCabecalho`: o limite, o que não é cabeçalho, a reunião dos registros e a
+ * @file Testes de `analisarCabecalho`: o limite, o que não é cabeçalho, a reunião do que se leu e a
  * entrada montada para travar a página (RF-02 e RF-10 da spec 009, ADR-6).
  */
 
@@ -160,6 +160,76 @@ describe("analisarCabecalho: o que reúne", () => {
   });
 });
 
+describe("analisarCabecalho: a mensagem e os endereços", () => {
+  it("o assunto decodificado e o instante do Date", () => {
+    const { assunto, instante } = analisar(CENARIOS.resultado);
+
+    assert.equal(assunto, "Confirme o endereço de entrega");
+    assert.equal(instante, Date.UTC(2026, 11, 12, 12, 14, 3));
+  });
+
+  it("sem os dois campos, vazios ou com um horário que não se lê", () => {
+    for (const texto of [
+      "From: x",
+      "From: x\nSubject:\nDate:",
+      "From: x\nSubject: =?UTF-8?Q?_?=\nDate: 31 Feb 2026 10:00:00 +0000",
+      "From: x\nDate: 12 Dec 2026 10:00:00 XYZ",
+    ]) {
+      const { assunto, instante } = analisar(texto);
+
+      assert.deepEqual([assunto, instante], [null, null], texto);
+    }
+  });
+
+  it("repetidos: vale o de cima", () => {
+    const { assunto, instante } = analisar(
+      cabecalho(
+        "From: x",
+        "Subject: um",
+        "Subject: dois",
+        "Date: 1 Jan 2026 00:00:00 +0000 (UTC)",
+        "Date: 2 Jan 2026 00:00:00 +0000",
+      ),
+    );
+
+    assert.deepEqual([assunto, instante], ["um", Date.UTC(2026, 0, 1)]);
+  });
+
+  it("cada campo de endereço no seu lugar, e nenhum parecido", () => {
+    const { enderecos } = analisar(
+      cabecalho(
+        "Return-Path: <retorno@example.com>",
+        "X-From: x@example.com",
+        "Sender: s@example.com",
+        "FROM: Ana\n <de@example.com>",
+        "Reply-To: para@example.com",
+        "To: voce@example.com",
+        "",
+        "From: corpo@example.com",
+      ),
+    );
+
+    assert.deepEqual(
+      [enderecos.from, enderecos.replyTo, enderecos.returnPath].map((lido) => lido.enderecos),
+      [["de@example.com"], ["para@example.com"], ["retorno@example.com"]],
+    );
+    assert.equal(enderecos.from.nome, "Ana");
+  });
+
+  it("o campo repetido é contado", () => {
+    assert.deepEqual(
+      [CENARIOS.incomum, CENARIOS.semRegistro].map((texto) => {
+        const { replyTo } = analisar(texto).enderecos;
+        return [replyTo.situacao, replyTo.vezes];
+      }),
+      [
+        ["repetido", 2],
+        ["ausente", 0],
+      ],
+    );
+  });
+});
+
 // ---------------------------------------------------------------------------
 // ENTRADA HOSTIL
 // ---------------------------------------------------------------------------
@@ -212,6 +282,22 @@ describe("analisarCabecalho: texto montado para ser lento", () => {
     ["colchetes abertos", "Received: from a (", "["],
     ["colchetes fechados", "Received: from a (", "[]"],
     ["HELO repetido", "Received: from a (", "helo "],
+    ["endereços soltos", "Reply-To: ", "a@b.test,"],
+    ["endereços com nome", "Reply-To: ", "a <a@b.test>,"],
+    ["nomes com vírgula", "Reply-To: ", "a,"],
+    ["um nome de muitas palavras", "Reply-To: ", "a "],
+    ["comentários entre endereços", "Reply-To: a@b.test", "(a)"],
+    ["sinais que abrem", "Reply-To: ", "<"],
+    ["sinais que abrem e fecham", "Reply-To: ", "<>"],
+    ["um endereço só", "Reply-To: a@", "b."],
+    ["arrobas", "Reply-To: ", "@"],
+    ["trechos codificados", "Subject: ", "=?utf-8?q?a?="],
+    ["trechos de dois conjuntos alternados", "Subject: ", "=?utf-8?q?a?==?latin1?q?a?="],
+    ["trechos de conjunto desconhecido", "Subject: ", "=?a?q?a?==?b?q?a?="],
+    ["trechos que não se leem", "Subject: ", "=?utf-8?b?a?="],
+    ["trechos que não fecham", "Subject: ", "=?utf-8?q?"],
+    ["começos de trecho", "Subject: ", "=?"],
+    ["bytes codificados", "Subject: =?utf-8?q?", "=41"],
   ];
 
   for (const [rotulo, comeco, pedaco] of casos) {
@@ -236,7 +322,7 @@ describe("analisarCabecalho: texto montado para ser lento", () => {
     // Cada posição corta um valor no meio: comentário sem fim, aspas abertas, par sem valor.
     const texto = `${autenticado(
       'mx.test (a (b)) 1; dkim (x) / 1 = "pa\\ss" header.d = "a"@b.test; spf= ; none',
-    )}\nReceived: from a.test (HELO b [192.0.2.1]) by c.test (d; "e") id 1;\n Sat, 12 Dec 2026 12:16:49 +0000 (UTC)`;
+    )}\nReceived: from a.test (HELO b [192.0.2.1]) by c.test (d; "e") id 1;\n Sat, 12 Dec 2026 12:16:49 +0000 (UTC)\nReply-To: "a\\"b" (c) <"d e"@f.test>, g@[192.0.2.1]\nSubject: =?utf-8?q?=C3=A1?= =?utf-8?b?w6E=?=`;
     for (let fim = 0; fim <= texto.length; fim += 1) {
       const analise = analisarCabecalho(texto.slice(0, fim));
       if (analise.ok) {

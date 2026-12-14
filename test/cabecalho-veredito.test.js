@@ -27,12 +27,14 @@ const VEREDITO = {
 // Cada uma nega o veredito ou conta uma possibilidade entre outras.
 const ACEITAS = {
   pt: [
+    "enderecos.relacao.diferente.replyTo",
     "explicacao.dmarc.fail.semDominio",
     "explicacao.dmarc.fail.texto",
     "sentido.passaram",
     "sentido.passaramSemDominio",
   ],
   en: [
+    "enderecos.relacao.diferente.replyTo",
     "explicacao.dmarc.fail.semDominio",
     "explicacao.dmarc.fail.texto",
     "sentido.passaram",
@@ -43,8 +45,8 @@ const ACEITAS = {
 // O trecho que faz de cada frase aceita uma negação ou uma possibilidade. Sem ele, a exceção
 // deixaria passar a frase reescrita como afirmação.
 const RESSALVAS = {
-  pt: /não que a mensagem seja confiável|Acontece com mensagem falsificada, mas também com/,
-  en: /not that the message is trustworthy|It happens with spoofed messages, but also with/,
+  pt: /não que a mensagem seja confiável|Acontece com mensagem falsificada, mas também com|sozinho, não prova golpe/,
+  en: /not that the message is trustworthy|It happens with spoofed messages, but also with|on its own, does not prove a scam/,
 };
 
 /**
