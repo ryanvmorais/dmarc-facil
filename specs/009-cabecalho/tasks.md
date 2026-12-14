@@ -60,13 +60,13 @@ Ao fim, um cabeçalho em texto vira a frase principal e os selos, nos dois idiom
 
 Bloqueada por: etapa 2.
 
-- [ ] 3.1 `public/js/cabecalho/caminho.js` e `test/cabecalho-caminho.test.js`: quem entregou, quem recebeu e o IP, também quando vêm entre parênteses, entre colchetes ou em IPv6; etapa sem `from`. — RF-07
-- [ ] 3.2 O horário, no mesmo módulo: fusos numéricos e antigos, ano de dois dígitos, comentário depois do fuso, data que não existe no calendário, fuso desconhecido (sem horário) e falta de horário. — RF-07, ADR-10
-- [ ] 3.3 As esperas: fusos diferentes, relógio errado, etapa sem horário no meio, e a soma que diz quantas ficaram de fora. — RF-07, ADR-10
-- [ ] 3.4 O trecho do servidor que registrou o resultado: nome igual, subdomínio, sem correspondência, e o `Received` falso com o nome do provedor. — RF-07, RF-10, ADR-7
-- [ ] 3.5 `public/js/cabecalho/analise.js`, `apresentacao.js` e `textos/`: o cartão do caminho, com as notas, o texto para leitor de tela nas etapas tracejadas, o teto de 100 etapas e o caso sem nenhum `Received`. Os horários, no formato de cada idioma, com o fuso fixado pelo teste. — RF-07, RF-11, ADR-6, ADR-7
-- [ ] 3.6 Entrada hostil: 1 MB de `Received` curtos e de datas malformadas, abaixo de um segundo. — RF-10
-- [ ] 3.7 **Portão de qualidade.**
+- [x] 3.1 `public/js/cabecalho/caminho.js` e `test/cabecalho-caminho.test.js`: quem entregou, quem recebeu e o IP, também quando vêm entre parênteses, entre colchetes ou em IPv6; etapa sem `from`. — RF-07
+- [x] 3.2 O horário, no mesmo módulo: fusos numéricos e antigos, ano de dois dígitos, comentário depois do fuso, data que não existe no calendário, fuso desconhecido (sem horário) e falta de horário. — RF-07, ADR-10
+- [x] 3.3 As esperas: fusos diferentes, relógio errado, etapa sem horário no meio, e a soma que diz quantas ficaram de fora. — RF-07, ADR-10
+- [x] 3.4 O trecho do servidor que registrou o resultado: nome igual, subdomínio, sem correspondência, e o `Received` falso com o nome do provedor. — RF-07, RF-10, ADR-7
+- [x] 3.5 `public/js/cabecalho/analise.js`, `apresentacao.js` e `textos/`: o cartão do caminho, com as notas, o texto para leitor de tela nas etapas tracejadas, o teto de 100 etapas e o caso sem nenhum `Received`. Os horários, no formato de cada idioma, com o fuso fixado pelo teste. — RF-07, RF-11, ADR-6, ADR-7
+- [x] 3.6 Entrada hostil: 1 MB de `Received` curtos e de datas malformadas, abaixo de um segundo. — RF-10
+- [x] 3.7 **Portão de qualidade.** Resultado: `format:check`, `lint` e `typecheck` limpos; 1676 testes, 1676 passam.
 
 ## Etapa 4 — Os endereços do remetente
 
@@ -148,7 +148,7 @@ Em português; o inglês nasce deles. `{dominio}`, `{servidor}` e `{total}` são
 - Método ausente no primeiro registro e presente em outro: "O primeiro registro não traz este resultado. Outro, escrito por `{servidor}`, traz: veja em “Outros registros”."
 - Mais de 100 etapas: "Mostrando as 100 etapas mais recentes, de {total}."
 - Nenhuma etapa com o nome do servidor que registrou: "Nenhuma etapa traz o nome do servidor que registrou o resultado. Todas podem ter sido escritas por quem enviou. Horários no fuso deste aparelho."
-- Etapa depois de uma sem horário: "A etapa anterior não registrou o horário."
+- Etapa depois de uma sem horário: "A etapa anterior está sem horário."
 - Etapa tracejada, só para leitor de tela: "Pode ter sido escrita por quem enviou."
 
 **Escritos na etapa 2, para casos que faltavam:**
@@ -162,6 +162,13 @@ Em português; o inglês nasce deles. `{dominio}`, `{servidor}` e `{total}` são
 - Outro registro com resultado que não passou: "DKIM falhou (`dkim=fail`) para `{dominio}`", porque "por" daria a ideia de causa.
 - Tetos: "Mostrando 20 dos {total} outros registros." e "Mostrando 20 das {total} assinaturas DKIM."
 - Uma linha só fora da leitura: "1 linha não foi reconhecida e ficou de fora."
+
+**Escritos na etapa 3, para casos que faltavam:**
+
+- Nenhum servidor identificado registrou o resultado: "O texto não traz o nome de um servidor que tenha registrado o resultado. Todas as etapas podem ter sido escritas por quem enviou. Horários no fuso deste aparelho."
+- Horário que não se lê: "Não foi possível ler o horário que este servidor registrou."
+- De quem recebeu, sem o IP: "recebeu de {servidor}". Sem o nome nem o IP: "não diz de quem recebeu". Quem recebeu não aparece: "Servidor não identificado".
+- Espera de menos de um segundo: "menos de 1 s depois". Nenhuma espera conhecida: "Espera total: desconhecida". Uma etapa só de fora: "sem contar 1 etapa de espera desconhecida".
 
 **Endereços:**
 
