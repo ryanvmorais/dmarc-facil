@@ -28,7 +28,7 @@ O desenho de referência cobre as telas a 390 e 1280 px, claro e escuro, com con
 
 - **A resposta vem primeiro.** O título do resultado é a frase principal (RF-06), seguida de uma linha de sentido, quando há, e do aviso de quem afirma. Só depois vêm os três cartões, um abaixo do outro: "O que foi registrado", "Os endereços do remetente" e "O caminho da mensagem". Quem recebeu um e-mail estranho quer a resposta, e o caminho é detalhe de quem investiga.
 - **Ordem dos registros: DMARC, SPF, DKIM**, a mesma dos cartões da página inicial. Na frase, a ordem é SPF, DKIM, DMARC, porque o DMARC depende dos outros dois.
-- **O título da página é "De onde veio este e-mail?"**: promete o que a ferramenta responde, sem prometer um veredito.
+- **O título da página é "De onde veio este e-mail e por onde ele passou?"**: promete o que a ferramenta responde, sem prometer um veredito. Tem o tamanho do título da verificação de domínio; a imagem de compartilhamento fica com a pergunta curta. O `<title>` segue o modelo da outra ferramenta: o nome do site e o que a página faz.
 - **As abas ficam no topo, entre a marca e o idioma**, num `<nav>` próprio. A partir de 720 px, no centro da página, numa grade `1fr auto 1fr`, com o topo de 84 px. Abaixo disso, ocupam a segunda linha do topo, que passa a 104 px. A atual tem um sublinhado de 3 px sobre a linha do topo; cada uma tem pelo menos 44 px de altura e 16 px de fonte (14 px abaixo de 360 px de largura).
 - **O campo usa a fonte do site**, e não a de código: 200 px de altura, ajustável na vertical. O aviso de privacidade fica junto dos botões, em texto, sem ícone.
 - **Frase principal** em 22 px (24 px a partir de 720 px); textos de apoio dos cartões em 14 px, como nos cartões que já existem.
