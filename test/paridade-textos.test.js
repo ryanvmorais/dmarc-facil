@@ -128,7 +128,7 @@ describe("paridade dos catálogos de textos", () => {
       }
     }
     const daLista = FERRAMENTAS.flatMap(({ arquivo, catalogos }) =>
-      Object.keys(catalogos).map((idioma) => arquivo.replace("*", idioma)),
+      Object.keys(catalogos).map((idioma) => arquivo.replaceAll("*", idioma)),
     );
 
     assert.deepEqual(achados.sort(), daLista.sort());

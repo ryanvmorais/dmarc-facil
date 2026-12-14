@@ -29,7 +29,7 @@ const PASTA = new URL("../public/js/", import.meta.url);
 // Onde mora o catálogo de cada ferramenta: um arquivo por idioma, ou uma pasta, e aí vale tudo o
 // que há nela.
 const DOS_CATALOGOS = FERRAMENTAS.flatMap(({ arquivo }) =>
-  ["pt", "en"].map((idioma) => arquivo.replace("*", idioma).replace(/index\.js$/, "")),
+  ["pt", "en"].map((idioma) => arquivo.replaceAll("*", idioma).replace(/index\.js$/, "")),
 );
 
 /**
