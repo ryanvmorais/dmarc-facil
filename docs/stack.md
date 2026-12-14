@@ -97,7 +97,7 @@ A página segue o tema do sistema, sem botão e sem guardar escolha no navegador
 
 ### Content-Security-Policy por `<meta>`
 
-Cada página declara no `<head>`, logo depois do `charset`, uma política que só deixa carregar script, estilo, imagem e fonte do próprio site e só deixa o JavaScript falar com os dois resolvedores DoH (`connect-src https://cloudflare-dns.com https://dns.google`). Sem `unsafe-inline` nem `unsafe-eval`: por isso a página não usa `style=` nem script inline, e a largura dos esqueletos de "verificando" é classe do CSS. `test/pagina-estatica.test.js` compara o `connect-src` com os hosts de `RESOLVEDORES` em `doh.js`.
+Cada página declara no `<head>`, logo depois do `charset`, uma política que só deixa carregar script, estilo, imagem e fonte do próprio site e só deixa o JavaScript falar com os dois resolvedores DoH (`connect-src https://cloudflare-dns.com https://dns.google`). Nas páginas da análise de cabeçalho o `connect-src` é `'none'`: o texto colado não tem como sair, mesmo que o nosso código tenha um erro. Sem `unsafe-inline` nem `unsafe-eval`: por isso a página não usa `style=` nem script inline, e a largura dos esqueletos de "verificando" é classe do CSS. `test/pagina-estatica.test.js` compara o `connect-src` com os hosts de `RESOLVEDORES` em `doh.js`.
 
 **Por que esta:** defesa em profundidade contra o que a regra de lint e o `criar` do `dom.js` não previrem (um registro TXT pode conter `<script>`). Alternativa descartada: cabeçalho HTTP, que depende da hospedagem (ela pode reforçar). Limite: o `<meta>` não aceita `frame-ancestors` nem `report-uri`, e só vale para o que vem depois dele.
 
@@ -183,7 +183,7 @@ Formata JavaScript, JSON, YAML e Markdown. O `pnpm format:check` falha se algum 
 
 ### Workers Static Assets (Cloudflare)
 
-O site é a pasta `public/` servida como um Worker só de arquivos (as páginas em português na raiz e as em inglês em `public/en/`, com CSS, fontes e módulos compartilhados): o `wrangler.json` não tem `main`, só o nome, a pasta (`./public`), a rota do domínio `dmarc-facil.ryanmorais.com.br` e `not_found_handling: "404-page"`, que serve a `404.html` com status 404 em qualquer caminho que não existe. Nenhum código de servidor. O `workers_dev` e as pré-visualizações públicas ficam desligados, para o domínio ser o único endereço.
+O site é a pasta `public/` servida como um Worker só de arquivos (uma pasta por endereço, com as páginas em inglês em `public/en/` e CSS, fontes e módulos compartilhados): o `wrangler.json` não tem `main`, só o nome, a pasta (`./public`), a rota do domínio `dmarc-facil.ryanmorais.com.br` e `not_found_handling: "404-page"`, que serve a `404.html` com status 404 em qualquer caminho que não existe. Nenhum código de servidor. O `workers_dev` e as pré-visualizações públicas ficam desligados, para o domínio ser o único endereço.
 
 **Por que estes:** a zona `ryanmorais.com.br` já está na Cloudflare, requisição a arquivo estático é grátis e ilimitada, `_headers` vale, e a doc da Cloudflare manda começar projeto novo por Workers, não por Pages. Alternativas descartadas: Cloudflare Pages e outra hospedagem estática (sem ganho aqui).
 
@@ -193,11 +193,11 @@ O site é a pasta `public/` servida como um Worker só de arquivos (as páginas 
 
 ### `_headers`: cabeçalhos de segurança e cache
 
-`public/_headers` dá ao servidor o que a `<meta>` não consegue: a `Content-Security-Policy` com `frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` e `Cross-Origin-Resource-Policy`. A CSP repete a da `<meta>` do `index.html` (um teste compara). O cache segue a regra "revalidar o código, guardar as fontes": HTML, CSS e JS ficam com o padrão da plataforma e só `/fonts/*` leva `max-age` de um ano. O arquivo é consumido pela hospedagem e não é publicado.
+`public/_headers` dá ao servidor o que a `<meta>` não consegue: a `Content-Security-Policy` com `frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` e `Cross-Origin-Resource-Policy`. A CSP repete a da `<meta>` de cada página (um teste compara): a regra geral traz a da verificação de domínio, e as pastas da análise de cabeçalho removem a herdada (`! Content-Security-Policy`) e põem a delas, sem conexões. Sem a remoção, a plataforma juntaria as duas políticas num cabeçalho só. O cache segue a regra "revalidar o código, guardar as fontes": HTML, CSS e JS ficam com o padrão da plataforma e só `/fonts/*` leva `max-age` de um ano. O arquivo é consumido pela hospedagem e não é publicado.
 
 **Por que este:** um cabeçalho para o site todo é o mais simples de testar. Os módulos ES importam uns aos outros por caminho fixo; cache longo neles misturaria versões.
 
-**Estudar:** `Content-Security-Policy` (`frame-ancestors`, `connect-src`), `Cache-Control` (`must-revalidate`, `immutable`), `ETag` e resposta 304.
+**Estudar:** como várias regras do `_headers` se somam no mesmo endereço, `Content-Security-Policy` (`frame-ancestors`, `connect-src`), `Cache-Control` (`must-revalidate`, `immutable`), `ETag` e resposta 304.
 
 ### HSTS (`Strict-Transport-Security`)
 
@@ -253,7 +253,7 @@ Abre um PR por semana (domingo, 09:00, horário de Brasília) com as atualizaç�
 
 ### Lighthouse CI
 
-Roda o Lighthouse sobre a pasta `public/` (`lhci autorun`, servidor estático embutido) nas quatro páginas (`index.html`, `404.html` e as duas de `en/`), em celular e em desktop, três medições e a mediana. Limites em `.github/lighthouse/{mobile,desktop}.json`: acessibilidade = 1 e desempenho, boas práticas e SEO a partir de 0,95, além de contraste, console, CLS e peso (150 KB). Não é check obrigatório: a nota varia em runner compartilhado. Depois de cada deploy, o `deploy.yml` mede também o endereço real, com os mesmos limites (`producao-{mobile,desktop}.json`). O `@lhci/cli` entra por `npx` numa variável do workflow, e não no `package.json`, porque a árvore dele traz vulnerabilidades altas que derrubariam o `pnpm audit` do job `seguranca`. A auditoria `robots-txt` fica de fora: a CSP sem `connect-src 'self'` impede o Lighthouse de baixar o arquivo.
+Roda o Lighthouse sobre a pasta `public/` (`lhci autorun`, servidor estático embutido) nas seis páginas (a inicial, a de cabeçalho e a 404, em cada idioma), em celular e em desktop, três medições e a mediana. Limites em `.github/lighthouse/{mobile,desktop}.json`: acessibilidade = 1 e desempenho, boas práticas e SEO a partir de 0,95, além de contraste, console, CLS e peso (150 KB). Não é check obrigatório: a nota varia em runner compartilhado. Depois de cada deploy, o `deploy.yml` mede também o endereço real, com os mesmos limites (`producao-{mobile,desktop}.json`). O `@lhci/cli` entra por `npx` numa variável do workflow, e não no `package.json`, porque a árvore dele traz vulnerabilidades altas que derrubariam o `pnpm audit` do job `seguranca`. A auditoria `robots-txt` fica de fora: a CSP sem `connect-src 'self'` impede o Lighthouse de baixar o arquivo.
 
 **Por que este:** pega regressão de carga, de acessibilidade e de estrutura antes do deploy. Não exercita a consulta DoH real.
 

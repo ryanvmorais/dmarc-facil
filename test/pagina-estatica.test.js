@@ -1,5 +1,6 @@
 /**
- * @file Testes de forma das páginas estáticas (RF-10, RF-13, RF-14 e RNF-03 da spec 006).
+ * @file Testes de forma das páginas estáticas (RF-10, RF-13, RF-14 e RNF-03 da spec 006; RF-01,
+ * RF-09 e RF-11 da spec 009).
  *
  * Sem navegador: lê `public/` como texto e confere o que o contrato exige. A Content-Security-
  * Policy lista exatamente os resolvedores de `doh.js`; nenhum arquivo usa `style=` nem script de
@@ -23,8 +24,15 @@ import { RESOLVEDORES } from "../public/js/doh.js";
 
 const PUBLIC = fileURLToPath(new URL("../public/", import.meta.url));
 
-// As quatro páginas: as duas em português e as duas em inglês (spec 008).
-const PAGINAS = ["index.html", "404.html", "en/index.html", "en/404.html"];
+// As páginas, em português e em inglês (specs 008 e 009).
+const PAGINAS = [
+  "index.html",
+  "404.html",
+  "cabecalho-de-email/index.html",
+  "en/index.html",
+  "en/404.html",
+  "en/email-header/index.html",
+];
 
 /**
  * @param {string} caminho - Caminho relativo a `public/`.
@@ -482,6 +490,28 @@ const esqueleto = (html) =>
     return `${tag}#${id}.${classe}`;
   });
 
+/**
+ * @param {string} arquivo - Caminho relativo a `public/`.
+ * @returns {Promise<Set<string>>} Os trechos de texto da página.
+ */
+const trechosDe = async (arquivo) =>
+  new Set(
+    semComentarios(await ler(arquivo))
+      .split(/<[^>]+>/)
+      .map((trecho) => trecho.replace(/\s+/g, " ").trim())
+      .filter((trecho) => trecho !== ""),
+  );
+
+/**
+ * @param {string} pt - A página em português.
+ * @param {string} en - A mesma em inglês.
+ * @returns {Promise<string[]>} Os trechos iguais nas duas.
+ */
+const trechosComuns = async (pt, en) => {
+  const ingles = await trechosDe(en);
+  return [...(await trechosDe(pt))].filter((trecho) => ingles.has(trecho)).sort();
+};
+
 describe("páginas em inglês", () => {
   it("en/index.html tem lang en, um único h1 e um único main", async () => {
     const html = semComentarios(await ler("en/index.html"));
@@ -542,23 +572,9 @@ describe("páginas em inglês", () => {
   });
 
   it("a página em inglês só divide com a portuguesa os nomes e os códigos", async () => {
-    /** @param {string} arquivo @returns {Promise<Set<string>>} Os trechos de texto da página. */
-    const trechos = async (arquivo) =>
-      new Set(
-        semComentarios(await ler(arquivo))
-          .split(/<[^>]+>/)
-          .map((trecho) => trecho.replace(/\s+/g, " ").trim())
-          .filter((trecho) => trecho !== ""),
-      );
-    /** @param {string} pt @param {string} en @returns {Promise<string[]>} Os trechos iguais. */
-    const comuns = async (pt, en) => {
-      const ingles = await trechos(en);
-      return [...(await trechos(pt))].filter((trecho) => ingles.has(trecho)).sort();
-    };
-
     // Uma frase em português esquecida na página inglesa (o texto copiado e não traduzido)
     // entra nesta lista e derruba o teste.
-    assert.deepEqual(await comuns("index.html", "en/index.html"), [
+    assert.deepEqual(await trechosComuns("index.html", "en/index.html"), [
       "DKIM",
       "DMARC",
       "DMARC Fácil",
@@ -572,7 +588,21 @@ describe("páginas em inglês", () => {
       "p=quarantine",
       "p=reject",
     ]);
-    assert.deepEqual(await comuns("404.html", "en/404.html"), ["DMARC Fácil"]);
+    assert.deepEqual(await trechosComuns("404.html", "en/404.html"), ["DMARC Fácil"]);
+    assert.deepEqual(
+      await trechosComuns("cabecalho-de-email/index.html", "en/email-header/index.html"),
+      [
+        ".",
+        "DMARC Fácil",
+        "DMARC Fácil · Apache-2.0",
+        "EN",
+        "From:",
+        "GitHub",
+        "MailVigil",
+        "PT",
+        "Received:",
+      ],
+    );
   });
 
   it("o texto das páginas em inglês não tem acento do português, fora o nome do site", async () => {
@@ -581,7 +611,7 @@ describe("páginas em inglês", () => {
     assert.match("O domínio não é válido.", ACENTO);
     assert.doesNotMatch("The domain is not valid.", ACENTO);
 
-    for (const arquivo of ["en/index.html", "en/404.html"]) {
+    for (const arquivo of ["en/index.html", "en/404.html", "en/email-header/index.html"]) {
       const palavras = semComentarios(await ler(arquivo))
         .split(/<[^>]+>/)
         .join(" ")
@@ -604,9 +634,26 @@ describe("seletor de idioma", () => {
   /** @param {string} html @returns {string[]} Os `<nav class="idioma">` com o que há dentro. */
   const navs = (html) => [...html.matchAll(/<nav class="idioma"[\s\S]*?<\/nav>/g)].map((m) => m[0]);
 
-  for (const [arquivo, atual, outro, rotulos] of /** @type {const} */ ([
-    ["index.html", "PT", "EN", ["Idioma", "Idioma (rodapé)"]],
-    ["en/index.html", "EN", "PT", ["Language", "Language (footer)"]],
+  // Cada seletor leva à mesma ferramenta no outro idioma, e não à página inicial dele.
+  for (const [arquivo, atual, outro, rotulos, pt, en] of /** @type {const} */ ([
+    ["index.html", "PT", "EN", ["Idioma", "Idioma (rodapé)"], "/", "/en/"],
+    ["en/index.html", "EN", "PT", ["Language", "Language (footer)"], "/", "/en/"],
+    [
+      "cabecalho-de-email/index.html",
+      "PT",
+      "EN",
+      ["Idioma", "Idioma (rodapé)"],
+      "/cabecalho-de-email/",
+      "/en/email-header/",
+    ],
+    [
+      "en/email-header/index.html",
+      "EN",
+      "PT",
+      ["Language", "Language (footer)"],
+      "/cabecalho-de-email/",
+      "/en/email-header/",
+    ],
   ])) {
     describe(arquivo, () => {
       it("tem um seletor no cabeçalho e outro no rodapé, com nomes diferentes", async () => {
@@ -632,14 +679,15 @@ describe("seletor de idioma", () => {
 
       it("os dois links são links reais, com o nome do idioma por extenso no próprio idioma", async () => {
         for (const nav of navs(semComentarios(await ler(arquivo)))) {
-          assert.match(
-            nav,
-            /<a href="\/" lang="pt-BR" hreflang="pt-BR"[^>]*aria-label="PT: Português"/,
+          const links = [...nav.matchAll(/<a\s([^>]*)>/g)].map(([, atributos = ""]) =>
+            ["href", "lang", "hreflang", "aria-label"].map(
+              (nome) => new RegExp(`(?:^|\\s)${nome}="([^"]*)"`).exec(atributos)?.[1],
+            ),
           );
-          assert.match(
-            nav,
-            /<a href="\/en\/" lang="en" hreflang="en"[^>]*aria-label="EN: English"/,
-          );
+          assert.deepEqual(links, [
+            [pt, "pt-BR", "pt-BR", "PT: Português"],
+            [en, "en", "en", "EN: English"],
+          ]);
         }
       });
     });
@@ -650,6 +698,138 @@ describe("seletor de idioma", () => {
       assert.doesNotMatch(await ler(arquivo), /class="idioma"/, arquivo);
     }
   });
+});
+
+// ---------------------------------------------------------------------------
+// ABAS DAS FERRAMENTAS (spec 009)
+// ---------------------------------------------------------------------------
+
+describe("abas das ferramentas", () => {
+  /** @param {string} html @returns {string[]} Os `<nav class="ferramentas">` da página. */
+  const abas = (html) =>
+    [...html.matchAll(/<nav class="ferramentas"[\s\S]*?<\/nav>/g)].map((m) => m[0]);
+
+  for (const { arquivo, nome, links } of [
+    {
+      arquivo: "index.html",
+      nome: "Ferramentas",
+      links: [
+        ["/", "page", "Verificar domínio"],
+        ["/cabecalho-de-email/", undefined, "Analisar cabeçalho"],
+      ],
+    },
+    {
+      arquivo: "cabecalho-de-email/index.html",
+      nome: "Ferramentas",
+      links: [
+        ["/", undefined, "Verificar domínio"],
+        ["/cabecalho-de-email/", "page", "Analisar cabeçalho"],
+      ],
+    },
+    {
+      arquivo: "en/index.html",
+      nome: "Tools",
+      links: [
+        ["/en/", "page", "Check a domain"],
+        ["/en/email-header/", undefined, "Analyze a header"],
+      ],
+    },
+    {
+      arquivo: "en/email-header/index.html",
+      nome: "Tools",
+      links: [
+        ["/en/", undefined, "Check a domain"],
+        ["/en/email-header/", "page", "Analyze a header"],
+      ],
+    },
+  ]) {
+    it(`${arquivo}: as duas ferramentas do idioma, sem parâmetro, com a atual marcada (RF-01)`, async () => {
+      const html = semComentarios(await ler(arquivo));
+      const [nav = "", ...outras] = abas(html);
+
+      assert.deepEqual(outras, []);
+      assert.ok(html.indexOf(nav) < html.indexOf("<main"));
+      assert.equal(/aria-label="([^"]+)"/.exec(nav)?.[1], nome);
+      assert.deepEqual(
+        [...nav.matchAll(/<a\s([^>]*)>([^<]*)</g)].map(([, atributos = "", texto = ""]) => [
+          /(?:^|\s)href="([^"]*)"/.exec(atributos)?.[1],
+          /aria-current="([^"]*)"/.exec(atributos)?.[1],
+          texto.trim(),
+        ]),
+        links,
+      );
+    });
+  }
+
+  it("as 404 não têm abas", async () => {
+    for (const arquivo of ["404.html", "en/404.html"]) {
+      assert.doesNotMatch(await ler(arquivo), /class="ferramentas"/, arquivo);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// PÁGINA DE CABEÇALHO (spec 009)
+// ---------------------------------------------------------------------------
+
+describe("páginas de cabeçalho", () => {
+  const PT = "cabecalho-de-email/index.html";
+  const EN = "en/email-header/index.html";
+
+  it("o esqueleto da página em inglês é o da portuguesa (ids, classes e ordem)", async () => {
+    assert.deepEqual(esqueleto(await ler(EN)), esqueleto(await ler(PT)));
+  });
+
+  for (const [arquivo, lang, entrada] of /** @type {const} */ ([
+    [PT, "pt-BR", "pt"],
+    [EN, "en", "en"],
+  ])) {
+    describe(arquivo, () => {
+      it("tem o lang, um h1, um main e o aviso de noscript", async () => {
+        const html = semComentarios(await ler(arquivo));
+
+        assert.equal(/<html lang="([^"]+)">/.exec(html)?.[1], lang);
+        assert.equal(html.match(/<h1\b/g)?.length, 1);
+        assert.equal(html.match(/<main\b/g)?.length, 1);
+        assert.match(html, /<noscript>[\s\S]*JavaScript[\s\S]*<\/noscript>/);
+      });
+
+      it("carrega a entrada do idioma, que liga a página com o catálogo dele", async () => {
+        const html = semComentarios(await ler(arquivo));
+        const codigo = semComentarios(await ler(`js/cabecalho/entrada-${entrada}.js`));
+
+        assert.deepEqual(
+          [...html.matchAll(/<script\b[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]),
+          [`/js/cabecalho/entrada-${entrada}.js`],
+        );
+        assert.ok(codigo.includes(`import { textos } from "./textos/${entrada}.js";`));
+        assert.match(codigo, /iniciarCabecalho\(textos\);/);
+      });
+
+      it("o campo não tem como ser enviado nem preenchido pelo navegador (ADR-5)", async () => {
+        const html = semComentarios(await ler(arquivo));
+        const campo = /<textarea\b[^>]*>/.exec(html)?.[0] ?? "";
+        const formulario = /<form\b[^>]*>/.exec(html)?.[0] ?? "";
+
+        assert.match(campo, /\bid="cabecalho"/);
+        assert.match(html, /<label[^>]*\bfor="cabecalho"/);
+        assert.match(campo, /aria-describedby="erro-cabecalho privacidade"/);
+        assert.match(campo, /autocomplete="off"/);
+        assert.doesNotMatch(campo, /\sname=/);
+        // O controle do formulário é só o envio, que o script impede.
+        assert.match(formulario, /\bid="formulario"/);
+        assert.doesNotMatch(formulario, /\s(?:action|method|target)=/);
+      });
+
+      it("começa sem resultado, sem erro e sem o aviso do exemplo", async () => {
+        const html = semComentarios(await ler(arquivo));
+
+        assert.match(html, /<div[^>]*id="resultado"[^>]*hidden[^>]*><\/div>/);
+        assert.match(html, /<p[^>]*id="erro-cabecalho"[^>]*role="alert"[^>]*hidden/);
+        assert.match(html, /<p[^>]*id="guardado"[^>]*hidden/);
+      });
+    });
+  }
 });
 
 // ---------------------------------------------------------------------------

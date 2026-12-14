@@ -86,33 +86,33 @@ Um PR só: a página, a aba e a política sem conexões chegam juntas (ADR-16).
 
 ### 5A — A página
 
-- [ ] 5.1 Completar o desenho de referência com o que ele ainda não mostra: os selos "Não usado", "Neutro", "Regra local" e "Erro", o aviso de resultado em outro registro e o do teto de etapas (apêndice A). — RF-05, ADR-6, ADR-8
-- [ ] 5.2 `public/cabecalho-de-email/index.html` e `public/en/email-header/index.html`: abas, formulário (campo sem `name`), aviso de privacidade, aviso sem JavaScript e os passos do Gmail e do Outlook, com os nomes dos menus conferidos na ajuda oficial nos dois idiomas. — RF-01, RF-02, RF-11
-- [ ] 5.3 `public/css/cabecalho.css` e, em `public/css/pagina.css`, as abas. — RF-01, RNF-04
-- [ ] 5.4 `public/js/cabecalho/pagina.js`, `entrada-pt.js`, `entrada-en.js` e `test/cabecalho-pagina.test.js`: analisar, recusar, apagar o resultado anterior, levar o foco ao título ou ao campo, e começar com o campo vazio. `test/ajudas/documento-falso.js` ganha o que faltar. — RF-02, RF-09, ADR-14
-- [ ] 5.5 O exemplo, no catálogo e em `pagina.js`: guardar e devolver o texto do visitante; os dois exemplos com os mesmos dados lidos. — RF-03, ADR-15
-- [ ] 5.6 Marcação, `javascript:` e caracteres de direção em cada campo, desenhados no documento falso: só texto, nenhum link. — RF-10, ADR-12
-- [ ] 5.7 Cada tela igual ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento: vazio, resultado com DMARC falhando, exemplo guardado, tudo passou, sem registro, servidor sem nome, campo vazio, não reconhecido, grande demais, sem JavaScript e os estados da 5.1. — RF-02, RNF-04
-- [ ] 5.8 Sem rolagem horizontal a 320, 360 e 430 px, nem rótulo quebrado entre 720 e 1300 px; axe sem violação nas quatro páginas, nos dois temas; alto contraste. — RNF-04
+- [x] 5.1 Completar o desenho de referência com o que ele ainda não mostra: os selos "Não usado", "Neutro", "Regra local" e "Erro", o aviso de resultado em outro registro e o do teto de etapas (apêndice A). — RF-05, ADR-6, ADR-8 Resultado: os quatro selos, os dois avisos, a versão em inglês e o desenho da imagem de compartilhamento, aprovados antes do código.
+- [x] 5.2 `public/cabecalho-de-email/index.html` e `public/en/email-header/index.html`: abas, formulário (campo sem `name`), aviso de privacidade, aviso sem JavaScript e os passos do Gmail e do Outlook, com os nomes dos menus conferidos na ajuda oficial nos dois idiomas. — RF-01, RF-02, RF-11
+- [x] 5.3 `public/css/cabecalho.css` e, em `public/css/pagina.css`, as abas. — RF-01, RNF-04
+- [x] 5.4 `public/js/cabecalho/pagina.js`, `entrada-pt.js`, `entrada-en.js` e `test/cabecalho-pagina.test.js`: analisar, recusar, apagar o resultado anterior, levar o foco ao título ou ao campo, e começar com o campo vazio. `test/ajudas/documento-falso.js` ganha o que faltar. — RF-02, RF-09, ADR-14
+- [x] 5.5 O exemplo, no catálogo e em `pagina.js`: guardar e devolver o texto do visitante; os dois exemplos com os mesmos dados lidos. — RF-03, ADR-15
+- [x] 5.6 Marcação, `javascript:` e caracteres de direção em cada campo, desenhados no documento falso: só texto, nenhum link. — RF-10, ADR-12
+- [x] 5.7 Cada tela igual ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento: vazio, resultado com DMARC falhando, exemplo guardado, tudo passou, sem registro, servidor sem nome, campo vazio, não reconhecido, grande demais, sem JavaScript e os estados da 5.1. — RF-02, RNF-04 Resultado: 152 de 152 telas iguais (as telas pedidas mais as da 5.1, a 390, 720, 1024 e 1280 px, nos dois temas). A única diferença aceita é a quebra da última linha em parágrafos com texto isolado (ajuste 37 do `design.md`).
+- [x] 5.8 Sem rolagem horizontal a 320, 360 e 430 px, nem rótulo quebrado entre 720 e 1300 px; axe sem violação nas quatro páginas, nos dois temas; alto contraste. — RNF-04 Resultado: nenhuma rolagem lateral em 192 telas, de 320 a 1280 px; rótulos em uma linha e sem sobreposição de 320 a 1300 px, com alvo de 44 px ou mais; axe sem violação em 40 telas; no alto contraste emulado, só a aba atual fica sublinhada.
 
 ### 5B — As abas, a política e a descoberta
 
-- [ ] 5.9 `public/index.html` e `public/en/index.html`: as abas. Fora delas, zero diferença contra a linha de base da 1.1. — RF-01, RNF-07
-- [ ] 5.10 `public/_headers`, as `<meta>` das páginas e `test/cabecalhos.test.js`: a política de cada endereço, com a remoção da herdada; a inicial sem origem nova. — RF-09, RNF-02, ADR-4
-- [ ] 5.11 `test/modulos-por-pagina.test.js`: as duas entradas novas. — RF-09, RNF-03, ADR-2
-- [ ] 5.12 `test/pagina-estatica.test.js`: o esqueleto das páginas novas, as abas sem parâmetro e o `aria-current`; o seletor de idioma leva à mesma ferramenta. — RF-01, RF-11
-- [ ] 5.13 `canonical`, `hreflang`, `og:*`, `public/sitemap.xml` e `test/descoberta.test.js`: quatro endereços. — RF-12
-- [ ] 5.14 As imagens de compartilhamento: o desenho escolhido antes de gerar; as fontes em `docs/images/`, as imagens em `public/` e `test/imagem-social.test.js`. — RF-12
+- [x] 5.9 `public/index.html` e `public/en/index.html`: as abas. Fora delas, zero diferença contra a linha de base da 1.1. — RF-01, RNF-07 Resultado: 180 casos, zero diferença de pixel e de estilo calculado fora das abas.
+- [x] 5.10 `public/_headers`, as `<meta>` das páginas e `test/cabecalhos.test.js`: a política de cada endereço, com a remoção da herdada; a inicial sem origem nova. — RF-09, RNF-02, ADR-4
+- [x] 5.11 `test/modulos-por-pagina.test.js`: as duas entradas novas. — RF-09, RNF-03, ADR-2
+- [x] 5.12 `test/pagina-estatica.test.js`: o esqueleto das páginas novas, as abas sem parâmetro e o `aria-current`; o seletor de idioma leva à mesma ferramenta. — RF-01, RF-11
+- [x] 5.13 `canonical`, `hreflang`, `og:*`, `public/sitemap.xml` e `test/descoberta.test.js`: quatro endereços. — RF-12
+- [x] 5.14 As imagens de compartilhamento: o desenho escolhido antes de gerar; as fontes em `docs/images/`, as imagens em `public/` e `test/imagem-social.test.js`. — RF-12
 
 ### 5C — A conferência
 
-- [ ] 5.15 `scripts/conferir-hospedagem.mjs`, `test/conferir-hospedagem.test.js`, `test/ajudas/site-falso.js` e `fetch-falso.js`: as regras do `_headers` resolvidas por endereço, com a remoção, e as duas páginas novas. — RF-12, ADR-4
-- [ ] 5.16 `.github/lighthouse/producao-{mobile,desktop}.json`, o comentário de `.github/workflows/lighthouse.yml` e `test/lighthouse-producao.test.js`: quatro endereços. Registrar aqui o peso e as notas de cada página. — RNF-03
-- [ ] 5.17 No navegador, com a política da hospedagem: nenhum pedido de rede ao analisar, trocar, recusar e abrir o exemplo; endereço, histórico e armazenamento sem nada; campo vazio ao recarregar, no Chrome e no Firefox. — RF-09
-- [ ] 5.18 NVDA nos dois idiomas: abas, erro, chegada do resultado, selos, etapas tracejadas e navegação por títulos. — RNF-04, ADR-14
+- [x] 5.15 `scripts/conferir-hospedagem.mjs`, `test/conferir-hospedagem.test.js`, `test/ajudas/site-falso.js` e `fetch-falso.js`: as regras do `_headers` resolvidas por endereço, com a remoção, e as duas páginas novas. — RF-12, ADR-4
+- [x] 5.16 `.github/lighthouse/producao-{mobile,desktop}.json`, o comentário de `.github/workflows/lighthouse.yml` e `test/lighthouse-producao.test.js`: quatro endereços. Registrar aqui o peso e as notas de cada página. — RNF-03 Resultado: nota 100 em desempenho, acessibilidade, boas práticas e SEO nas seis páginas de `public/`, em celular e em desktop. O Lighthouse CI parava na quinta página da pasta; o `maxAutodiscoverUrls: 0` tirou o teto, com teste. Peso no servidor local com compressão: inicial de 127.766 para 128.404 bytes, `/en/` de 126.816 para 127.467, `/cabecalho-de-email/` com 82.643 e `/en/email-header/` com 82.672. Os quatro endereços no ar são medidos na 6.1.
+- [x] 5.17 No navegador, com a política da hospedagem: nenhum pedido de rede ao analisar, trocar, recusar e abrir o exemplo; endereço, histórico e armazenamento sem nada; campo vazio ao recarregar, no Chrome e no Firefox. — RF-09 Resultado: nenhum pedido, endereço, histórico e armazenamento sem mudança no Chrome; nenhum pedido e armazenamento vazio também no Firefox 161; campo vazio ao recarregar nos dois. Controle: um `fetch` feito na página é barrado pela política.
+- [x] 5.18 NVDA nos dois idiomas: abas, erro, chegada do resultado, selos, etapas tracejadas e navegação por títulos. — RNF-04, ADR-14 Resultado: seis roteiros em cada idioma, com o NVDA 2026.3.2 no Chrome. Tudo é lido na ordem da tela, o erro é ouvido com o foco de volta ao campo e o resultado começa pela frase principal. Um defeito achado e corrigido: a espera e o horário saíam grudados (ajuste 41 do `design.md`).
 - [ ] 5.19 Revisão humana de todos os textos novos, nos dois idiomas. — RNF-06
-- [ ] 5.20 `CLAUDE.md` e `docs/stack.md`: o mapa, a proibição de rede e a política por página. — RNF-01
-- [ ] 5.21 **Portão de qualidade**, com `package.json` e `pnpm-lock.yaml` sem dependência nova desde a etapa 0. — RNF-05
+- [x] 5.20 `CLAUDE.md` e `docs/stack.md`: o mapa, a proibição de rede e a política por página. — RNF-01
+- [x] 5.21 **Portão de qualidade**, com `package.json` e `pnpm-lock.yaml` sem dependência nova desde a etapa 0. — RNF-05 Resultado: `format:check`, `lint` e `typecheck` limpos; 1942 testes, 1942 passam; os dois arquivos sem mudança desde a etapa 0.
 
 ## Etapa 6 — Conferir no ar e documentar
 
@@ -185,3 +185,7 @@ Em português; o inglês nasce deles. `{dominio}`, `{servidor}` e `{total}` são
 - Remetente que não serve de comparação: "Não foi comparado: falta no `From` um endereço só, com um nome de domínio válido."
 - Mais de 20 endereços num campo: "Mostrando 20 dos {total} endereços do campo `{campo}`."
 - Linha da mensagem sem o assunto: "Mensagem de {data}".
+
+**Escrito na etapa 5, para um caso que faltava:**
+
+- Registro que não traz o nome do servidor, no aviso de quem afirma: "Este resultado só vale se foi escrito pelo seu provedor de e-mail, e o registro não traz o nome do servidor para conferir. Quem envia também consegue escrever um registro desses na mensagem."

@@ -1,6 +1,6 @@
 /**
  * @file Testes dos limites do Lighthouse CI sobre o endereço real (RF-07 da spec 007; ADR-2 e
- * ADR-6; RF-08 da spec 008: as duas línguas).
+ * ADR-6; RF-08 da spec 008: as duas línguas; RF-12 da spec 009: as páginas de cabeçalho).
  *
  * Os dois arquivos `producao-*.json` medem a URL publicada com os mesmos limites que
  * `mobile.json` e `desktop.json` aplicam à pasta estática: se um limite mudar lá, tem de mudar
@@ -33,11 +33,13 @@ for (const modo of ["mobile", "desktop"]) {
     it("mede o endereço da rota do wrangler.json, e não a pasta estática", async () => {
       const { routes } = await lerJson("wrangler.json");
       const { ci } = await lerJson(`.github/lighthouse/producao-${modo}.json`);
-      // As duas páginas com texto, uma por idioma; a 404 não é medida no ar (ela só responde a
+      // As páginas de cada ferramenta, uma por idioma; a 404 não é medida no ar (ela só responde a
       // caminho que não existe).
       assert.deepEqual(ci.collect.url, [
         `https://${routes[0].pattern}/`,
         `https://${routes[0].pattern}/en/`,
+        `https://${routes[0].pattern}/cabecalho-de-email/`,
+        `https://${routes[0].pattern}/en/email-header/`,
       ]);
       assert.equal("staticDistDir" in ci.collect, false);
     });
@@ -79,10 +81,23 @@ describe("lighthouse sobre a pasta estática (spec 008)", () => {
       assert.equal(ci.collect.staticDistDir, "./public");
       assert.equal("url" in ci.collect, false);
     });
+
+    it(`${modo}.json não tem teto de páginas: o padrão do Lighthouse CI para na quinta`, async () => {
+      const { ci } = await lerJson(`.github/lighthouse/${modo}.json`);
+
+      assert.equal(ci.collect.maxAutodiscoverUrls, 0);
+    });
   }
 
-  it("as quatro páginas HTML estão dentro de public/", async () => {
-    for (const pagina of ["index.html", "404.html", "en/index.html", "en/404.html"]) {
+  it("as seis páginas HTML estão dentro de public/", async () => {
+    for (const pagina of [
+      "index.html",
+      "404.html",
+      "cabecalho-de-email/index.html",
+      "en/index.html",
+      "en/404.html",
+      "en/email-header/index.html",
+    ]) {
       const html = await readFile(new URL(`../public/${pagina}`, import.meta.url), "utf8");
 
       assert.match(html, /<html lang="(?:pt-BR|en)">/, pagina);

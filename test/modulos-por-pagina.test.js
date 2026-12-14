@@ -47,6 +47,17 @@ const DA_VERIFICACAO = [
   "verificador.js",
 ];
 
+// O que só a análise de cabeçalho usa. Nenhum leitor de DNS: a página não consulta nada.
+const DO_CABECALHO = [
+  "analise.js",
+  "apresentacao.js",
+  "autenticacao.js",
+  "caminho.js",
+  "campos.js",
+  "enderecos.js",
+  "pagina.js",
+].map((nome) => `cabecalho/${nome}`);
+
 /**
  * @param {"pt" | "en"} idioma - O idioma da página.
  * @returns {string[]} A entrada e o catálogo do idioma.
@@ -102,6 +113,18 @@ describe("o que cada página carrega", () => {
         [...COMUNS, ...DA_VERIFICACAO, ...doIdioma(idioma)].sort(),
       );
     });
+
+    it(`cabecalho/entrada-${idioma}.js alcança só os módulos do cabeçalho, os comuns e o seu catálogo`, async () => {
+      assert.deepEqual(
+        await alcancados(`cabecalho/entrada-${idioma}.js`),
+        [
+          ...COMUNS,
+          ...DO_CABECALHO,
+          `cabecalho/entrada-${idioma}.js`,
+          `cabecalho/textos/${idioma}.js`,
+        ].sort(),
+      );
+    });
   }
 
   it("os módulos comuns só alcançam uns aos outros", async () => {
@@ -119,7 +142,9 @@ describe("a busca pelos imports", () => {
     const falsos = {
       "entrada-falsa.js": 'import { a } from "./vizinho.js";\nimport "./vizinho.js";',
       "vizinho.js": 'export const a = () => import("./cabecalho/campos.js");',
-      "cabecalho/campos.js": 'import { criar } from "../dom.js";\nimport "../entrada-falsa.js";',
+      // Um texto que termina em "from" não é um import do que vem depois dele.
+      "cabecalho/campos.js":
+        'import { criar } from "../dom.js";\nimport "../entrada-falsa.js";\nb("it came from", "x.js");',
       "dom.js": "export const criar = 1;",
     };
     const achados = await alcancados("entrada-falsa.js", async (nome) => falsos[nome] ?? "");

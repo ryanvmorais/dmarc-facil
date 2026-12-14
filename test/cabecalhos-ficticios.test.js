@@ -12,7 +12,9 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 
+import { analisarCabecalho } from "../public/js/cabecalho/analise.js";
 import { CENARIOS } from "./ajudas/cabecalhos.js";
+import { catalogosCabecalho } from "./ajudas/textos.js";
 
 // ---------------------------------------------------------------------------
 // BUSCA
@@ -74,6 +76,40 @@ describe("cabeçalhos fictícios", () => {
       assert.deepEqual([...dominiosReais(texto), ...ipsReais(texto)], []);
     });
   }
+
+  for (const [idioma, { exemplo }] of Object.entries(catalogosCabecalho)) {
+    it(`o exemplo da página em ${idioma}: só domínios e IPs de documentação`, () => {
+      assert.match(exemplo, /@[a-z.]*example\./, "o exemplo não traz domínio nenhum");
+      assert.deepEqual([...dominiosReais(exemplo), ...ipsReais(exemplo)], []);
+    });
+  }
+
+  it("os dois exemplos dão os mesmos dados, fora o nome e o assunto (ADR-15)", () => {
+    const [pt, en] = [catalogosCabecalho.pt, catalogosCabecalho.en].map(({ exemplo }) => {
+      const analise = analisarCabecalho(exemplo);
+      assert.ok(analise.ok);
+      return analise;
+    });
+    assert.ok(pt && en);
+
+    assert.notEqual(pt.assunto, en.assunto);
+    assert.notEqual(pt.enderecos.from.nome, en.enderecos.from.nome);
+    assert.deepEqual(
+      {
+        ...en,
+        assunto: pt.assunto,
+        enderecos: {
+          ...en.enderecos,
+          from: { ...en.enderecos.from, nome: pt.enderecos.from.nome },
+        },
+      },
+      pt,
+    );
+  });
+
+  it("o exemplo em português é o do desenho de referência", () => {
+    assert.equal(catalogosCabecalho.pt.exemplo, CENARIOS.resultado);
+  });
 
   it("o código dos testes também não traz nenhum", async () => {
     const pasta = new URL("./", import.meta.url);

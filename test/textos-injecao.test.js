@@ -155,16 +155,24 @@ describe("módulos sem frase", () => {
   });
 
   it("cada entrada importa o catálogo do seu idioma, e só ele", async () => {
-    const entradas = (await todosOsArquivos()).filter((nome) => nome.startsWith("entrada-")).sort();
+    const entradas = (await todosOsArquivos())
+      .filter((nome) => /(?:^|\/)entrada-[^/]+$/.test(nome))
+      .sort();
 
-    assert.deepEqual(entradas, ["entrada-en.js", "entrada-pt.js"]);
+    assert.deepEqual(entradas, [
+      "cabecalho/entrada-en.js",
+      "cabecalho/entrada-pt.js",
+      "entrada-en.js",
+      "entrada-pt.js",
+    ]);
     for (const entrada of entradas) {
-      const idioma = /^entrada-(\w+)\.js$/.exec(entrada)?.[1];
+      const idioma = /entrada-(\w+)\.js$/.exec(entrada)?.[1];
       const catalogos = importsDe(await readFile(new URL(entrada, PASTA), "utf8")).filter(
         (origem) => origem.includes("/textos/"),
       );
 
-      assert.deepEqual(catalogos, [`./textos/${idioma}/index.js`], entrada);
+      const esperado = entrada.startsWith("cabecalho/") ? `${idioma}.js` : `${idioma}/index.js`;
+      assert.deepEqual(catalogos, [`./textos/${esperado}`], entrada);
     }
   });
 

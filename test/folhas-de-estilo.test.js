@@ -38,6 +38,8 @@ describe("folhas de cada página", () => {
   for (const [pagina, esperadas] of /** @type {const} */ ([
     ["index.html", ["pagina.css", "verificacao.css"]],
     ["en/index.html", ["pagina.css", "verificacao.css"]],
+    ["cabecalho-de-email/index.html", ["pagina.css", "cabecalho.css"]],
+    ["en/email-header/index.html", ["pagina.css", "cabecalho.css"]],
     ["404.html", ["pagina.css"]],
     ["en/404.html", ["pagina.css"]],
   ])) {
@@ -46,13 +48,16 @@ describe("folhas de cada página", () => {
     });
   }
 
-  it("a 404 não usa nenhuma classe que só existe na folha da verificação", async () => {
+  it("a 404 não usa nenhuma classe que só existe na folha de uma ferramenta", async () => {
     const folhas = await lerFolhas();
     const comuns = classesDe(folhas.get("pagina.css") ?? "");
-    const daVerificacao = classesDe(folhas.get("verificacao.css") ?? "");
-    const soLa = [...daVerificacao].filter((classe) => !comuns.has(classe));
+    const dasFerramentas = ["verificacao.css", "cabecalho.css"].flatMap((nome) => [
+      ...classesDe(folhas.get(nome) ?? ""),
+    ]);
+    const soLa = dasFerramentas.filter((classe) => !comuns.has(classe));
 
     assert.ok(soLa.includes("escada"), "não achei as classes da verificação");
+    assert.ok(soLa.includes("caminho"), "não achei as classes do cabeçalho");
     for (const pagina of ["404.html", "en/404.html"]) {
       const usadas = [...(await ler(pagina)).matchAll(/class="([^"]+)"/g)].flatMap((achado) =>
         (achado[1] ?? "").split(" "),
@@ -70,7 +75,10 @@ describe("folhas de cada página", () => {
 
 describe("lerFolhas", () => {
   it("lê todas as folhas da pasta, com a comum na frente", async () => {
-    assert.deepEqual([...(await lerFolhas()).keys()], ["pagina.css", "verificacao.css"]);
+    assert.deepEqual(
+      [...(await lerFolhas()).keys()],
+      ["pagina.css", "cabecalho.css", "verificacao.css"],
+    );
   });
 
   it("falha se uma página carrega uma folha que não está na pasta", async () => {
@@ -81,7 +89,7 @@ describe("lerFolhas", () => {
       const link = '<link rel="stylesheet" href="/css/pagina.css" />';
       await writeFile(join(pasta, "index.html"), link);
       // Controle: com a folha na pasta, a leitura passa.
-      assert.equal((await lerFolhas(publico)).size, 2);
+      assert.equal((await lerFolhas(publico)).size, 3);
 
       await writeFile(join(pasta, "index.html"), link.replace("pagina", "outra"));
       await assert.rejects(lerFolhas(publico), {

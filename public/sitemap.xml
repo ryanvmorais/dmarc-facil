@@ -12,4 +12,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://dmarc-facil.ryanmorais.com.br/en/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://dmarc-facil.ryanmorais.com.br/" />
   </url>
+  <url>
+    <loc>https://dmarc-facil.ryanmorais.com.br/cabecalho-de-email/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://dmarc-facil.ryanmorais.com.br/cabecalho-de-email/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://dmarc-facil.ryanmorais.com.br/en/email-header/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dmarc-facil.ryanmorais.com.br/cabecalho-de-email/" />
+  </url>
+  <url>
+    <loc>https://dmarc-facil.ryanmorais.com.br/en/email-header/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://dmarc-facil.ryanmorais.com.br/cabecalho-de-email/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://dmarc-facil.ryanmorais.com.br/en/email-header/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dmarc-facil.ryanmorais.com.br/cabecalho-de-email/" />
+  </url>
 </urlset>

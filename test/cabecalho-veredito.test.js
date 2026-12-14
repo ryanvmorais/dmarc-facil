@@ -68,7 +68,10 @@ const frasesDe = (no, caminho = "") =>
 describe("nenhum veredito nos catálogos", () => {
   for (const idioma of /** @type {const} */ (["pt", "en"])) {
     it(`${idioma}: só as frases aceitas têm palavra de veredito, e com a ressalva`, () => {
-      const frases = frasesDe(catalogosCabecalho[idioma]);
+      // O exemplo é um cabeçalho, e não uma frase da página: `Authentication-Results` é nome de campo.
+      const frases = frasesDe(catalogosCabecalho[idioma]).filter(
+        ([caminho]) => caminho !== "exemplo",
+      );
       const achadas = frases.filter(([, texto]) => VEREDITO[idioma].test(texto));
 
       assert.ok(frases.length > 80, `só ${frases.length} frases`);

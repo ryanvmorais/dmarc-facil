@@ -2,6 +2,7 @@
   "ci": {
     "collect": {
       "staticDistDir": "./public",
+      "maxAutodiscoverUrls": 0,
       "numberOfRuns": 3,
       "settings": { "preset": "desktop", "skipAudits": ["robots-txt"] }
     },

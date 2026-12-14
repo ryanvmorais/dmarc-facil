@@ -1,6 +1,7 @@
 /*
  * Folha comum do DMARC Fácil (spec 006): serve todas as páginas, nos dois idiomas. O que só a
- * verificação de domínio usa está em `verificacao.css` (ADR-2 da spec 009).
+ * verificação de domínio usa está em `verificacao.css`, e o da análise de cabeçalho, em
+ * `cabecalho.css` (ADR-2 da spec 009).
  *
  * Escrita à mão, sem build. Duas regras de segurança moldam o arquivo: a
  * Content-Security-Policy das páginas tem `style-src 'self'`, então nada aqui depende de
@@ -12,10 +13,10 @@
  *   1. Fontes locais (Sora 800 e JetBrains Mono 400) e as reservas com as medidas delas
  *   2. Tokens (custom properties), claros e escuros
  *   3. Base
- *   4. Cabeçalho, apresentação e formulário
+ *   4. Topo, abas, apresentação e formulário
  *   5. Cartões e selos
  *   6. Apoio, rodapé, 404 e utilitários
- *   7. Telas largas e movimento reduzido
+ *   7. Telas largas, alto contraste e movimento reduzido
  */
 
 /* 1. Fontes locais
@@ -247,7 +248,7 @@ a {
   padding-inline: 16px;
 }
 
-/* 4. Cabeçalho, apresentação e formulário
+/* 4. Topo, abas, apresentação e formulário
  * O cabeçalho tem embaixo a mesma linha que o rodapé tem em cima, na largura toda da tela:
  * as duas marcam onde o conteúdo começa e termina. Os divisores de dentro do conteúdo são da
  * largura da coluna. O espaço igual em cima e embaixo centra o logo entre a borda e a linha e
@@ -298,6 +299,49 @@ a {
   text-decoration-color: var(--cor-marca);
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
+}
+
+/* Abas das ferramentas (spec 009): no celular, a segunda linha do topo; em tela larga, o centro da
+ * linha da marca (seção 7). As 404 não têm abas, e o `.topo` delas fica como está. A margem de
+ * -1 px põe o sublinhado da aba atual em cima da linha do topo. */
+.topo-com-abas {
+  padding-block: 12px 0;
+}
+
+.topo-com-abas .topo-interno {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.ferramentas {
+  display: flex;
+  flex: 1 0 100%;
+  gap: 4px;
+  order: 3;
+}
+
+.ferramentas a {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-bottom: -1px;
+  border-bottom: 3px solid transparent;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--cor-texto-2);
+  text-decoration: none;
+}
+
+.ferramentas a:hover {
+  color: var(--cor-marca-escura);
+}
+
+.ferramentas a[aria-current="page"] {
+  border-bottom-color: var(--cor-marca);
+  color: var(--cor-marca-escura);
 }
 
 .marca {
@@ -645,11 +689,41 @@ a {
   border: 0;
 }
 
-/* 7. Telas largas e movimento reduzido
+/* 7. Telas largas, alto contraste e movimento reduzido
  * Coluna única de 720 px, a mesma ordem do celular (ADR-3). */
 @media (min-width: 720px) {
   .topo-interno {
     padding-inline: 24px;
+  }
+
+  /* Marca e idioma ocupam lados iguais, e as abas ficam no centro da página. */
+  .topo-com-abas {
+    padding-block: 0;
+  }
+
+  .topo-com-abas .topo-interno {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 32px;
+    min-height: 84px;
+  }
+
+  .topo-com-abas .marca {
+    justify-self: start;
+  }
+
+  .topo-com-abas .idioma {
+    justify-self: end;
+  }
+
+  .ferramentas {
+    gap: 24px;
+    align-self: stretch;
+    order: 0;
+  }
+
+  .ferramentas a {
+    flex: none;
   }
 
   .coluna {
@@ -775,6 +849,25 @@ a {
     width: auto;
     min-width: 160px;
     margin-top: 12px;
+  }
+}
+
+/* A 320 px os dois rótulos só cabem numa linha com a letra menor. */
+@media (max-width: 359px) {
+  .ferramentas a {
+    font-size: 14px;
+  }
+}
+
+/* Alto contraste: o sistema pintaria a borda transparente, e as duas abas pareceriam a atual. */
+@media (forced-colors: active) {
+  .ferramentas a:not([aria-current]) {
+    padding-bottom: 3px;
+    border-width: 0;
+  }
+
+  .ferramentas a[aria-current="page"] {
+    border-color: Highlight;
   }
 }
 

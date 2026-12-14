@@ -3,8 +3,8 @@
  * `scripts/conferir-hospedagem.mjs` sem rede.
  *
  * O `fetch` falso serve cada arquivo com os cabeçalhos do `_headers` real e responde como a
- * hospedagem: 404 com a 404 mais próxima, `/en` redirecionado para `/en/`, `http://` para
- * `https://`. Um estrago opcional troca a resposta de um endereço, e cada pedido fica gravado
+ * hospedagem: 404 com a 404 mais próxima, a pasta sem a barra (`/en`) redirecionada para a com barra,
+ * `http://` para `https://`. Um estrago opcional troca a resposta de um endereço, e cada pedido fica gravado
  * (endereço e opções), para os testes conferirem o que a conferência pediu e como.
  */
 
@@ -27,15 +27,18 @@ export const TEXTO_HEADERS = await readFile(`${PASTA}/_headers`, "utf8");
 
 /**
  * @param {string} regra - A regra do `_headers` (`/*` ou `/fonts/*`).
- * @returns {Map<string, string>} Os cabeçalhos dela, com o nome em minúsculas.
+ * @param {Map<string, string>} [herdados] - O que as regras de antes já mandaram.
+ * @returns {Map<string, string>} Os cabeçalhos dela, com o nome em minúsculas, somados aos herdados
+ *   menos os que a regra remove (`! Nome`).
  */
-const cabecalhosDa = (regra) => {
-  /** @type {Map<string, string>} */
-  const mapa = new Map();
+const cabecalhosDa = (regra, herdados = new Map()) => {
+  const mapa = new Map(herdados);
   let atual = "";
   for (const linha of TEXTO_HEADERS.split("\n")) {
     const cabecalho = /^\s+([\w-]+):\s*(.*?)\s*$/.exec(linha);
-    if (cabecalho === null) {
+    if (atual === regra && /^\s+!/.test(linha)) {
+      mapa.delete(linha.replace("!", "").trim().toLowerCase());
+    } else if (cabecalho === null) {
       atual = /^[/*\w]/.test(linha) ? linha.trim() : atual;
     } else if (atual === regra) {
       const [, nome = "", valor = ""] = cabecalho;
@@ -48,6 +51,12 @@ const cabecalhosDa = (regra) => {
 
 export const GERAIS = cabecalhosDa("/*");
 export const FONTES = cabecalhosDa("/fonts/*");
+// As páginas de cabeçalho trocam a política geral pela delas (ADR-4 da spec 009).
+/** @type {Record<string, Map<string, string>>} */
+const DAS_PASTAS = {
+  "/cabecalho-de-email/": cabecalhosDa("/cabecalho-de-email/*", GERAIS),
+  "/en/email-header/": cabecalhosDa("/en/email-header/*", GERAIS),
+};
 export const FONTE = (await readdir(`${PASTA}/fonts`))
   .filter((f) => f.endsWith(".woff2"))
   .sort()[0];
@@ -72,6 +81,23 @@ export const REVALIDAR = "public, max-age=0, must-revalidate";
 const ROTAS = {
   "/": { arquivo: "index.html", tipo: "text/html; charset=utf-8" },
   "/en/": { arquivo: "en/index.html", tipo: "text/html; charset=utf-8" },
+  "/cabecalho-de-email/": {
+    arquivo: "cabecalho-de-email/index.html",
+    tipo: "text/html; charset=utf-8",
+  },
+  "/en/email-header/": {
+    arquivo: "en/email-header/index.html",
+    tipo: "text/html; charset=utf-8",
+  },
+  "/js/cabecalho/entrada-pt.js": {
+    arquivo: "js/cabecalho/entrada-pt.js",
+    tipo: "text/javascript; charset=utf-8",
+  },
+  "/js/cabecalho/entrada-en.js": {
+    arquivo: "js/cabecalho/entrada-en.js",
+    tipo: "text/javascript; charset=utf-8",
+  },
+  "/css/cabecalho.css": { arquivo: "css/cabecalho.css", tipo: "text/css; charset=utf-8" },
   "/js/entrada-pt.js": { arquivo: "js/entrada-pt.js", tipo: "text/javascript; charset=utf-8" },
   "/js/entrada-en.js": { arquivo: "js/entrada-en.js", tipo: "text/javascript; charset=utf-8" },
   "/css/pagina.css": { arquivo: "css/pagina.css", tipo: "text/css; charset=utf-8" },
@@ -100,6 +126,16 @@ export const arquivo = async (caminho) => new Uint8Array(await readFile(`${PASTA
 export const resposta = (corpo, status, cabecalhos) =>
   new Response(corpo, { status, headers: { ...Object.fromEntries(GERAIS), ...cabecalhos } });
 
+/**
+ * @param {string} caminho - O caminho pedido.
+ * @returns {Record<string, string>} A política da pasta, se o caminho está numa que troca a geral.
+ */
+export const politicaDaPasta = (caminho) => {
+  const pasta = Object.keys(DAS_PASTAS).find((inicio) => caminho.startsWith(inicio));
+  const politica = DAS_PASTAS[pasta ?? ""]?.get("content-security-policy");
+  return politica === undefined ? {} : { "content-security-policy": politica };
+};
+
 /** @typedef {(url: URL) => Promise<Response | Error | undefined>} Estrago */
 /** @typedef {{ url: string, opcoes: RequestInit | undefined }} Pedido */
 
@@ -126,24 +162,32 @@ export const criarBuscar = (estragar = async () => undefined, pedidos = []) =>
       if (url.protocol === "http:") {
         return new Response(null, { status: 301, headers: { location: `https://${url.host}/` } });
       }
-      if (url.pathname === "/en") {
-        // A hospedagem manda `/en` para `/en/` (ADR-9 da spec 008).
-        return new Response(null, { status: 308, headers: { location: "/en/" } });
+      if (["/en", "/cabecalho-de-email", "/en/email-header"].includes(url.pathname)) {
+        // A hospedagem manda a pasta sem a barra para a com barra (ADR-9 da spec 008).
+        return new Response(null, { status: 308, headers: { location: `${url.pathname}/` } });
       }
+      const politica = politicaDaPasta(url.pathname);
       const rota = ROTAS[url.pathname];
       if (rota === undefined && url.pathname.startsWith("/en/")) {
         // A 404 mais próxima do caminho: a em inglês, sob `/en/`.
-        return resposta(await arquivo("en/404.html"), 404, { "content-type": "text/html" });
+        return resposta(await arquivo("en/404.html"), 404, {
+          "content-type": "text/html",
+          ...politica,
+        });
       }
       if (rota === undefined) {
         // Inclui `/_headers`: a plataforma consome o arquivo e responde 404 como em qualquer
         // caminho que não existe.
-        return resposta(await arquivo("404.html"), 404, { "content-type": "text/html" });
+        return resposta(await arquivo("404.html"), 404, {
+          "content-type": "text/html",
+          ...politica,
+        });
       }
       const fonte = url.pathname.startsWith("/fonts/");
       return resposta(await arquivo(rota.arquivo), 200, {
         "content-type": rota.tipo,
         "cache-control": fonte ? (FONTES.get("cache-control") ?? "") : REVALIDAR,
+        ...politica,
       });
     }
   );
