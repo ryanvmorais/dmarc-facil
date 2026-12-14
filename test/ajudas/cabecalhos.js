@@ -63,6 +63,7 @@ export const CENARIOS = {
     'From: "Biblioteca Exemplo" <novidades@example.org>',
     "Reply-To: contato@example.org",
     "Subject: =?UTF-8?B?UHJvZ3JhbWHDp8OjbyBkZSBkZXplbWJybyBkYSBiaWJsaW90ZWNh?=\n =?UTF-8?Q?=3A_oficinas=2C_clube_de_leitura?=",
+    "Date: Thu, 10 Dec 2026 18:02:07 -0300",
     "",
     "Olá! A programação de dezembro chegou.",
   ),
@@ -81,5 +82,6 @@ export const CENARIOS = {
     "Reply-To: pagamento@example.com",
     "Reply-To: segunda-via@example.net",
     "Subject: Sua fatura de dezembro",
+    "Date: Fri, 11 Dec 2026 07:40:10 -0300",
   ),
 };

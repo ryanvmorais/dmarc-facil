@@ -72,11 +72,11 @@ Bloqueada por: etapa 2.
 
 Bloqueada por: etapa 2.
 
-- [ ] 4.1 `public/js/cabecalho/enderecos.js` e `test/cabecalho-enderecos.test.js`: nome e endereço, com e sem aspas; vazio, ausente, repetido, mais de um endereço e ilegível. — RF-08, ADR-11
-- [ ] 4.2 Os textos codificados, no mesmo módulo: as duas codificações da RFC 2047, caractere partido entre dois trechos, conjunto de caracteres desconhecido (mostra o original) e nome codificado com `<endereço>` dentro, que não vira endereço. — RF-04, RF-10, ADR-11
-- [ ] 4.3 A relação entre domínios: `example.com` e `notexample.com`, maiúsculas, domínio com acento nas duas escritas, irmãos, sufixo compartilhado, subdomínio nos dois sentidos e domínio inválido. — RF-08, ADR-11
-- [ ] 4.4 `public/js/cabecalho/analise.js`, `apresentacao.js` e `textos/`: o cartão dos endereços e a linha com o assunto e a data da mensagem. — RF-04, RF-08, RF-11, ADR-12
-- [ ] 4.5 **Portão de qualidade.**
+- [x] 4.1 `public/js/cabecalho/enderecos.js` e `test/cabecalho-enderecos.test.js`: nome e endereço, com e sem aspas; vazio, ausente, repetido, mais de um endereço e ilegível. — RF-08, ADR-11
+- [x] 4.2 Os textos codificados, no mesmo módulo: as duas codificações da RFC 2047, caractere partido entre dois trechos, conjunto de caracteres desconhecido (mostra o original) e nome codificado com `<endereço>` dentro, que não vira endereço. — RF-04, RF-10, ADR-11
+- [x] 4.3 A relação entre domínios: `example.com` e `notexample.com`, maiúsculas, domínio com acento nas duas escritas, irmãos, sufixo compartilhado, subdomínio nos dois sentidos e domínio inválido. — RF-08, ADR-11
+- [x] 4.4 `public/js/cabecalho/analise.js`, `apresentacao.js` e `textos/`: o cartão dos endereços e a linha com o assunto e a data da mensagem. — RF-04, RF-08, RF-11, ADR-12
+- [x] 4.5 **Portão de qualidade.** Resultado: `format:check`, `lint` e `typecheck` limpos; 1828 testes, 1828 passam.
 
 ## Etapa 5 — As páginas no ar
 
@@ -174,3 +174,14 @@ Em português; o inglês nasce deles. `{dominio}`, `{servidor}` e `{total}` são
 
 - Mais de um endereço no campo: "O campo traz {total} endereços. Por isso não foi comparado."
 - Ilegível: "Não foi possível ler um endereço neste campo. Por isso não foi comparado."
+
+**Escritos na etapa 4, para casos que faltavam:**
+
+- Remetente sem nome: "O campo traz só o endereço, sem um nome. Ele também é escrito por quem envia: é o DMARC que confere o domínio."
+- `From` ausente: "O texto colado não traz este campo. Toda mensagem tem um: pode ser que só parte do cabeçalho tenha sido copiada."
+- `Return-Path` ausente: "O texto colado não traz este campo. Quem costuma escrevê-lo é o servidor que entrega a mensagem na caixa de entrada."
+- Subdomínio no outro sentido: "`{remetente}`, o domínio do remetente, fica dentro de `{dominio}`."
+- Domínio que não se compara: "O que vem depois do `@` não é um nome de domínio válido. Por isso não foi comparado."
+- Remetente que não serve de comparação: "Não foi comparado: falta no `From` um endereço só, com um nome de domínio válido."
+- Mais de 20 endereços num campo: "Mostrando 20 dos {total} endereços do campo `{campo}`."
+- Linha da mensagem sem o assunto: "Mensagem de {data}".

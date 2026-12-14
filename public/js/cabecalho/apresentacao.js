@@ -1,6 +1,7 @@
 /**
- * @file Apresentação do cabeçalho: a análise e o catálogo viram a frase principal, os selos, o
- * caminho da mensagem e os avisos, prontos para desenhar (RF-05 a RF-07 da spec 009).
+ * @file Apresentação do cabeçalho: a análise e o catálogo viram a frase principal, os selos, os
+ * endereços do remetente, o caminho da mensagem e os avisos, prontos para desenhar (RF-05 a RF-08
+ * da spec 009).
  *
  * É a camada que decide **o que mostrar**; quem desenha é a página. Não carrega frase: o catálogo
  * do idioma chega como primeiro parâmetro. Todo texto que sai daqui pode ter trechos entre crases
@@ -16,6 +17,7 @@ import { cortarTexto, MARCADOR, preencher } from "../preencher.js";
 import { LIMITE_CARACTERES } from "./analise.js";
 import { escolherResultado, METODOS } from "./autenticacao.js";
 import { somarEsperas } from "./caminho.js";
+import { CAMPOS_DE_ENDERECO } from "./enderecos.js";
 
 /** @typedef {import("../selo.js").Selo} Selo */
 /** @typedef {import("./analise.js").Analise} Analise */
@@ -25,6 +27,8 @@ import { somarEsperas } from "./caminho.js";
 /** @typedef {import("./autenticacao.js").Registro} Registro */
 /** @typedef {import("./autenticacao.js").Resultado} Resultado */
 /** @typedef {import("./caminho.js").Etapa} Etapa */
+/** @typedef {import("./enderecos.js").CampoDeEndereco} CampoDeEndereco */
+/** @typedef {import("./enderecos.js").Relacao} Relacao */
 /** @typedef {import("./textos/tipos.js").Textos} Textos */
 /**
  * A linha de um método no cartão "O que foi registrado".
@@ -36,6 +40,18 @@ import { somarEsperas } from "./caminho.js";
  * @property {string} explicacao
  * @property {string[]} assinaturas - Uma por assinatura DKIM, quando há mais de uma.
  * @property {string | null} noTexto - O resultado como está no cabeçalho.
+ */
+/**
+ * A linha de um campo no cartão "Os endereços do remetente".
+ *
+ * @typedef {object} LinhaEndereco
+ * @property {string} rotulo - O que o campo é, ex.: ``"Para onde vai a sua resposta"``.
+ * @property {string} campo - O nome dele no texto, ex.: ``"Reply-To"``.
+ * @property {string | null} nomeExibido - O nome de exibição, já em frase. Só no `From`.
+ * @property {string[]} enderecos - Mais de um só quando o campo traz vários.
+ * @property {{ relacao: Relacao, texto: string } | null} selo - A relação com o domínio do
+ *   remetente; a página escolhe o ícone pelo código, e a cor é sempre a neutra.
+ * @property {string} explicacao
  */
 /**
  * Uma etapa no cartão "O caminho da mensagem".
@@ -61,11 +77,13 @@ import { somarEsperas } from "./caminho.js";
  * O que a página mostra da análise.
  *
  * @typedef {object} CabecalhoVisivel
+ * @property {string | null} mensagem - O assunto e a data, para a pessoa reconhecer o e-mail.
  * @property {string} frase
  * @property {string | null} sentido
  * @property {string | null} quemAfirma
  * @property {LinhaMetodo[]} registros - DMARC, SPF e DKIM, nesta ordem.
  * @property {{ titulo: string, itens: string[] } | null} outros
+ * @property {LinhaEndereco[]} enderecos - `From`, `Reply-To` e `Return-Path`, nesta ordem.
  * @property {CaminhoVisivel} caminho
  * @property {string[]} avisos
  */
@@ -78,6 +96,7 @@ import { somarEsperas } from "./caminho.js";
 // travaria a página (ADR-6). Uma mensagem de verdade tem um ou dois de cada.
 export const MAXIMO_OUTROS = 20;
 export const MAXIMO_ASSINATURAS = 20;
+export const MAXIMO_ENDERECOS = 20;
 export const MAXIMO_VALOR = 500;
 // Com cem etapas, um servidor já pode concluir que a mensagem anda em círculo (RFC 5321,
 // seção 6.3).
@@ -87,6 +106,10 @@ export const MAXIMO_ETAPAS = 100;
 // depende dos outros dois.
 /** @type {readonly Metodo[]} */
 const ORDEM_DOS_SELOS = ["dmarc", "spf", "dkim"];
+
+// O nome de cada campo de endereço, como está no cabeçalho.
+/** @type {Record<CampoDeEndereco, string>} */
+const NOME_DO_CAMPO = { from: "From", replyTo: "Reply-To", returnPath: "Return-Path" };
 
 // O ícone e a cor de cada selo.
 /** @type {Record<Codigo | "sem-registro", Selo["estado"]>} */
@@ -107,6 +130,10 @@ const ESTADO_DO_SELO = {
 // o Unicode manda ignorar. A crase entra porque separa os trechos de código do catálogo.
 const INVISIVEL = /[\p{Cf}\p{Default_Ignorable_Code_Point}\p{Zl}\p{Zp}`]/gu;
 
+// No nome e no assunto, texto livre, os invisíveis ficam: há emoji que depende deles. Só saem os
+// que mudam a direção ou a linha do texto em volta, além dos que o `cortarTexto` já troca.
+const DIRECAO_OU_LINHA = /[\u{61c}\u{200e}\u{200f}\p{Zl}\p{Zp}`]/gu;
+
 // ---------------------------------------------------------------------------
 // PEÇAS DE FRASE
 // ---------------------------------------------------------------------------
@@ -116,6 +143,13 @@ const INVISIVEL = /[\p{Cf}\p{Default_Ignorable_Code_Point}\p{Zl}\p{Zp}`]/gu;
  * @returns {string} O nome cortado, com um marcador visível no lugar do que não se vê.
  */
 const mostrarNome = (nome) => cortarTexto(nome.replace(INVISIVEL, MARCADOR), MAXIMO_VALOR).texto;
+
+/**
+ * @param {string} texto - O nome de exibição ou o assunto.
+ * @returns {string} O texto cortado, sem o que mudaria a leitura do que está em volta.
+ */
+const mostrarLivre = (texto) =>
+  cortarTexto(texto.replace(DIRECAO_OU_LINHA, MARCADOR), MAXIMO_VALOR).texto;
 
 /**
  * @param {Metodo} metodo - O método.
@@ -158,9 +192,40 @@ const contar = ({ idioma }, numero) => new Intl.NumberFormat(idioma).format(nume
 const conformeServidor = (servidor, comNome, semNome) =>
   servidor === null ? semNome : preencher(comNome, { servidor: mostrarNome(servidor) });
 
+/**
+ * @param {Textos} textos - O catálogo do idioma da página.
+ * @param {"short" | "medium"} detalhe - Se a hora vai sem ou com os segundos.
+ * @param {string | undefined} fuso - O fuso; sem ele, vale o do aparelho.
+ * @returns {Intl.DateTimeFormat} O formato da data e da hora no idioma.
+ */
+const formatoDeHorario = ({ idioma, formatoDaData }, detalhe, fuso) =>
+  new Intl.DateTimeFormat(idioma, {
+    dateStyle: /** @type {"short" | "medium"} */ (formatoDaData),
+    timeStyle: detalhe,
+    timeZone: fuso,
+  });
+
 // ---------------------------------------------------------------------------
 // FRASE PRINCIPAL
 // ---------------------------------------------------------------------------
+
+/**
+ * @param {Textos} textos - O catálogo do idioma da página.
+ * @param {Analise} analise - A análise.
+ * @param {string | undefined} fuso - O fuso da data; sem ele, vale o do aparelho.
+ * @returns {string | null} O assunto e a data da mensagem, ou ``null`` se o texto não os traz.
+ */
+const montarMensagem = (textos, { assunto, instante }, fuso) => {
+  const { mensagem } = textos;
+  const data = instante === null ? null : formatoDeHorario(textos, "short", fuso).format(instante);
+  if (assunto === null) {
+    return data === null ? null : preencher(mensagem.soData, { data });
+  }
+  const valores = { assunto: mostrarLivre(assunto) };
+  return data === null
+    ? preencher(mensagem.soAssunto, valores)
+    : preencher(mensagem.completa, { ...valores, data });
+};
 
 /**
  * @param {Registro} registro - Um registro.
@@ -431,6 +496,67 @@ const montarLinha = (textos, metodo, primeiro, outros) => {
 };
 
 // ---------------------------------------------------------------------------
+// ENDEREÇOS DO REMETENTE
+// ---------------------------------------------------------------------------
+
+/**
+ * @param {Textos} textos - O catálogo do idioma da página.
+ * @param {CampoDeEndereco} campo - Um dos três campos.
+ * @param {Analise["enderecos"]} enderecos - Os três.
+ * @returns {string} O que o campo diz, ou por que não foi comparado.
+ */
+const explicarEndereco = (textos, campo, enderecos) => {
+  const { remetente, situacao, relacao: porRelacao, semComparacao } = textos.enderecos;
+  const { situacao: codigo, vezes, nome, enderecos: lidos, dominio, relacao } = enderecos[campo];
+  if (codigo === "ausente") {
+    return situacao.ausente[campo];
+  }
+  if (codigo !== "um") {
+    const total = codigo === "repetido" ? vezes : lidos.length;
+    return preencher(situacao[codigo], { total: contar(textos, total) });
+  }
+  if (campo === "from") {
+    return nome === null
+      ? remetente.semNome
+      : preencher(remetente.comNome, { nome: mostrarLivre(nome) });
+  }
+
+  const doRemetente = enderecos.from.dominio;
+  if (dominio === null) {
+    return semComparacao.dominio;
+  }
+  if (doRemetente === null || relacao === null) {
+    return semComparacao.remetente;
+  }
+  if (relacao === "subdominio") {
+    // O mais comprido é o que fica dentro do outro.
+    const frase =
+      dominio.length > doRemetente.length ? porRelacao.subdominio : porRelacao.subdominioInverso;
+    return preencher(frase, { dominio, remetente: doRemetente });
+  }
+  return relacao === "mesmo" ? porRelacao.mesmo : porRelacao.diferente[campo];
+};
+
+/**
+ * @param {Textos} textos - O catálogo do idioma da página.
+ * @param {CampoDeEndereco} campo - Um dos três campos.
+ * @param {Analise["enderecos"]} enderecos - Os três.
+ * @returns {LinhaEndereco} A linha do campo.
+ */
+const montarEndereco = (textos, campo, enderecos) => {
+  const { rotulo, nomeExibido, selo } = textos.enderecos;
+  const { situacao, nome, enderecos: lidos, relacao } = enderecos[campo];
+  return {
+    rotulo: rotulo[campo],
+    campo: NOME_DO_CAMPO[campo],
+    nomeExibido: nome === null ? null : preencher(nomeExibido, { nome: mostrarLivre(nome) }),
+    enderecos: situacao === "vazio" ? ["<>"] : lidos.slice(0, MAXIMO_ENDERECOS).map(mostrarNome),
+    selo: relacao === null ? null : { relacao, texto: selo[relacao] },
+    explicacao: explicarEndereco(textos, campo, enderecos),
+  };
+};
+
+// ---------------------------------------------------------------------------
 // CAMINHO DA MENSAGEM
 // ---------------------------------------------------------------------------
 
@@ -554,11 +680,7 @@ const montarCaminho = (textos, analise, fuso) => {
   if (etapas.length === 0) {
     return { nota: textos.caminho.vazio, etapas: [], total: null };
   }
-  const formato = new Intl.DateTimeFormat(textos.idioma, {
-    dateStyle: /** @type {"short" | "medium"} */ (textos.caminho.formatoDaData),
-    timeStyle: "medium",
-    timeZone: fuso,
-  });
+  const formato = formatoDeHorario(textos, "medium", fuso);
   return {
     nota: notaDoCaminho(textos, analise),
     etapas: etapas.slice(-MAXIMO_ETAPAS).map((etapa) => montarEtapa(textos, etapa, formato)),
@@ -613,8 +735,9 @@ const descreverOutro = (textos, registro) => {
  * @param {Analise} analise - A análise.
  * @returns {string[]} O que ficou de fora da leitura ou da tela.
  */
-const montarAvisos = (textos, { registros, etapas, linhasIgnoradas, corpoIgnorado }) => {
+const montarAvisos = (textos, analise) => {
   const { avisos } = textos;
+  const { registros, etapas, enderecos, linhasIgnoradas, corpoIgnorado } = analise;
   const outros = registros.length - 1;
   const assinaturas = assinaturasDe(registros[0]).length;
   return [
@@ -634,6 +757,15 @@ const montarAvisos = (textos, { registros, etapas, linhasIgnoradas, corpoIgnorad
     ...(outros > MAXIMO_OUTROS
       ? [preencher(avisos.outros, { maximo: MAXIMO_OUTROS, total: contar(textos, outros) })]
       : []),
+    ...CAMPOS_DE_ENDERECO.filter(
+      (campo) => enderecos[campo].enderecos.length > MAXIMO_ENDERECOS,
+    ).map((campo) =>
+      preencher(avisos.enderecos, {
+        maximo: MAXIMO_ENDERECOS,
+        total: contar(textos, enderecos[campo].enderecos.length),
+        campo: NOME_DO_CAMPO[campo],
+      }),
+    ),
     ...(etapas.length > MAXIMO_ETAPAS
       ? [
           preencher(avisos.etapas, {
@@ -662,6 +794,7 @@ export const apresentarCabecalho = (textos, analise, { fuso } = {}) => {
   const [primeiro, ...demais] = analise.registros;
   const outros = demais.slice(0, MAXIMO_OUTROS);
   return {
+    mensagem: montarMensagem(textos, analise, fuso),
     frase: montarFrase(textos, primeiro),
     sentido: montarSentido(textos, primeiro, outros),
     quemAfirma:
@@ -679,6 +812,7 @@ export const apresentarCabecalho = (textos, analise, { fuso } = {}) => {
                 : preencher(textos.outros.tituloVarios, { total: contar(textos, demais.length) }),
             itens: outros.map((registro) => descreverOutro(textos, registro)),
           },
+    enderecos: CAMPOS_DE_ENDERECO.map((campo) => montarEndereco(textos, campo, analise.enderecos)),
     caminho: montarCaminho(textos, analise, fuso),
     avisos: montarAvisos(textos, analise),
   };

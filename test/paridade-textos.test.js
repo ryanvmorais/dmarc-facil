@@ -20,6 +20,7 @@ import { describe, it } from "node:test";
 import { METODOS, RESULTADOS } from "../public/js/cabecalho/autenticacao.js";
 import { MOTIVOS } from "../public/js/cabecalho/analise.js";
 import { SEM_ESPERA } from "../public/js/cabecalho/caminho.js";
+import { CAMPOS_DE_ENDERECO, RELACOES, SITUACOES } from "../public/js/cabecalho/enderecos.js";
 import { catalogosCabecalho, FERRAMENTAS } from "./ajudas/textos.js";
 
 // ---------------------------------------------------------------------------
@@ -183,6 +184,23 @@ describe("cobertura dos códigos da análise de cabeçalho", () => {
 
     it(`${idioma}: frase de cada motivo de recusa`, () => {
       assert.deepEqual(chaves(textos.recusa), [...MOTIVOS].sort());
+    });
+
+    it(`${idioma}: rótulo, situação e relação de cada campo de endereço`, () => {
+      const { rotulo, situacao, selo, relacao } = textos.enderecos;
+
+      assert.deepEqual(chaves(rotulo), [...CAMPOS_DE_ENDERECO].sort());
+      assert.deepEqual(chaves(situacao.ausente), [...CAMPOS_DE_ENDERECO].sort());
+      // Com um endereço só, quem fala é a relação.
+      assert.deepEqual([...chaves(situacao), "um"].sort(), [...SITUACOES].sort());
+      assert.deepEqual(chaves(selo), [...RELACOES].sort());
+      // O subdomínio tem uma frase para cada sentido.
+      assert.deepEqual(chaves(relacao), [...RELACOES, "subdominioInverso"].sort());
+      // O remetente não se compara com ele mesmo.
+      assert.deepEqual(
+        ["from", ...chaves(relacao.diferente)].sort(),
+        [...CAMPOS_DE_ENDERECO].sort(),
+      );
     });
 
     it(`${idioma}: frase de cada motivo de não haver espera`, () => {

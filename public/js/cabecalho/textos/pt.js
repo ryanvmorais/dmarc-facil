@@ -114,6 +114,8 @@ const explicacao = {
 export const textos = {
   // O formato dos números e dos horários na página.
   idioma: "pt-BR",
+  // O formato da data, um dos nomes do `dateStyle` do navegador.
+  formatoDaData: "short",
 
   // A palavra do selo. O ícone e a cor vêm do estado, em `apresentacao.js`.
   selo: {
@@ -144,6 +146,13 @@ export const textos = {
 
   // Como se junta uma lista: "a, b e c".
   lista: { virgula: ", ", final: " e " },
+
+  // Acima da frase principal, para a pessoa reconhecer de que e-mail se trata.
+  mensagem: {
+    completa: "Mensagem: “{assunto}”, de {data}",
+    soAssunto: "Mensagem: “{assunto}”",
+    soData: "Mensagem de {data}",
+  },
 
   // A frase principal. `{lista}` são os trechos acima, e `{metodos}`, os nomes dos que faltam.
   frase: {
@@ -225,6 +234,58 @@ export const textos = {
       "{frase}. Pode ter sido escrito no caminho ou pelo próprio remetente, por isso não entra no resultado acima.",
   },
 
+  // O cartão dos endereços. A relação entre os domínios nunca é dita como suspeita: os nomes não
+  // provam nada.
+  enderecos: {
+    rotulo: {
+      from: "Quem diz que enviou",
+      replyTo: "Para onde vai a sua resposta",
+      returnPath: "Para onde voltam os avisos de erro",
+    },
+    nomeExibido: "Nome exibido: {nome}",
+    remetente: {
+      comNome: "O nome “{nome}” é livre: quem envia escreve o que quiser. Olhe o endereço.",
+      semNome:
+        "O campo traz só o endereço, sem um nome. Ele também é escrito por quem envia: é o DMARC que confere o domínio.",
+    },
+    // O campo que não traz um endereço só.
+    situacao: {
+      ausente: {
+        from: "O texto colado não traz este campo. Toda mensagem tem um: pode ser que só parte do cabeçalho tenha sido copiada.",
+        replyTo:
+          "O texto colado não traz este campo. Sem ele, a resposta vai para o endereço do remetente.",
+        returnPath:
+          "O texto colado não traz este campo. Quem costuma escrevê-lo é o servidor que entrega a mensagem na caixa de entrada.",
+      },
+      repetido:
+        "O campo aparece {total} vezes, e cada programa de e-mail pode usar um. Por isso não foi comparado.",
+      varios: "O campo traz {total} endereços. Por isso não foi comparado.",
+      vazio: "Está vazio de propósito: é assim que os servidores marcam os avisos automáticos.",
+      ilegivel: "Não foi possível ler um endereço neste campo. Por isso não foi comparado.",
+    },
+    selo: {
+      mesmo: "Mesmo domínio",
+      subdominio: "Subdomínio",
+      diferente: "Domínio diferente",
+    },
+    relacao: {
+      mesmo: "É o mesmo domínio do remetente.",
+      subdominio: "`{dominio}` fica dentro de `{remetente}`, o domínio do remetente.",
+      subdominioInverso: "`{remetente}`, o domínio do remetente, fica dentro de `{dominio}`.",
+      diferente: {
+        replyTo:
+          "É outro domínio. É comum em newsletters e centrais de atendimento e, sozinho, não prova golpe. Antes de responder, confira esse endereço no site oficial da empresa.",
+        returnPath: "É outro domínio. É comum quando a empresa envia por um serviço de e-mail.",
+      },
+    },
+    semComparacao: {
+      dominio:
+        "O que vem depois do `@` não é um nome de domínio válido. Por isso não foi comparado.",
+      remetente:
+        "Não foi comparado: falta no `From` um endereço só, com um nome de domínio válido.",
+    },
+  },
+
   // O cartão do caminho. A espera e o total vêm com a duração pronta, ex.: "2 min 42 s".
   caminho: {
     nota: "Traço cheio: do servidor que registrou o resultado em diante. Tracejado: etapas anteriores, que podem ter sido escritas por quem enviou. Horários no fuso deste aparelho.",
@@ -239,8 +300,6 @@ export const textos = {
     deSemNome: "recebeu de {ip}, que não informou o nome",
     deNinguem: "não diz de quem recebeu",
     semHorario: "Sem horário",
-    // O formato da data, um dos nomes do `dateStyle` do navegador.
-    formatoDaData: "short",
     espera: "{duracao} depois",
     esperaDesconhecida: "Espera desconhecida",
     menosDeUmSegundo: "menos de 1 s",
@@ -266,6 +325,7 @@ export const textos = {
     linhas: "{total} linhas não foram reconhecidas e ficaram de fora.",
     assinaturas: "Mostrando {maximo} das {total} assinaturas DKIM.",
     outros: "Mostrando {maximo} dos {total} outros registros.",
+    enderecos: "Mostrando {maximo} dos {total} endereços do campo `{campo}`.",
     etapas: "Mostrando as {maximo} etapas mais recentes, de {total}.",
   },
 

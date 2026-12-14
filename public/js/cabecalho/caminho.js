@@ -193,6 +193,25 @@ const lerHorario = (texto) => {
   return Date.UTC(ano, mes, dia, Number(hora), Number(minuto) - fuso, Number(segundo));
 };
 
+/**
+ * @param {Parte[]} partes - As partes de um valor que formam um horário.
+ * @returns {string} O texto dele, sem os comentários.
+ */
+const montarHorario = (partes) =>
+  partes
+    .filter(({ tipo }) => tipo !== "comentario" && tipo !== "separador")
+    .map(({ texto, colada }) => (colada ? texto : ` ${texto}`))
+    .join("")
+    .trim();
+
+/**
+ * Lê o campo `Date`, com as mesmas regras do horário de uma etapa.
+ *
+ * @param {string} valor - O valor do campo, ex.: ``"Sat, 12 Dec 2026 09:14:03 -0300"``.
+ * @returns {number | null} O instante em UTC, ou ``null`` se não se lê.
+ */
+export const lerData = (valor) => lerHorario(montarHorario(separar(valor, "")));
+
 // ---------------------------------------------------------------------------
 // UM CAMPO
 // ---------------------------------------------------------------------------
@@ -268,15 +287,7 @@ const lerReceived = (valor) => {
   const corte = partes.findLastIndex(
     ({ tipo }, indice) => tipo === "separador" && indice < ultimoTexto,
   );
-  const horario =
-    corte === -1
-      ? ""
-      : partes
-          .slice(corte + 1)
-          .filter(({ tipo }) => tipo !== "comentario" && tipo !== "separador")
-          .map(({ texto, colada }) => (colada ? texto : ` ${texto}`))
-          .join("")
-          .trim();
+  const horario = corte === -1 ? "" : montarHorario(partes.slice(corte + 1));
   const instante = lerHorario(horario);
 
   // 2. Quem entregou. A palavra depois do `from` é sempre o nome, mesmo que seja `by`: ela vem de
