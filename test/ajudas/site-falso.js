@@ -75,6 +75,7 @@ const ROTAS = {
   "/js/entrada-pt.js": { arquivo: "js/entrada-pt.js", tipo: "text/javascript; charset=utf-8" },
   "/js/entrada-en.js": { arquivo: "js/entrada-en.js", tipo: "text/javascript; charset=utf-8" },
   "/css/pagina.css": { arquivo: "css/pagina.css", tipo: "text/css; charset=utf-8" },
+  "/css/verificacao.css": { arquivo: "css/verificacao.css", tipo: "text/css; charset=utf-8" },
   [`/fonts/${FONTE}`]: { arquivo: `fonts/${FONTE}`, tipo: "font/woff2" },
   "/robots.txt": { arquivo: "robots.txt", tipo: "text/plain; charset=utf-8" },
   "/sitemap.xml": { arquivo: "sitemap.xml", tipo: "application/xml" },

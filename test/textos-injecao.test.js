@@ -17,32 +17,13 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 
+import { importsDe } from "./ajudas/imports.js";
+
 const PASTA = new URL("../public/js/", import.meta.url);
 
 // ---------------------------------------------------------------------------
 // DETECTOR DE IMPORT
 // ---------------------------------------------------------------------------
-
-// Toda forma de importar: `import x from "a"` (também em várias linhas), `export { x } from "a"`,
-// `import "a"` só pelo efeito e `import("a")`.
-const PADRAO_IMPORT = /\b(?:from|import)\s*\(?\s*["']([^"']+)["']/g;
-
-/**
- * Tira os comentários, para que o `@typedef {import("...")}` do JSDoc (só tipo, nada é carregado)
- * não conte como import.
- *
- * @param {string} fonte - Código de um módulo.
- * @returns {string} O código sem comentários de bloco e sem linhas de comentário.
- */
-const semComentarios = (fonte) =>
-  fonte.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-
-/**
- * @param {string} fonte - Código de um módulo.
- * @returns {string[]} O caminho de cada import, como está escrito.
- */
-const importsDe = (fonte) =>
-  Array.from(semComentarios(fonte).matchAll(PADRAO_IMPORT), (achado) => achado[1] ?? "");
 
 /**
  * @param {string} fonte - Código de um módulo.

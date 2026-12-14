@@ -513,9 +513,10 @@ describe("conferirHospedagem: o que pede e como", () => {
         `${ENDERECO}en/`,
         `${ENDERECO}en`,
         `${ENDERECO}en/conferencia-caminho-inexistente/a/b`,
-        `${ENDERECO}css/pagina.css`,
         `${ENDERECO}js/entrada-pt.js`,
         `${ENDERECO}js/entrada-en.js`,
+        `${ENDERECO}css/pagina.css`,
+        `${ENDERECO}css/verificacao.css`,
         `${ENDERECO}fonts/${FONTE}`,
         `${ENDERECO}robots.txt`,
         `${ENDERECO}sitemap.xml`,
@@ -569,7 +570,7 @@ describe("conferirHospedagem: o que pede e como", () => {
         "public/fonts/ não tem nenhuma fonte .woff2 para conferir",
       );
       assert.equal(pedidos.filter((p) => p.url.includes("/fonts/")).length, 0);
-      assert.equal(pedidos.length, 13);
+      assert.equal(pedidos.length, 14);
     } finally {
       await rm(pasta, { recursive: true, force: true });
     }
@@ -609,30 +610,30 @@ describe("conferirHospedagem: cada página e cada arquivo", () => {
     });
   }
 
-  it("o CSS reescrito pela hospedagem", async () => {
-    const resultado = await conferir(async (url) =>
-      url.pathname === "/css/pagina.css"
-        ? resposta("body{}", 200, { "content-type": "text/css", "cache-control": REVALIDAR })
-        : undefined,
-    );
+  for (const folha of ["css/pagina.css", "css/verificacao.css"]) {
+    it(`${folha} reescrita pela hospedagem`, async () => {
+      const resultado = await conferir(async (url) =>
+        url.pathname === `/${folha}`
+          ? resposta("body{}", 200, { "content-type": "text/css", "cache-control": REVALIDAR })
+          : undefined,
+      );
 
-    assert.deepEqual(falhas(resultado), ["JavaScript e CSS"]);
-    assert.match(
-      detalheDe(resultado, "JavaScript e CSS") ?? "",
-      /^css\/pagina\.css: o corpo difere/,
-    );
-  });
+      assert.deepEqual(falhas(resultado), ["JavaScript e CSS"]);
+      const detalhe = detalheDe(resultado, "JavaScript e CSS") ?? "";
+      assert.ok(detalhe.startsWith(`${folha}: o corpo difere`), detalhe);
+    });
 
-  it("o CSS que não abre", async () => {
-    const resultado = await conferir(async (url) =>
-      url.pathname === "/css/pagina.css" ? new Error("ECONNRESET") : undefined,
-    );
+    it(`${folha} que não abre`, async () => {
+      const resultado = await conferir(async (url) =>
+        url.pathname === `/${folha}` ? new Error("ECONNRESET") : undefined,
+      );
 
-    assert.equal(
-      detalheDe(resultado, "JavaScript e CSS"),
-      "css/pagina.css: não foi possível abrir o endereço",
-    );
-  });
+      assert.equal(
+        detalheDe(resultado, "JavaScript e CSS"),
+        `${folha}: não foi possível abrir o endereço`,
+      );
+    });
+  }
 
   it("a entrada em inglês reescrita, e a em português que não abre", async () => {
     const resultado = await conferir(async (url) => {

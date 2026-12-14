@@ -1,0 +1,340 @@
+/*
+ * O que só a verificação de domínio usa (ADR-2 da spec 009): index.html e en/index.html.
+ *
+ * Carregada depois de `pagina.css`, que tem as fontes, os tokens, a base e os componentes comuns
+ * (cartão, selo, formulário); aqui nenhuma cor nova e nenhum token. Vale a mesma regra de lá: nada
+ * depende de `style=` no HTML (CSP), e estado é classe modificadora. RF e ADR citados abaixo são da
+ * spec 006.
+ *
+ * Estrutura do arquivo:
+ *   1. Título do resultado e linha de selos
+ *   2. Cartão de registro: cabeçalho, registro cru e espera
+ *   3. Achados e gravidades
+ *   4. Escada do DMARC
+ *   5. DKIM: seletores tentados e campo livre
+ *   6. Telas largas
+ */
+
+/* 1. Título do resultado e linha de selos */
+/* O título traz o domínio digitado, que não tem espaço onde quebrar: sem isto, um domínio longo
+   passa da tela do celular e a página rola de lado (WCAG 1.4.10). A margem de rolagem é o respiro
+   acima dele quando a página vai até o resultado (`irAoResultado`, em desenho.js). */
+.resultado-titulo {
+  font-size: 22px;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 12px;
+}
+
+/* A linha de selos abaixo do título (ADR-15): no celular, o nome sobre o selo, para os três
+ * caberem lado a lado; em tela larga, o nome ao lado do selo (seção 6). */
+.veredito {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.veredito li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.veredito-nome {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* 2. Cartão de registro: cabeçalho, registro cru e espera */
+.cartao-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* O registro TXT cru: quebra linha em qualquer ponto e nunca estoura a tela (RF-13). */
+.registro {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-family: var(--fonte-codigo);
+  font-size: 14px;
+  color: var(--cor-texto);
+  background: var(--cor-codigo-fundo);
+  overflow-wrap: anywhere;
+}
+
+/* Esqueleto do cartão em "verificando". A largura é classe, não `style=` (CSP). */
+.esqueleto {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--cor-borda);
+}
+
+.esqueleto-80 {
+  width: 80%;
+}
+
+.esqueleto-60 {
+  width: 60%;
+}
+
+/* O lugar de um selo da linha de selos: a mesma altura dele, para nada pular quando ele chega. */
+.veredito-espera {
+  width: 88px;
+  height: 22px;
+}
+
+/* 3. Achados e gravidades */
+.achados {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.achado {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--cor-borda);
+}
+
+.achado-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.achado-titulo {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.achado-explicacao {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--cor-texto-2);
+}
+
+.achado-acao {
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.achado-detalhe {
+  font-size: 14px;
+  color: var(--cor-texto-3);
+  overflow-wrap: anywhere;
+}
+
+/* O link do provedor no achado (`linkDoAchado`, em pagina.js): alinhado ao texto da ação, sem
+ * esticar na coluna, e com a mesma altura de toque dos outros links de documentação (o
+ * `.link-doc` de `pagina.css`). */
+.achado .link-doc {
+  align-self: flex-start;
+  padding-inline: 0;
+  font-size: 14px;
+}
+
+/* Gravidade em texto, para a cor nunca ser a única diferença (RF-08). */
+.gravidade {
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.gravidade-erro {
+  color: var(--selo-problema-texto);
+  background: var(--selo-problema-fundo);
+}
+
+.gravidade-aviso {
+  color: var(--selo-atencao-texto);
+  background: var(--selo-atencao-fundo);
+}
+
+.gravidade-info {
+  color: var(--selo-neutro-texto);
+  background: var(--selo-neutro-fundo);
+}
+
+/* 4. Escada do DMARC (interface C)
+ * O degrau atual tem borda cheia e o próximo, tracejada: a forma, e não só a cor, marca
+ * "você está aqui" e "Próximo passo" (RF-03). */
+.escada {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.degrau {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--cor-cartao);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-controle);
+}
+
+.degrau-atual {
+  background: var(--cor-marca-fundo);
+  border: 2px solid var(--cor-marca);
+}
+
+.degrau-proximo {
+  border: 1px dashed var(--cor-marca);
+}
+
+.degrau-numero {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cor-texto-2);
+  background: var(--cor-borda);
+}
+
+.degrau-atual .degrau-numero {
+  color: #ffffff;
+  background: var(--cor-marca);
+}
+
+.degrau-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.degrau-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.degrau-titulo {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.degrau-resumo {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--cor-texto-2);
+}
+
+.degrau-acao {
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.etiqueta {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--cor-marca);
+}
+
+.ressalvas {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--selo-atencao-texto);
+}
+
+/* 5. DKIM: seletores tentados e campo livre */
+.lista-seletores {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.lista-seletores li {
+  overflow-wrap: anywhere;
+}
+
+/* As chaves achadas em mais de um seletor (`desenharCartao`, em pagina.js), logo abaixo do
+ * resumo: mais perto dele que o resto do cartão, porque completam a mesma frase. */
+.lista-chaves {
+  margin-top: -4px;
+}
+
+.titulo-orientacoes {
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.recusados {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--selo-problema-texto);
+}
+
+.seletores-extras {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--cor-borda);
+}
+
+/* 6. Telas largas
+ * Os mesmos 720 px de `pagina.css`. */
+@media (min-width: 720px) {
+  .resultado-titulo {
+    font-size: 24px;
+  }
+
+  .veredito {
+    gap: 8px 24px;
+  }
+
+  .veredito li {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .degrau {
+    gap: 14px;
+    padding: 14px 16px;
+  }
+
+  .degrau-resumo,
+  .degrau-acao {
+    line-height: 1.5;
+  }
+
+  .cartao-mailvigil {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .cartao-mailvigil .botao {
+    flex: none;
+  }
+
+  .seletores-extras .botao-secundario {
+    align-self: flex-start;
+  }
+}

@@ -1,7 +1,8 @@
 /*
- * Folha de estilo do DMARC Fácil (spec 006): serve index.html e 404.html.
+ * Folha comum do DMARC Fácil (spec 006): serve todas as páginas, nos dois idiomas. O que só a
+ * verificação de domínio usa está em `verificacao.css` (ADR-2 da spec 009).
  *
- * Folha comum, escrita à mão, sem build. Duas regras de segurança moldam o arquivo: a
+ * Escrita à mão, sem build. Duas regras de segurança moldam o arquivo: a
  * Content-Security-Policy das páginas tem `style-src 'self'`, então nada aqui depende de
  * `style=` no HTML (largura de esqueleto, cor de selo e o resto são classes); e a página
  * não pede nada fora do próprio domínio, então as fontes são locais e não há `@import`.
@@ -12,17 +13,17 @@
  *   2. Tokens (custom properties), claros e escuros
  *   3. Base
  *   4. Cabeçalho, apresentação e formulário
- *   5. Cartões, selos e achados
- *   6. Escada do DMARC
- *   7. DKIM: seletores tentados e campo livre
- *   8. Apoio, rodapé, 404 e utilitários
- *   9. Telas largas e movimento reduzido
+ *   5. Cartões e selos
+ *   6. Apoio, rodapé, 404 e utilitários
+ *   7. Telas largas e movimento reduzido
  */
 
 /* 1. Fontes locais
  * Self-hosting: nenhuma requisição ao Google Fonts (privacidade e CSP `font-src 'self'`).
  * `font-display: swap` mostra o texto na fonte do sistema até a nossa chegar (sem FOIT).
- * Só o subconjunto latino, 15 KB e 7 KB (a mono, reduzida a ASCII e Latin-1, sem ligaduras). A licença OFL de cada uma está ao lado. */
+ * Só o subconjunto latino, 11 KB e 7 KB: a Sora, com o Latin-1 e a pontuação tipográfica
+ * (`test/fonte-dos-titulos.test.js`); a mono, sem ligaduras. O comando está em `docs/stack.md` e a
+ * licença OFL de cada uma, ao lado dela. */
 @font-face {
   font-family: "Sora";
   font-style: normal;
@@ -443,40 +444,11 @@ a {
   margin-top: 4px;
 }
 
-/* 5. Cartões, selos e achados */
+/* 5. Cartões e selos */
 .resultado {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-/* O título traz o domínio digitado, que não tem espaço onde quebrar: sem isto, um domínio longo
-   passa da tela do celular e a página rola de lado (WCAG 1.4.10). A margem de rolagem é o respiro
-   acima dele quando a página vai até o resultado (`irAoResultado`, em pagina.js). */
-.resultado-titulo {
-  font-size: 22px;
-  overflow-wrap: anywhere;
-  scroll-margin-top: 12px;
-}
-
-/* A linha de selos abaixo do título (ADR-15): no celular, o nome sobre o selo, para os três
- * caberem lado a lado; em tela larga, o nome ao lado do selo (seção 9). */
-.veredito {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}
-
-.veredito li {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-
-.veredito-nome {
-  font-size: 14px;
-  font-weight: 600;
 }
 
 .cartao {
@@ -493,13 +465,6 @@ a {
   font-size: 18px;
 }
 
-.cartao-cabecalho {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 .resumo {
   font-size: 16px;
   line-height: 1.45;
@@ -507,17 +472,6 @@ a {
 
 .resumo-suave {
   color: var(--cor-texto-2);
-}
-
-/* O registro TXT cru: quebra linha em qualquer ponto e nunca estoura a tela (RF-13). */
-.registro {
-  padding: 10px 12px;
-  border-radius: 8px;
-  font-family: var(--fonte-codigo);
-  font-size: 14px;
-  color: var(--cor-texto);
-  background: var(--cor-codigo-fundo);
-  overflow-wrap: anywhere;
 }
 
 .selo {
@@ -555,198 +509,7 @@ a {
   background: var(--selo-neutro-fundo);
 }
 
-/* Esqueleto do cartão em "verificando". A largura é classe, não `style=` (CSP). */
-.esqueleto {
-  height: 12px;
-  border-radius: 6px;
-  background: var(--cor-borda);
-}
-
-.esqueleto-80 {
-  width: 80%;
-}
-
-.esqueleto-60 {
-  width: 60%;
-}
-
-/* O lugar de um selo da linha de selos: a mesma altura dele, para nada pular quando ele chega. */
-.veredito-espera {
-  width: 88px;
-  height: 22px;
-}
-
-.achados {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.achado {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-top: 10px;
-  border-top: 1px solid var(--cor-borda);
-}
-
-.achado-linha {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.achado-titulo {
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.achado-explicacao {
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--cor-texto-2);
-}
-
-.achado-acao {
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.achado-detalhe {
-  font-size: 14px;
-  color: var(--cor-texto-3);
-  overflow-wrap: anywhere;
-}
-
-/* O link do provedor no achado (`linkDoAchado`, em pagina.js): alinhado ao texto da ação, sem
- * esticar na coluna, e com a mesma altura de toque dos outros links de documentação (o
- * `.link-doc` da seção 7). */
-.achado .link-doc {
-  align-self: flex-start;
-  padding-inline: 0;
-  font-size: 14px;
-}
-
-/* Gravidade em texto, para a cor nunca ser a única diferença (RF-08). */
-.gravidade {
-  padding: 0 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.gravidade-erro {
-  color: var(--selo-problema-texto);
-  background: var(--selo-problema-fundo);
-}
-
-.gravidade-aviso {
-  color: var(--selo-atencao-texto);
-  background: var(--selo-atencao-fundo);
-}
-
-.gravidade-info {
-  color: var(--selo-neutro-texto);
-  background: var(--selo-neutro-fundo);
-}
-
-/* 6. Escada do DMARC (interface C)
- * O degrau atual tem borda cheia e o próximo, tracejada: a forma, e não só a cor, marca
- * "você está aqui" e "Próximo passo" (RF-03). */
-.escada {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.degrau {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
-  background: var(--cor-cartao);
-  border: 1px solid var(--cor-borda);
-  border-radius: var(--raio-controle);
-}
-
-.degrau-atual {
-  background: var(--cor-marca-fundo);
-  border: 2px solid var(--cor-marca);
-}
-
-.degrau-proximo {
-  border: 1px dashed var(--cor-marca);
-}
-
-.degrau-numero {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--cor-texto-2);
-  background: var(--cor-borda);
-}
-
-.degrau-atual .degrau-numero {
-  color: #ffffff;
-  background: var(--cor-marca);
-}
-
-.degrau-corpo {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.degrau-linha {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.degrau-titulo {
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.degrau-resumo {
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--cor-texto-2);
-}
-
-.degrau-acao {
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.etiqueta {
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  color: #ffffff;
-  background: var(--cor-marca);
-}
-
-.ressalvas {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--selo-atencao-texto);
-}
-
-/* 7. DKIM: seletores tentados e campo livre */
+/* Lista recolhida dentro de um cartão (`details`): o resumo é o alvo de toque. */
 .tentados summary {
   display: flex;
   align-items: center;
@@ -755,29 +518,6 @@ a {
   font-weight: 600;
   color: var(--cor-marca-escura);
   cursor: pointer;
-}
-
-.lista-seletores {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 14px;
-}
-
-.lista-seletores li {
-  overflow-wrap: anywhere;
-}
-
-/* As chaves achadas em mais de um seletor (`desenharCartao`, em pagina.js), logo abaixo do
- * resumo: mais perto dele que o resto do cartão, porque completam a mesma frase. */
-.lista-chaves {
-  margin-top: -4px;
-}
-
-.titulo-orientacoes {
-  margin: 8px 0 0;
-  font-size: 14px;
-  font-weight: 700;
 }
 
 .link-doc {
@@ -791,26 +531,10 @@ a {
   padding-inline: 0;
 }
 
-.recusados {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 14px;
-  color: var(--selo-problema-texto);
-}
-
-.seletores-extras {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 6px;
-  border-top: 1px solid var(--cor-borda);
-}
-
-/* 8. Apoio, rodapé, 404 e utilitários
+/* 6. Apoio, rodapé, 404 e utilitários
  * O apoio reaproveita `.cartao` (borda e fundo já têm token escuro) e só acrescenta a
  * separação do formulário e a grade. O rodapé tem a mesma largura do cabeçalho (1120 px),
- * com borda no topo; as duas pontas só se separam em tela larga (seção 9). */
+ * com borda no topo; as duas pontas só se separam em tela larga (seção 7). */
 .apoio {
   display: flex;
   flex-direction: column;
@@ -921,7 +645,7 @@ a {
   border: 0;
 }
 
-/* 9. Telas largas e movimento reduzido
+/* 7. Telas largas e movimento reduzido
  * Coluna única de 720 px, a mesma ordem do celular (ADR-3). */
 @media (min-width: 720px) {
   .topo-interno {
@@ -1000,52 +724,16 @@ a {
     gap: 14px;
   }
 
-  .resultado-titulo,
   .apoio h2 {
     font-size: 24px;
-  }
-
-  .veredito {
-    gap: 8px 24px;
-  }
-
-  .veredito li {
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
   }
 
   .cartao {
     padding: 20px;
   }
 
-  .degrau {
-    gap: 14px;
-    padding: 14px 16px;
-  }
-
-  .degrau-resumo,
-  .degrau-acao {
-    line-height: 1.5;
-  }
-
-  .cartao-mailvigil {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-  }
-
-  .cartao-mailvigil .botao {
-    flex: none;
-  }
-
   /* Botão de cartão: no celular ocupa a largura (alvo de toque); em tela larga, o do texto. */
   .cartao .botao-secundario {
-    align-self: flex-start;
-  }
-
-  .seletores-extras .botao-secundario {
     align-self: flex-start;
   }
 
