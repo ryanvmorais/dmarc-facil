@@ -260,7 +260,7 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px;
   max-width: 1120px;
   margin-inline: auto;
   padding-inline: 16px;
@@ -314,8 +314,11 @@ a {
   fill: var(--cor-logo);
 }
 
+/* O nome não parte em duas linhas: a 320 px ele cabe ao lado do seletor de idioma com o `gap` de
+ * 8 px do `.topo-interno`. */
 .marca-nome {
   font-size: 22px;
+  white-space: nowrap;
 }
 
 .principal {
@@ -448,10 +451,32 @@ a {
 }
 
 /* O título traz o domínio digitado, que não tem espaço onde quebrar: sem isto, um domínio longo
-   passa da tela do celular e a página rola de lado (WCAG 1.4.10). */
+   passa da tela do celular e a página rola de lado (WCAG 1.4.10). A margem de rolagem é o respiro
+   acima dele quando a página vai até o resultado (`irAoResultado`, em pagina.js). */
 .resultado-titulo {
   font-size: 22px;
   overflow-wrap: anywhere;
+  scroll-margin-top: 12px;
+}
+
+/* A linha de selos abaixo do título (ADR-15): no celular, o nome sobre o selo, para os três
+ * caberem lado a lado; em tela larga, o nome ao lado do selo (seção 9). */
+.veredito {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.veredito li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.veredito-nome {
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .cartao {
@@ -543,6 +568,12 @@ a {
 
 .esqueleto-60 {
   width: 60%;
+}
+
+/* O lugar de um selo da linha de selos: a mesma altura dele, para nada pular quando ele chega. */
+.veredito-espera {
+  width: 88px;
+  height: 22px;
 }
 
 .achados {
@@ -972,6 +1003,16 @@ a {
   .resultado-titulo,
   .apoio h2 {
     font-size: 24px;
+  }
+
+  .veredito {
+    gap: 8px 24px;
+  }
+
+  .veredito li {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
   }
 
   .cartao {

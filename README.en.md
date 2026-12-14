@@ -13,7 +13,7 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/dmarc-facil-dmarc-spf-dkim-checker-hero-en.png">
-  <img alt="DMARC Fácil animation in five steps: typing example.com, clicking Check, the wait for the three lookups, the DMARC ladder at p=quarantine with the next step at p=reject and the SPF card with the +all error" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-demo-en.gif">
+  <img alt="DMARC Fácil animation in five steps: typing example.com, clicking Check, the wait for the three lookups, the three badges and the DMARC ladder at p=quarantine with the next step at p=reject and the SPF card with the +all error" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-demo-en.gif">
 </picture>
 
 _A check from start to finish on the real page, running this repository's code, with an example domain (`example.com`, with DNS records set up to show each kind of alert)._
@@ -27,7 +27,7 @@ It is built for site owners, developers and small agencies who work in Portugues
 <details>
 <summary>See the whole result page</summary>
 
-![DMARC, SPF and DKIM checker: DMARC Fácil result for example.com, with the DMARC ladder (domain at p=quarantine, next step at p=reject, pct=50 caveat) and the DMARC (Attention, with a warning), SPF (Problem, with an error) and DKIM (OK, with an information note and the keys of two selectors) cards](docs/images/dmarc-facil-dmarc-spf-dkim-checker-full-page-en.png)
+![DMARC, SPF and DKIM checker: DMARC Fácil result for example.com, with the three badges at the top, the DMARC ladder (domain at p=quarantine, next step at p=reject, pct=50 caveat) and the DMARC (Attention, with a warning), SPF (Problem, with an error) and DKIM (OK, with an information note and the keys of two selectors) cards](docs/images/dmarc-facil-dmarc-spf-dkim-checker-full-page-en.png)
 
 _The whole page with an example domain (`example.com`, with records set up to show each kind of alert): DMARC is at `p=quarantine` with `pct=50` (warning), SPF ends in `+all` (error) and DKIM has a 1024-bit key from Resend, which the provider does not let you change (information)._
 
@@ -44,7 +44,7 @@ How the tool was built, one step at a time, is in [`specs/`](specs/) (in Portugu
 
 ## How to read the result
 
-The page shows three cards, one for each record (DMARC, SPF and DKIM), and the DMARC ladder. Each card carries a badge with a word, so that color is not the only clue. The words below are those of the Portuguese page; the English page uses OK, Attention, Problem and Not checked:
+The page shows three cards, one for each record (DMARC, SPF and DKIM), and the DMARC ladder. Each card carries a badge with a word, so that color is not the only clue, and the three badges appear together at the top of the result. The words below are those of the Portuguese page; the English page uses OK, Attention, Problem and Not checked:
 
 <img alt="DMARC Fácil: the four badges of a card, OK, Atenção, Problema and Não verificado, each with an icon, a word and a color" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-badges.png" width="392">
 

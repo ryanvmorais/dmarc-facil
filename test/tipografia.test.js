@@ -85,6 +85,11 @@ describe("tipografia da página", () => {
     assert.match(regra(".palavra-inteira"), /white-space: nowrap;/);
   });
 
+  it("o nome da marca fica em uma linha, ao lado do seletor de idioma", () => {
+    // Até 322 px de largura, o nome partia em duas linhas e o cabeçalho crescia 22 px.
+    assert.match(regra(".marca-nome"), /white-space: nowrap;/);
+  });
+
   it("títulos, parágrafos e itens evitam a palavra sozinha na última linha", () => {
     assert.match(regra("h1,\nh2,\nh3,\np,\nli,\nsummary"), /text-wrap: pretty;/);
   });

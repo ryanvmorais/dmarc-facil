@@ -20,6 +20,7 @@ import {
   apresentarDkim,
   apresentarDmarc,
   apresentarSpf,
+  apresentarVeredito,
   cortarTexto,
   lerSeletoresDigitados,
   mensagemDeFalha,
@@ -454,6 +455,35 @@ describe("apresentarSpf", () => {
     }
   });
 
+  it("todo SPF com selo Problema diz o que fazer, nos dois idiomas", async () => {
+    for (const [idioma, catalogo] of Object.entries(catalogos)) {
+      const ausente = apresentarSpf(catalogo, await estadoSpf({}));
+      const multiplos = apresentarSpf(
+        catalogo,
+        await estadoSpf({ [DOMINIO]: ["v=spf1 -all", "v=spf1 ~all"] }),
+      );
+      const invalido = apresentarSpf(
+        catalogo,
+        await estadoSpf({ [DOMINIO]: ["v=spf1 foo:bar -all"] }),
+      );
+
+      assert.equal(ausente.acao, catalogo.interface.spf.acaoAusente.texto, idioma);
+      assert.equal(multiplos.acao, catalogo.interface.spf.acaoMultiplos.texto, idioma);
+      // O inválido já tem um achado com a ação: repeti-la no resumo seria dizer duas vezes.
+      assert.equal(invalido.acao, undefined, idioma);
+      assert.ok(
+        invalido.achados.some((achado) => achado.acao !== ""),
+        idioma,
+      );
+    }
+  });
+
+  it("SPF válido não leva a ação de publicar", async () => {
+    const cartao = apresentarSpf(textos, await estadoSpf({ [DOMINIO]: ["v=spf1 -all"] }));
+
+    assert.equal(cartao.acao, undefined);
+  });
+
   it("falha da raiz: não verificado, com a causa", async () => {
     const cartao = apresentarSpf(textos, await estadoSpf({ [DOMINIO]: "FALHA" }));
 
@@ -801,5 +831,40 @@ describe("rodapeDosResolvedores", () => {
     const estado = verificacao(falha("spf", "x"), falha("dkim", "x"), falha("dmarc", "x"));
 
     assert.equal(rodapeDosResolvedores(textos, estado), null);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// LINHA DE SELOS
+// ---------------------------------------------------------------------------
+
+describe("apresentarVeredito", () => {
+  it("repete o nome e o selo de cada cartão, na mesma ordem", async () => {
+    const cartoes = [
+      apresentarDmarc(textos, estadoDmarc([DMARC_NONE])),
+      apresentarSpf(textos, await estadoSpf({})),
+      apresentarDkim(textos, await estadoDkim(["google"], {})),
+    ];
+    const itens = apresentarVeredito(cartoes);
+
+    assert.deepEqual(
+      itens.map((item) => [item.titulo, item.selo?.estado]),
+      [
+        ["DMARC", "atencao"],
+        ["SPF", "problema"],
+        ["DKIM", "atencao"],
+      ],
+    );
+    itens.forEach((item, indice) => assert.equal(item.selo, cartoes[indice]?.selo));
+  });
+
+  it("parte em verificação vem sem selo, e a que falhou vem como não verificada", () => {
+    const itens = apresentarVeredito([
+      apresentarSpf(textos, verificando("spf")),
+      apresentarSpf(textos, falha("spf", "resolvedores-indisponiveis")),
+    ]);
+
+    assert.equal(itens[0]?.selo, null);
+    assert.equal(itens[1]?.selo?.estado, "nao-verificado");
   });
 });

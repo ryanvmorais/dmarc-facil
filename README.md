@@ -13,7 +13,7 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/dmarc-facil-dmarc-spf-dkim-checker-hero.png">
-  <img alt="Animação do DMARC Fácil em cinco passos: digitar example.com, clicar em Verificar, a espera das três consultas, a escada do DMARC em p=quarantine com o próximo passo em p=reject e o cartão do SPF com o erro do +all" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-demo.gif">
+  <img alt="Animação do DMARC Fácil em cinco passos: digitar example.com, clicar em Verificar, a espera das três consultas, os três selos e a escada do DMARC em p=quarantine com o próximo passo em p=reject e o cartão do SPF com o erro do +all" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-demo.gif">
 </picture>
 
 _Uma verificação do começo ao fim na página real, rodando o código deste repositório, com um domínio de exemplo (`example.com`, com registros DNS montados para mostrar cada tipo de alerta)._
@@ -27,7 +27,7 @@ Ele é feito para donos de site, desenvolvedores e agências pequenas, no Brasil
 <details>
 <summary>Ver a página inteira do resultado</summary>
 
-![Verificador de DMARC, SPF e DKIM: resultado do DMARC Fácil para example.com, com a escada do DMARC (domínio em p=quarantine, próximo passo em p=reject, ressalva de pct=50) e os cartões de DMARC (Atenção, com um aviso), SPF (Problema, com um erro) e DKIM (OK, com uma informação e as chaves de dois seletores)](docs/images/dmarc-facil-dmarc-spf-dkim-checker-full-page.png)
+![Verificador de DMARC, SPF e DKIM: resultado do DMARC Fácil para example.com, com os três selos no topo, a escada do DMARC (domínio em p=quarantine, próximo passo em p=reject, ressalva de pct=50) e os cartões de DMARC (Atenção, com um aviso), SPF (Problema, com um erro) e DKIM (OK, com uma informação e as chaves de dois seletores)](docs/images/dmarc-facil-dmarc-spf-dkim-checker-full-page.png)
 
 _A página inteira com um domínio de exemplo (`example.com`, com registros montados para mostrar cada tipo de alerta): o DMARC está em `p=quarantine` com `pct=50` (aviso), o SPF termina em `+all` (erro) e o DKIM tem uma chave de 1024 bits do Resend, que o provedor não deixa trocar (informação)._
 
@@ -44,7 +44,7 @@ Como a ferramenta foi construída, uma etapa por vez, está em [`specs/`](specs/
 
 ## Como ler o resultado
 
-A página mostra três cartões, um para cada registro (DMARC, SPF e DKIM), e a escada do DMARC. Cada cartão leva um selo com uma palavra, para que a cor não seja a única pista:
+A página mostra três cartões, um para cada registro (DMARC, SPF e DKIM), e a escada do DMARC. Cada cartão leva um selo com uma palavra, para que a cor não seja a única pista, e os três selos aparecem juntos no topo do resultado:
 
 <img alt="DMARC Fácil: os quatro selos de um cartão, OK, Atenção, Problema e Não verificado, cada um com um ícone, uma palavra e uma cor" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-badges.png" width="392">
 

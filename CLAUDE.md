@@ -96,7 +96,7 @@ public/                  # o site: é o que vai para a hospedagem, sem build
       resolver.js        # textoDoAchado(textos, achado) e textoDoMotivo(textos, recusa): o código vira frase, com a guarda de código sem entrada
       tipos.js           # só typedef: `Textos` (o tipo do catálogo vem do português) e a forma de cada texto
     preencher.js         # preencher: troca {nome} pelo valor nos textos do catálogo (puro)
-    apresentacao.js      # cartões de DMARC, SPF e DKIM prontos para desenhar, seletores digitados, anúncios (puro)
+    apresentacao.js      # cartões de DMARC, SPF e DKIM prontos para desenhar, linha de selos, seletores digitados, anúncios (puro)
     endereco.js          # ?dominio= do endereço compartilhável e `montarEnderecoIdioma` (a base do link de idioma mais o texto do campo, codificado; puro: preenche o campo, não verifica)
     verificador.js       # criarVerificador: as três partes em paralelo, descarta a verificação anterior (consulta injetada)
     dom.js               # criar, urlHttps: o único jeito de um texto virar nó (lista fixa de tags e atributos)
