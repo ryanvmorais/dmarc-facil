@@ -11,6 +11,9 @@
  * Roda no `deploy.yml`, depois do deploy, e à mão com `pnpm hospedagem:conferir`. O endereço vem
  * da rota do `wrangler.json`, a fonte única (ADR-2). Falha deixa o run vermelho; o deploy já
  * feito não é desfeito sozinho (ADR-6). A rede entra por parâmetro para os testes não a usarem.
+ *
+ * Com `--aguardar`, como no `deploy.yml`, repete a conferência por até um minuto: logo depois de
+ * publicar, a hospedagem ainda responde com a versão anterior por alguns segundos.
  */
 
 // @ts-check
@@ -30,6 +33,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 // Um site de arquivos estáticos que não responde em 20 segundos está fora do ar.
 const TEMPO_LIMITE_MS = 20_000;
+// Com `--aguardar`: por quanto tempo repetir a conferência, e a pausa entre uma e outra.
+const PRAZO_DA_PUBLICACAO_MS = 60_000;
+const PAUSA_MS = 5_000;
 // Identifica o robô para quem lê o log da hospedagem.
 const AGENTE = "dmarc-facil-conferir-hospedagem (+https://github.com/ryanvmorais/dmarc-facil)";
 // Um caminho que não existe em `public/` e é aninhado, para provar a 404 em qualquer nível.
@@ -508,22 +514,68 @@ export const conferirHospedagem = async ({ endereco, pasta, buscar = fetch }) =>
 };
 
 // ---------------------------------------------------------------------------
+// ESPERA DA PUBLICAÇÃO
+// ---------------------------------------------------------------------------
+
+/**
+ * Repete a conferência inteira até ela passar ou o prazo acabar. Um defeito de verdade continua
+ * lá no fim do prazo e reprova do mesmo jeito; o que some é a versão anterior, ainda servida
+ * segundos depois do deploy.
+ *
+ * O prazo é de relógio, e não de tentativas: com o site fora do ar, cada conferência pode levar
+ * minutos.
+ *
+ * @param {() => Promise<ResultadoConferencia>} conferir - Uma conferência completa.
+ * @param {object} [opcoes] - O que os testes trocam.
+ * @param {number} [opcoes.prazoMs] - Depois deste tempo, nenhuma conferência nova começa.
+ * @param {number} [opcoes.pausaMs] - A pausa entre uma conferência e a seguinte.
+ * @param {(ms: number) => Promise<unknown>} [opcoes.esperar] - A pausa em si.
+ * @param {() => number} [opcoes.agora] - O relógio, em milissegundos.
+ * @param {(falhas: Verificacao[]) => void} [opcoes.avisar] - Recebe o que falhou antes de cada
+ *   pausa.
+ * @returns {Promise<ResultadoConferencia>} A conferência que passou, ou a última.
+ */
+export const repetirAtePassar = async (
+  conferir,
+  {
+    prazoMs = PRAZO_DA_PUBLICACAO_MS,
+    pausaMs = PAUSA_MS,
+    esperar = (ms) => new Promise((resolver) => setTimeout(resolver, ms)),
+    agora = () => Date.now(),
+    avisar = () => {},
+  } = {},
+) => {
+  const fim = agora() + prazoMs;
+  let resultadoAtual = await conferir();
+  while (!resultadoAtual.ok && agora() + pausaMs <= fim) {
+    avisar(resultadoAtual.verificacoes.filter((v) => !v.ok));
+    await esperar(pausaMs);
+    resultadoAtual = await conferir();
+  }
+  return resultadoAtual;
+};
+
+// ---------------------------------------------------------------------------
 // EXECUÇÃO
 // ---------------------------------------------------------------------------
 
 /**
  * Roda a conferência, imprime o resultado, escreve o resumo do run e define o código de saída:
- * 1 se alguma verificação falhou, 0 se todas passaram.
+ * 1 se alguma verificação falhou, 0 se todas passaram. Com `--aguardar`, só o resultado final
+ * conta: o que falhou antes sai no log, sem virar anotação de erro.
  */
 const principal = async () => {
   const raiz = fileURLToPath(new URL("../", import.meta.url));
   const endereco = await enderecoDaRota(raiz);
-  const { ok, verificacoes } = await conferirHospedagem({
-    endereco,
-    pasta: join(raiz, "public"),
-  });
+  const conferir = () => conferirHospedagem({ endereco, pasta: join(raiz, "public") });
 
   console.log(`Conferindo ${endereco}`);
+  const { ok, verificacoes } = process.argv.includes("--aguardar")
+    ? await repetirAtePassar(conferir, {
+        avisar: (falhas) =>
+          console.log(`Ainda não passou, nova tentativa: ${falhas.map((v) => v.nome).join(", ")}`),
+      })
+    : await conferir();
   for (const v of verificacoes) {
     console.log(`${v.ok ? "✔" : "✖"} ${v.nome}: ${v.detalhe}`);
     if (!v.ok) {

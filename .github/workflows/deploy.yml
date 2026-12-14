@@ -114,9 +114,11 @@ jobs:
       # Os dois passos seguintes rodam mesmo que o anterior falhe, para o resumo mostrar tudo de
       # uma vez. O deploy ruim não é desfeito sozinho (ADR-6): o caminho de volta é reverter o
       # commit na `main`, que republica o estado anterior.
+      # `--aguardar` repete a conferência por até um minuto: nos primeiros segundos a hospedagem
+      # ainda responde com a versão anterior.
       - name: Conferir o que está no ar
         if: ${{ !cancelled() && steps.deploy.outcome == 'success' }}
-        run: node scripts/conferir-hospedagem.mjs
+        run: node scripts/conferir-hospedagem.mjs --aguardar
 
       - name: Medir o endereço real no celular
         if: ${{ !cancelled() && steps.deploy.outcome == 'success' }}

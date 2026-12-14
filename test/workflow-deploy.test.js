@@ -271,7 +271,7 @@ describe("deploy.yml: ferramentas e concorrência", () => {
   });
 
   it("confere o que está no ar e mede os dois modos depois de publicar", () => {
-    assert.match(deploy, /run: node scripts\/conferir-hospedagem\.mjs/);
+    assert.match(deploy, /run: node scripts\/conferir-hospedagem\.mjs --aguardar$/m);
     assert.match(deploy, /--config=\.github\/lighthouse\/producao-mobile\.json/);
     assert.match(deploy, /--config=\.github\/lighthouse\/producao-desktop\.json/);
     assert.ok(
