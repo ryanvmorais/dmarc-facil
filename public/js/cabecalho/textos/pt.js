@@ -147,6 +147,21 @@ export const textos = {
   // Como se junta uma lista: "a, b e c".
   lista: { virgula: ", ", final: " e " },
 
+  // O que "Ver um exemplo" põe no campo. É fictício: só domínios e IPs reservados para
+  // documentação. Nos dois idiomas mudam só o nome e o assunto (ADR-15).
+  exemplo: [
+    "Return-Path: <retorno@example.net>",
+    "Authentication-Results: mx.example.org;\n spf=pass smtp.mailfrom=retorno@example.net;\n dkim=pass header.d=example.net header.s=loja1;\n dmarc=fail (p=none) header.from=example.com",
+    "Received: from relay.example.net (relay.example.net [203.0.113.8])\n by mx.example.org with ESMTPS id 7f3k2;\n Sat, 12 Dec 2026 12:16:49 +0000",
+    "Received: from smtp.example.net (smtp.example.net [198.51.100.23])\n by relay.example.net with ESMTPS id 4c9x1;\n Sat, 12 Dec 2026 09:16:47 -0300",
+    "Received: from pc-loja.example.net ([192.0.2.44])\n by smtp.example.net with ESMTPSA id 1a8d7;\n Sat, 12 Dec 2026 12:14:05 +0000",
+    'From: "Loja Exemplo" <avisos@example.com>',
+    "Reply-To: atendimento@example.net",
+    "To: voce@example.org",
+    "Subject: =?UTF-8?Q?Confirme_o_endere=C3=A7o_de_entrega?=",
+    "Date: Sat, 12 Dec 2026 09:14:03 -0300",
+  ].join("\n"),
+
   // Acima da frase principal, para a pessoa reconhecer de que e-mail se trata.
   mensagem: {
     completa: "Mensagem: “{assunto}”, de {data}",
@@ -189,11 +204,18 @@ export const textos = {
     semNome: "Sem o nome do servidor, não dá para saber quem escreveu este resultado.",
   },
 
+  // O título de cada cartão do resultado.
+  cartoes: {
+    registros: "O que foi registrado",
+    enderecos: "Os endereços do remetente",
+    caminho: "O caminho da mensagem",
+  },
+
   quemAfirma: {
     comNome:
       "Este resultado só vale se `{servidor}` for o servidor do seu provedor de e-mail. Quem envia também consegue escrever um registro desses na mensagem.",
     semNome:
-      "Este resultado só valeria com o nome do servidor do seu provedor de e-mail. Quem envia também consegue escrever um registro desses na mensagem.",
+      "Este resultado só vale se foi escrito pelo seu provedor de e-mail, e o registro não traz o nome do servidor para conferir. Quem envia também consegue escrever um registro desses na mensagem.",
   },
 
   explicacao,
@@ -295,8 +317,8 @@ export const textos = {
       "O texto não traz o nome de um servidor que tenha registrado o resultado. Todas as etapas podem ter sido escritas por quem enviou. Horários no fuso deste aparelho.",
     vazio: "O texto colado não traz o caminho da mensagem (nenhum campo `Received`).",
     semNome: "Servidor não identificado",
-    de: "recebeu de {de} ({ip})",
-    deSemIp: "recebeu de {de}",
+    de: "recebeu de `{de}` ({ip})",
+    deSemIp: "recebeu de `{de}`",
     deSemNome: "recebeu de {ip}, que não informou o nome",
     deNinguem: "não diz de quem recebeu",
     semHorario: "Sem horário",

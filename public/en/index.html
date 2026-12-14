@@ -72,7 +72,7 @@
          Logo A (escudo com olho) e o nome. O <path> é o mesmo de docs/images/ (um teste
          compara); fill-rule é atributo porque style= não passa na CSP.
          ============================================================ -->
-    <header class="topo">
+    <header class="topo topo-com-abas">
       <div class="topo-interno">
         <a class="marca" href="/">
           <svg viewBox="2 1 40 50" width="29" height="36" aria-hidden="true" focusable="false">
@@ -84,6 +84,12 @@
           </svg>
           <span class="titulo marca-nome">DMARC Fácil</span>
         </a>
+        <!-- As abas das ferramentas (spec 009): links comuns, que funcionam sem JavaScript e não
+             levam nada do que foi digitado. -->
+        <nav class="ferramentas" aria-label="Tools">
+          <a href="/en/" aria-current="page">Check a domain</a>
+          <a href="/en/email-header/">Analyze a header</a>
+        </nav>
         <nav class="idioma" aria-label="Language">
           <a href="/" lang="pt-BR" hreflang="pt-BR" aria-label="PT: Português">PT</a>
           <a href="/en/" lang="en" hreflang="en" aria-current="page" aria-label="EN: English">EN</a>

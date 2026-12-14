@@ -77,6 +77,8 @@ describe("tipografia da página", () => {
     for (const { pagina, palavra } of [
       { pagina: "index.html", palavra: "e-mail" },
       { pagina: "en/index.html", palavra: "email" },
+      { pagina: "cabecalho-de-email/index.html", palavra: "e-mail" },
+      { pagina: "en/email-header/index.html", palavra: "email" },
     ]) {
       const h1 = (await ler(pagina)).match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1];
 
@@ -96,7 +98,7 @@ describe("tipografia da página", () => {
     assert.match(regra("h1,\nh2,\nh3,\np,\nli,\nsummary"), /text-wrap: pretty;/);
   });
 
-  it("todo lugar que mostra o domínio, o registro ou o seletor quebra em qualquer ponto", () => {
+  it("todo lugar que mostra o domínio, o registro, o seletor ou o cabeçalho quebra em qualquer ponto", () => {
     // Domínio, registro TXT e seletor não têm espaço onde quebrar: um domínio longo sem hífen no
     // título "Resultado para…" passava da tela de 320 px e a página rolava de lado (WCAG 1.4.10).
     for (const seletor of [
@@ -105,6 +107,13 @@ describe("tipografia da página", () => {
       ".registro",
       ".achado-detalhe",
       ".lista-seletores li",
+      ".campo-texto",
+      ".mensagem",
+      ".linha-valor",
+      ".linha-texto",
+      ".nome-exibido",
+      ".endereco",
+      ".etapa-de",
     ]) {
       assert.match(regra(seletor), /overflow-wrap: anywhere;/, seletor);
     }

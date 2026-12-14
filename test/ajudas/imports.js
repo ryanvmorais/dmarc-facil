@@ -10,8 +10,9 @@
 // @ts-check
 
 // Toda forma de importar: `import x from "a"` (também em várias linhas), `export { x } from "a"`,
-// `import "a"` só pelo efeito e `import("a")`.
-const PADRAO_IMPORT = /\b(?:from|import)\s*\(?\s*["']([^"']+)["']/g;
+// `import "a"` só pelo efeito e `import("a")`. O caminho não tem espaço nem vírgula: sem isso, um
+// texto que termina em "from" contaria como import do que vem depois dele.
+const PADRAO_IMPORT = /\b(?:from|import)\s*\(?\s*["']([^"'\s,]+)["']/g;
 
 /**
  * Tira os comentários, para que o `@typedef {import("...")}` do JSDoc (só tipo, nada é carregado)

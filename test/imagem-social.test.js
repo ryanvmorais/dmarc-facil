@@ -1,7 +1,8 @@
 /**
- * @file Testes das imagens sociais (a do GitHub e a de `og:image`), em português e em inglês: o
- * PNG tem o tamanho que o GitHub pede, a fonte do PNG usa o mesmo logo do SVG oficial, os textos
- * da escada são os do catálogo do idioma e a cópia de `public/` é idêntica à de `docs/images/`.
+ * @file Testes das imagens sociais (a do GitHub e as de `og:image`, uma por página e por idioma): o
+ * PNG tem o tamanho que o GitHub pede, a fonte do PNG usa o mesmo logo do SVG oficial, os textos da
+ * escada e dos selos são os do catálogo do idioma e a cópia de `public/` é idêntica à de
+ * `docs/images/`.
  *
  * O GitHub recomenda 1280 x 640 e aceita até 1 MB. O PNG é gerado do HTML ao lado dele pelo
  * Chrome (o comando está no cabeçalho do HTML); o teste não gera nada, só confere o que está
@@ -15,7 +16,9 @@ import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 import { describe, it } from "node:test";
 
-import { catalogos } from "./ajudas/textos.js";
+import { analisarCabecalho } from "../public/js/cabecalho/analise.js";
+import { apresentarCabecalho } from "../public/js/cabecalho/apresentacao.js";
+import { catalogos, catalogosCabecalho } from "./ajudas/textos.js";
 
 // ---------------------------------------------------------------------------
 // ARQUIVOS
@@ -27,19 +30,35 @@ const CAMINHO_LOGO = new URL(
   import.meta.url,
 );
 
-// Uma imagem por idioma: a fonte HTML e o PNG de `docs/images/`, e a cópia que a página serve.
+// Uma imagem por página e por idioma: a fonte HTML e o PNG de `docs/images/`, e a cópia que a página serve.
 const IMAGENS = /** @type {const} */ ([
   {
+    nome: "verificação",
     idioma: "pt",
     png: "../docs/images/dmarc-facil-dmarc-spf-dkim-checker-social-preview.png",
     html: "../docs/images/dmarc-facil-dmarc-spf-dkim-checker-social-preview.html",
     copia: "../public/social-pt.png",
   },
   {
+    nome: "verificação",
     idioma: "en",
     png: "../docs/images/dmarc-facil-dmarc-spf-dkim-checker-social-preview-en.png",
     html: "../docs/images/dmarc-facil-dmarc-spf-dkim-checker-social-preview-en.html",
     copia: "../public/social-en.png",
+  },
+  {
+    nome: "cabeçalho",
+    idioma: "pt",
+    png: "../docs/images/dmarc-facil-email-header-analyzer-social-preview.png",
+    html: "../docs/images/dmarc-facil-email-header-analyzer-social-preview.html",
+    copia: "../public/social-cabecalho-pt.png",
+  },
+  {
+    nome: "cabeçalho",
+    idioma: "en",
+    png: "../docs/images/dmarc-facil-email-header-analyzer-social-preview-en.png",
+    html: "../docs/images/dmarc-facil-email-header-analyzer-social-preview-en.html",
+    copia: "../public/social-cabecalho-en.png",
   },
 ]);
 
@@ -76,11 +95,11 @@ const textoVisivel = (html) =>
 // TESTES
 // ---------------------------------------------------------------------------
 
-for (const { idioma, png, html, copia } of IMAGENS) {
+for (const { nome, idioma, png, html, copia } of IMAGENS) {
   const CAMINHO_PNG = new URL(png, import.meta.url);
   const CAMINHO_HTML = new URL(html, import.meta.url);
 
-  describe(`imagem social (${idioma})`, () => {
+  describe(`imagem social (${nome}, ${idioma})`, () => {
     it("é um PNG de 1280 x 640", async () => {
       const bytes = await readFile(CAMINHO_PNG);
 
@@ -104,20 +123,36 @@ for (const { idioma, png, html, copia } of IMAGENS) {
       assert.equal(copiaDoLogo, oficial);
     });
 
-    it("a escada da imagem tem os títulos e os resumos do catálogo do idioma", async () => {
-      const texto = textoVisivel(await readFile(CAMINHO_HTML, "utf8"));
-      const { degraus, etiquetas, escada } = catalogos[idioma].interface;
+    if (nome === "verificação") {
+      it("a escada da imagem tem os títulos e os resumos do catálogo do idioma", async () => {
+        const texto = textoVisivel(await readFile(CAMINHO_HTML, "utf8"));
+        const { degraus, etiquetas, escada } = catalogos[idioma].interface;
 
-      assert.ok(texto.includes(`${degraus.none.titulo}`), "p=none");
-      for (const degrau of [degraus.none, degraus.quarantine, degraus.reject]) {
-        assert.ok(texto.includes(degrau.titulo), degrau.titulo);
-        assert.ok(texto.includes(degrau.resumo), degrau.resumo);
-      }
-      assert.ok(texto.includes(etiquetas.atual.texto), etiquetas.atual.texto);
-      assert.ok(texto.includes(etiquetas.proximo.texto), etiquetas.proximo.texto);
-      assert.ok(texto.includes(catalogos[idioma].interface.resultado.escada.texto));
-      assert.ok(escada.final.texto.length > 0);
-    });
+        assert.ok(texto.includes(`${degraus.none.titulo}`), "p=none");
+        for (const degrau of [degraus.none, degraus.quarantine, degraus.reject]) {
+          assert.ok(texto.includes(degrau.titulo), degrau.titulo);
+          assert.ok(texto.includes(degrau.resumo), degrau.resumo);
+        }
+        assert.ok(texto.includes(etiquetas.atual.texto), etiquetas.atual.texto);
+        assert.ok(texto.includes(etiquetas.proximo.texto), etiquetas.proximo.texto);
+        assert.ok(texto.includes(catalogos[idioma].interface.resultado.escada.texto));
+        assert.ok(escada.final.texto.length > 0);
+      });
+    } else {
+      it("os selos da imagem são os que a página mostra para o trecho colado ao lado", async () => {
+        const fonte = await readFile(CAMINHO_HTML, "utf8");
+        const colado = /<pre[^>]*>\n?([\s\S]*?)<\/pre/.exec(fonte)?.[1] ?? "";
+        const analise = analisarCabecalho(colado);
+        assert.ok(analise.ok, "o trecho da imagem não é lido");
+        const { registros } = apresentarCabecalho(catalogosCabecalho[idioma], analise);
+        const linhas = registros.map(
+          ({ metodo, selo, valor }) => `${metodo} ${selo.texto} ${valor?.replaceAll("`", "")}`,
+        );
+
+        assert.equal(linhas.length, 3);
+        assert.ok(textoVisivel(fonte).includes(` ${linhas.join(" ")} `), linhas.join(" "));
+      });
+    }
 
     it("a cópia de public/ é idêntica, byte a byte, à de docs/images/", async () => {
       const original = await readFile(CAMINHO_PNG);

@@ -179,21 +179,21 @@ const ESPERADOS = {
         etapas: [
           etapa(
             "smtp.example.net",
-            "recebeu de pc-loja.example.net (192.0.2.44)",
+            "recebeu de `pc-loja.example.net` (192.0.2.44)",
             "12/12/2026, 09:14:05",
             null,
             false,
           ),
           etapa(
             "relay.example.net",
-            "recebeu de smtp.example.net (198.51.100.23)",
+            "recebeu de `smtp.example.net` (198.51.100.23)",
             "12/12/2026, 09:16:47",
             "2 min 42 s depois",
             false,
           ),
           etapa(
             "mx.example.org",
-            "recebeu de relay.example.net (203.0.113.8)",
+            "recebeu de `relay.example.net` (203.0.113.8)",
             "12/12/2026, 09:16:49",
             "2 s depois",
             true,
@@ -269,14 +269,14 @@ const ESPERADOS = {
         etapas: [
           etapa(
             "smtp.example.org",
-            "recebeu de app.example.org (192.0.2.10)",
+            "recebeu de `app.example.org` (192.0.2.10)",
             "10/12/2026, 18:02:11",
             null,
             false,
           ),
           etapa(
             "relay.example.net",
-            "recebeu de smtp.example.org (192.0.2.25)",
+            "recebeu de `smtp.example.org` (192.0.2.25)",
             "Sem horário",
             "Espera desconhecida",
             false,
@@ -284,7 +284,7 @@ const ESPERADOS = {
           ),
           etapa(
             "mx.example.com",
-            "recebeu de relay.example.net (2001:db8:85a3::8a2e:370:7334)",
+            "recebeu de `relay.example.net` (2001:db8:85a3::8a2e:370:7334)",
             "10/12/2026, 18:01:58",
             "Espera desconhecida",
             true,
@@ -292,7 +292,7 @@ const ESPERADOS = {
           ),
           etapa(
             "caixa-07.example.com",
-            "recebeu de mx.example.com (203.0.113.70)",
+            "recebeu de `mx.example.com` (203.0.113.70)",
             "10/12/2026, 18:02:01",
             "3 s depois",
             true,
@@ -355,7 +355,7 @@ const ESPERADOS = {
         "Um servidor que não se identificou registrou: SPF com falha leve e DKIM com resultado não reconhecido; DMARC sem registro",
       sentido: "Sem o nome do servidor, não dá para saber quem escreveu este resultado.",
       quemAfirma:
-        "Este resultado só valeria com o nome do servidor do seu provedor de e-mail. Quem envia também consegue escrever um registro desses na mensagem.",
+        "Este resultado só vale se foi escrito pelo seu provedor de e-mail, e o registro não traz o nome do servidor para conferir. Quem envia também consegue escrever um registro desses na mensagem.",
       registros: [
         esperada(
           "DMARC",
@@ -1014,28 +1014,28 @@ describe("o caminho da mensagem", () => {
       ]),
       [
         [
-          "received from app.example.org (192.0.2.10)",
+          "received from `app.example.org` (192.0.2.10)",
           null,
           "Dec 10, 2026, 6:02:11 PM",
           null,
           "May have been written by the sender.",
         ],
         [
-          "received from smtp.example.org (192.0.2.25)",
+          "received from `smtp.example.org` (192.0.2.25)",
           "Unknown wait",
           "No time",
           "This server did not record the time.",
           "May have been written by the sender.",
         ],
         [
-          "received from relay.example.net (2001:db8:85a3::8a2e:370:7334)",
+          "received from `relay.example.net` (2001:db8:85a3::8a2e:370:7334)",
           "Unknown wait",
           "Dec 10, 2026, 6:01:58 PM",
           "The time is earlier than that of a previous step: the clock of one of the servers may be wrong.",
           null,
         ],
         [
-          "received from mx.example.com (203.0.113.70)",
+          "received from `mx.example.com` (203.0.113.70)",
           "3 sec later",
           "Dec 10, 2026, 6:02:01 PM",
           null,
@@ -1075,8 +1075,8 @@ describe("o caminho da mensagem", () => {
 
   it("de quem recebeu: com e sem nome, com e sem IP", () => {
     const casos = [
-      ["from a.test (192.0.2.1) by b.test", "recebeu de a.test (192.0.2.1)"],
-      ["from a.test by b.test", "recebeu de a.test"],
+      ["from a.test (192.0.2.1) by b.test", "recebeu de `a.test` (192.0.2.1)"],
+      ["from a.test by b.test", "recebeu de `a.test`"],
       ["from [192.0.2.1] by b.test", "recebeu de 192.0.2.1, que não informou o nome"],
       ["by b.test", "não diz de quem recebeu"],
     ];
@@ -1350,7 +1350,7 @@ describe("texto de terceiros", () => {
       const [primeira] = apresentar(`Received: from ${nome} (192.0.2.1) by ${nome}`).caminho.etapas;
 
       assert.equal(primeira?.nome, esperado);
-      assert.equal(primeira?.de, `recebeu de ${esperado} (192.0.2.1)`);
+      assert.equal(primeira?.de, `recebeu de \`${esperado}\` (192.0.2.1)`);
     }
   });
 });

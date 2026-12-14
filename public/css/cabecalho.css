@@ -1,0 +1,347 @@
+/*
+ * O que só a análise de cabeçalho usa (spec 009): cabecalho-de-email/ e en/email-header/.
+ *
+ * Carregada depois de `pagina.css`, que tem as fontes, os tokens, a base e os componentes comuns
+ * (abas, cartão, selo, campo, botão); aqui nenhuma cor nova e nenhum token. Vale a mesma regra de
+ * lá: nada depende de `style=` no HTML (CSP), e estado é classe modificadora. RF e ADR citados
+ * abaixo são da spec 009.
+ *
+ * Estrutura do arquivo:
+ *   1. Formulário: campo de várias linhas, aviso do exemplo e botões
+ *   2. Resultado: a frase, o sentido e o aviso de quem afirma
+ *   3. Linhas dos cartões: registros e endereços
+ *   4. O caminho da mensagem
+ *   5. Passos da recusa
+ *   6. Telas largas
+ */
+
+/* 1. Formulário */
+.pagina-cabecalho h1 {
+  text-wrap: balance;
+}
+
+.formulario-cabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.linha-rotulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.linha-rotulo .link-doc {
+  padding-inline: 0;
+  font-size: 14px;
+}
+
+.campo-texto {
+  display: block;
+  height: 200px;
+  padding: 12px 14px;
+  line-height: 1.5;
+  resize: vertical;
+  overflow-wrap: anywhere;
+}
+
+.campo-texto::placeholder {
+  color: var(--cor-texto-3);
+  opacity: 1;
+}
+
+.guardado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  font-size: 14px;
+  color: var(--cor-texto-2);
+}
+
+/* Botão com cara de link: volta ao texto do visitante. O alvo tem 44 px. */
+.botao-texto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  color: var(--cor-marca-escura);
+  background: none;
+  cursor: pointer;
+}
+
+.botoes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+/* 2. Resultado
+ * O que vem do cabeçalho não tem espaço onde quebrar (domínio, endereço): sem `overflow-wrap`, a
+ * página rolaria de lado no celular. Cada valor fica isolado (`unicode-bidi`), para um nome escrito
+ * da direita para a esquerda não trocar a ordem do que está em volta (ADR-12). */
+.mensagem {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--cor-texto-3);
+  overflow-wrap: anywhere;
+}
+
+.pagina-cabecalho .codigo,
+.mensagem,
+.nome-exibido,
+.endereco,
+.etapa-nome {
+  unicode-bidi: isolate;
+}
+
+/* A frase é o título do resultado e recebe o foco; a margem de rolagem é o respiro acima dela. */
+.frase {
+  font-size: 22px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 12px;
+}
+
+/* Na frase e no caminho o nome do servidor tem a letra do texto: o trecho de código só o isola. */
+.frase .codigo,
+.etapa-de .codigo {
+  padding: 0;
+  font: inherit;
+  background: none;
+}
+
+.sentido {
+  font-size: 16px;
+  color: var(--cor-texto-2);
+}
+
+.quem-afirma {
+  padding: 12px 14px;
+  border: 1px solid var(--cor-marca);
+  border-radius: var(--raio-controle);
+  font-size: 14px;
+  line-height: 1.45;
+  background: var(--cor-marca-fundo);
+}
+
+.avisos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* 3. Linhas dos cartões */
+.linhas {
+  display: flex;
+  flex-direction: column;
+}
+
+.linha {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-block: 12px;
+  border-top: 1px solid var(--cor-borda);
+}
+
+.linha:last-child {
+  padding-bottom: 0;
+}
+
+.linha-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.linha-nome {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.linha-valor {
+  font-size: 14px;
+  color: var(--cor-texto);
+  overflow-wrap: anywhere;
+}
+
+.linha-texto {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--cor-texto-2);
+  overflow-wrap: anywhere;
+}
+
+.linha-campo {
+  font-size: 14px;
+  color: var(--cor-texto-3);
+}
+
+.assinaturas {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.nome-exibido {
+  font-size: 14px;
+  color: var(--cor-texto-2);
+  overflow-wrap: anywhere;
+}
+
+.endereco {
+  font-family: var(--fonte-codigo);
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+/* 4. O caminho da mensagem
+ * Traço cheio: do servidor que registrou o resultado em diante. Tracejado: etapa que pode ter sido
+ * escrita por quem enviou (ADR-7). O leitor de tela ouve a diferença em texto. */
+.cartao-nota {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--cor-texto-2);
+}
+
+.caminho {
+  display: flex;
+  flex-direction: column;
+}
+
+.etapa {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 0 20px 32px;
+}
+
+.etapa::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 2px;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  border: 2px dashed var(--cor-campo-borda);
+  border-radius: 50%;
+  background: var(--cor-cartao);
+}
+
+.etapa::after {
+  content: "";
+  position: absolute;
+  top: 21px;
+  bottom: -5px;
+  left: 9px;
+  border-left: 2px dashed var(--cor-campo-borda);
+}
+
+.etapa:last-child {
+  padding-bottom: 0;
+}
+
+.etapa:last-child::after {
+  display: none;
+}
+
+.etapa-registrada::before {
+  border: 2px solid var(--cor-marca);
+  background: var(--cor-marca);
+}
+
+.etapa-registrada::after {
+  border-left: 2px solid var(--cor-marca);
+}
+
+.etapa-nome {
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.etapa-de {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--cor-texto-2);
+  overflow-wrap: anywhere;
+}
+
+.etapa-hora {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 14px;
+  color: var(--cor-texto-3);
+}
+
+.espera {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+
+.etapa-motivo {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--cor-texto-2);
+}
+
+.total {
+  padding-top: 12px;
+  border-top: 1px solid var(--cor-borda);
+  font-size: 16px;
+}
+
+/* 5. Passos da recusa */
+.passos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 16px;
+  color: var(--cor-texto-2);
+}
+
+.passos strong {
+  color: var(--cor-texto);
+}
+
+/* 6. Telas largas */
+@media (min-width: 720px) {
+  .botoes {
+    flex-direction: row;
+  }
+
+  .botoes .botao,
+  .botoes .botao-secundario {
+    width: auto;
+    min-width: 160px;
+    margin-top: 0;
+  }
+
+  /* A nota é a promessa de privacidade, que decide se a pessoa cola o texto: no desktop ela não
+   * fica menor que o resto do formulário. */
+  .formulario-cabecalho > .nota {
+    font-size: 16px;
+  }
+
+  .frase {
+    font-size: 24px;
+  }
+}

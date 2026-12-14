@@ -1,0 +1,265 @@
+<!doctype html>
+<!--
+  Página da análise de cabeçalho do DMARC Fácil (spec 009). O que existe antes do JavaScript está
+  aqui: abas, formulário, aviso de privacidade, os passos para achar o cabeçalho e o <noscript>. O
+  resultado é desenhado por /js/cabecalho/pagina.js dentro de #resultado, só com textContent (o
+  cabeçalho é dado de terceiros). Sem style= e sem script inline: a Content-Security-Policy abaixo
+  não os aceita.
+-->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      CSP logo depois do charset: a política só vale para o que vem depois dela. O connect-src é
+      'none': é o navegador, e não só o nosso código, que impede o texto colado de sair daqui
+      (RF-09 e ADR-4). O _headers repete a mesma política para este endereço.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Analisar cabeçalho de e-mail: DMARC Fácil</title>
+    <meta
+      name="description"
+      content="Cole o cabeçalho de um e-mail e veja o que SPF, DKIM e DMARC registraram, por onde a mensagem passou e para onde vai a resposta. Nada sai do navegador."
+    />
+    <link rel="canonical" href="https://dmarc-facil.ryanmorais.com.br/cabecalho-de-email/" />
+    <!--
+      Versões por idioma (spec 008): cada página cita as duas e a si mesma, e o x-default é a
+      portuguesa. O idioma é o endereço, nunca o navegador do visitante. A 404 não tem estas tags
+      (test/descoberta.test.js confere).
+    -->
+    <link
+      rel="alternate"
+      hreflang="pt-BR"
+      href="https://dmarc-facil.ryanmorais.com.br/cabecalho-de-email/"
+    />
+    <link
+      rel="alternate"
+      hreflang="en"
+      href="https://dmarc-facil.ryanmorais.com.br/en/email-header/"
+    />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://dmarc-facil.ryanmorais.com.br/cabecalho-de-email/"
+    />
+    <!--
+      Cartão de compartilhamento (WhatsApp, LinkedIn, Slack, X). og:url e og:image são URLs
+      absolutas, porque quem lê a página é o robô da rede social e não o navegador; saem do
+      mesmo endereço do canonical (test/descoberta.test.js confere).
+    -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DMARC Fácil" />
+    <meta property="og:title" content="Analisar cabeçalho de e-mail: DMARC Fácil" />
+    <meta
+      property="og:description"
+      content="Cole o cabeçalho de um e-mail e veja o que SPF, DKIM e DMARC registraram, por onde a mensagem passou e para onde vai a resposta. Nada sai do navegador."
+    />
+    <meta property="og:url" content="https://dmarc-facil.ryanmorais.com.br/cabecalho-de-email/" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta
+      property="og:image"
+      content="https://dmarc-facil.ryanmorais.com.br/social-cabecalho-pt.png"
+    />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta
+      property="og:image:alt"
+      content="DMARC Fácil: a pergunta 'De onde veio este e-mail?', um trecho de cabeçalho e o resultado dele: DMARC falhou, SPF passou e DKIM passou."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/css/pagina.css" />
+    <link rel="stylesheet" href="/css/cabecalho.css" />
+    <script type="module" src="/js/cabecalho/entrada-pt.js"></script>
+  </head>
+  <body>
+    <!-- ============================================================
+         SEÇÃO: TOPO
+         Logo A (escudo com olho) e o nome. O <path> é o mesmo de docs/images/ (um teste
+         compara); fill-rule é atributo porque style= não passa na CSP.
+         ============================================================ -->
+    <header class="topo topo-com-abas">
+      <div class="topo-interno">
+        <a class="marca" href="/">
+          <svg viewBox="2 1 40 50" width="29" height="36" aria-hidden="true" focusable="false">
+            <path
+              fill="#2563eb"
+              fill-rule="evenodd"
+              d="M22 1Q32 8 42 9V26C42 39 33 46.5 22 51C11 46.5 2 39 2 26V9Q12 8 22 1ZM9 27Q22 18 35 27Q22 36 9 27ZM18.5 27a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0Z"
+            />
+          </svg>
+          <span class="titulo marca-nome">DMARC Fácil</span>
+        </a>
+        <!-- As abas das ferramentas (spec 009): links comuns, que funcionam sem JavaScript e não
+             levam nada do que foi digitado. -->
+        <nav class="ferramentas" aria-label="Ferramentas">
+          <a href="/">Verificar domínio</a>
+          <a href="/cabecalho-de-email/" aria-current="page">Analisar cabeçalho</a>
+        </nav>
+        <nav class="idioma" aria-label="Idioma">
+          <a
+            href="/cabecalho-de-email/"
+            lang="pt-BR"
+            hreflang="pt-BR"
+            aria-current="page"
+            aria-label="PT: Português"
+            >PT</a
+          >
+          <a href="/en/email-header/" lang="en" hreflang="en" aria-label="EN: English">EN</a>
+        </nav>
+      </div>
+    </header>
+    <!-- fim: TOPO -->
+
+    <main class="coluna principal pagina-cabecalho">
+      <!-- ============================================================
+           SEÇÃO: APRESENTAÇÃO E FORMULÁRIO
+           O campo não tem `name` e o preenchimento automático fica desligado: nada do texto tem
+           como ser enviado nem guardado pelo navegador (ADR-5). O erro é mostrado por pagina.js,
+           anunciado por role="alert" e ligado ao campo por aria-describedby (RF-02). O #guardado
+           diz que o campo tem o exemplo e devolve o texto do visitante (ADR-15).
+           ============================================================ -->
+      <section class="apresentacao" aria-labelledby="titulo-pagina">
+        <h1 id="titulo-pagina" class="titulo">
+          De onde veio este <span class="palavra-inteira">e-mail</span>?
+        </h1>
+        <p>
+          Cole o cabeçalho e veja o que SPF, DKIM e DMARC registraram, por onde a mensagem passou e
+          para onde vai a sua resposta.
+        </p>
+      </section>
+
+      <noscript>
+        <p class="aviso-noscript">
+          A leitura precisa de JavaScript, porque acontece toda no seu navegador. Ative o JavaScript
+          e recarregue a página.
+        </p>
+      </noscript>
+
+      <form class="formulario-cabecalho" id="formulario" novalidate>
+        <div class="linha-rotulo">
+          <label class="rotulo" for="cabecalho">Cabeçalho do e-mail</label>
+          <a class="link-doc" id="link-onde" href="#onde">Onde acho o cabeçalho?</a>
+        </div>
+        <textarea
+          class="campo campo-texto"
+          id="cabecalho"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          placeholder="Cole aqui o texto completo"
+          aria-describedby="erro-cabecalho privacidade"
+        ></textarea>
+        <p class="erro-campo" id="erro-cabecalho" role="alert" hidden>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 14 14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M7 1.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 1 0 0-11ZM7 4v3.5M7 10v.01" />
+          </svg>
+          <span id="erro-cabecalho-texto"></span>
+        </p>
+        <p class="guardado" id="guardado" hidden>
+          <span>
+            <span id="guardado-exemplo">Este é um exemplo fictício.</span>
+            <span id="guardado-texto">O seu texto continua aqui.</span>
+          </span>
+          <button class="botao-texto" id="botao-voltar" type="button">Voltar ao meu texto</button>
+        </p>
+        <div class="botoes">
+          <button class="botao botao-cheio" id="botao-analisar" type="submit">Analisar</button>
+          <button class="botao-secundario" id="botao-exemplo" type="button">Ver um exemplo</button>
+        </div>
+        <p id="privacidade" class="nota">
+          O texto não sai do seu navegador: a política de segurança desta página proíbe qualquer
+          conexão, e o código é aberto para quem quiser conferir.
+        </p>
+      </form>
+      <!-- fim: APRESENTAÇÃO E FORMULÁRIO -->
+
+      <!-- ============================================================
+           SEÇÃO: RESULTADO
+           #resultado nasce vazio e oculto: pagina.js o preenche e leva o foco ao título, que é o
+           que anuncia a chegada (ADR-14).
+           ============================================================ -->
+      <div class="resultado" id="resultado" hidden></div>
+      <!-- fim: RESULTADO -->
+
+      <!-- ============================================================
+           SEÇÃO: APOIO
+           Onde achar o cabeçalho. É o único lugar com os passos: quando o texto colado não é um
+           cabeçalho, pagina.js copia daqui os três itens.
+           ============================================================ -->
+      <section class="apoio" id="onde" aria-labelledby="titulo-apoio">
+        <h2 id="titulo-apoio" class="titulo">Onde achar o cabeçalho</h2>
+        <p class="apoio-lead">
+          É um texto que todo e-mail recebido carrega e que o programa de e-mail esconde. Tem linhas
+          como <code class="codigo">Received:</code> e <code class="codigo">From:</code>.
+        </p>
+        <div class="apoio-lista">
+          <div class="cartao apoio-item">
+            <h3>Gmail no computador</h3>
+            <p>
+              Abra o e-mail, clique nos três pontos ao lado de “Responder” e em “Mostrar original”.
+              Na janela que abre, use “Copiar para a área de transferência”.
+            </p>
+          </div>
+          <div class="cartao apoio-item">
+            <h3>Outlook na web e novo Outlook</h3>
+            <p>
+              Abra o e-mail, clique nos três pontos no alto da mensagem, em “Exibir” e em “Exibir
+              detalhes da mensagem”. Copie o texto todo.
+            </p>
+          </div>
+          <div class="cartao apoio-item">
+            <h3>Outlook clássico no Windows</h3>
+            <p>
+              Abra o e-mail com dois cliques, vá em “Arquivo” e “Propriedades” e copie o conteúdo da
+              caixa “Cabeçalhos de Internet”.
+            </p>
+          </div>
+        </div>
+      </section>
+      <!-- fim: APOIO -->
+    </main>
+
+    <!-- ============================================================
+         SEÇÃO: RODAPÉ
+         Duas pontas: nome e licença à esquerda, os links e o seletor de idioma à direita.
+         ============================================================ -->
+    <footer class="rodape">
+      <div class="rodape-interno">
+        <p class="nota">DMARC Fácil · Apache-2.0</p>
+        <div class="rodape-links">
+          <a class="link-doc" href="https://github.com/ryanvmorais/dmarc-facil">GitHub</a>
+          <a class="link-doc" href="https://github.com/ryanvmorais/mailvigil">MailVigil</a>
+          <nav class="idioma" aria-label="Idioma (rodapé)">
+            <a
+              href="/cabecalho-de-email/"
+              lang="pt-BR"
+              hreflang="pt-BR"
+              aria-current="page"
+              aria-label="PT: Português"
+              >PT</a
+            >
+            <a href="/en/email-header/" lang="en" hreflang="en" aria-label="EN: English">EN</a>
+          </nav>
+        </div>
+      </div>
+    </footer>
+    <!-- fim: RODAPÉ -->
+  </body>
+</html>

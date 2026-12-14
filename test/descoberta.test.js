@@ -30,8 +30,8 @@ const enderecoDaRota = async () => {
   return `https://${routes[0].pattern}/`;
 };
 
-// As duas páginas do site, com o que muda de uma para a outra. O endereço de cada uma sai do
-// endereço da rota.
+// As páginas do site, com o que muda de uma para a outra. O endereço de cada uma sai do endereço da
+// rota. As duas de uma mesma ferramenta formam um par, e cada par vem com o português na frente.
 const PAGINAS = /** @type {const} */ ([
   {
     arquivo: "public/index.html",
@@ -40,6 +40,7 @@ const PAGINAS = /** @type {const} */ ([
     locale: "pt_BR",
     imagem: "social-pt.png",
     docs: "dmarc-facil-dmarc-spf-dkim-checker-social-preview.png",
+    par: ["", "en/"],
   },
   {
     arquivo: "public/en/index.html",
@@ -48,6 +49,25 @@ const PAGINAS = /** @type {const} */ ([
     locale: "en_US",
     imagem: "social-en.png",
     docs: "dmarc-facil-dmarc-spf-dkim-checker-social-preview-en.png",
+    par: ["", "en/"],
+  },
+  {
+    arquivo: "public/cabecalho-de-email/index.html",
+    idioma: "pt-BR",
+    caminho: "cabecalho-de-email/",
+    locale: "pt_BR",
+    imagem: "social-cabecalho-pt.png",
+    docs: "dmarc-facil-email-header-analyzer-social-preview.png",
+    par: ["cabecalho-de-email/", "en/email-header/"],
+  },
+  {
+    arquivo: "public/en/email-header/index.html",
+    idioma: "en",
+    caminho: "en/email-header/",
+    locale: "en_US",
+    imagem: "social-cabecalho-en.png",
+    docs: "dmarc-facil-email-header-analyzer-social-preview-en.png",
+    par: ["cabecalho-de-email/", "en/email-header/"],
   },
 ]);
 
@@ -83,32 +103,38 @@ describe("canonical", () => {
 });
 
 describe("hreflang", () => {
-  it("cada página cita as duas e a si mesma, e o x-default é a portuguesa", async () => {
+  it("cada página cita as duas da mesma ferramenta, e o x-default é a portuguesa", async () => {
     const endereco = await enderecoDaRota();
-    const esperado = [
-      ["pt-BR", endereco],
-      ["en", `${endereco}en/`],
-      ["x-default", endereco],
-    ];
 
     for (const pagina of PAGINAS) {
-      assert.deepEqual(alternativas(await ler(pagina.arquivo)), esperado, pagina.arquivo);
+      const [pt, en] = pagina.par;
+      assert.deepEqual(
+        alternativas(await ler(pagina.arquivo)),
+        [
+          ["pt-BR", `${endereco}${pt}`],
+          ["en", `${endereco}${en}`],
+          ["x-default", `${endereco}${pt}`],
+        ],
+        pagina.arquivo,
+      );
     }
   });
 
   it("é recíproco: o que uma página cita para a outra, a outra cita de volta", async () => {
-    const [pt, en] = await Promise.all(
-      PAGINAS.map(async (p) => alternativas(await ler(p.arquivo))),
-    );
+    const endereco = await enderecoDaRota();
 
-    assert.deepEqual(pt, en);
     for (const pagina of PAGINAS) {
+      const citadas = alternativas(await ler(pagina.arquivo));
+      const propria = `${endereco}${pagina.caminho}`;
       assert.ok(
-        (pt ?? []).some(
-          ([idioma, href]) => idioma === pagina.idioma && href.endsWith(`/${pagina.caminho}`),
-        ),
+        citadas.some(([idioma, href]) => idioma === pagina.idioma && href === propria),
         `${pagina.arquivo} não aparece na lista que ela mesma cita`,
       );
+      for (const [, href] of citadas) {
+        const outra = PAGINAS.find((p) => `${endereco}${p.caminho}` === href);
+        assert.ok(outra, `${pagina.arquivo} cita ${href}, que não é uma página`);
+        assert.deepEqual(alternativas(await ler(outra.arquivo)), citadas, href);
+      }
     }
   });
 
@@ -175,7 +201,7 @@ describe("security.txt", () => {
 });
 
 describe("sitemap.xml", () => {
-  it("é um sitemap bem formado com exatamente as duas páginas, sem lastmod", async () => {
+  it("é um sitemap bem formado com exatamente as quatro páginas, sem lastmod", async () => {
     const xml = await ler("public/sitemap.xml");
     const endereco = await enderecoDaRota();
     assert.match(
@@ -183,35 +209,31 @@ describe("sitemap.xml", () => {
       /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9" xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml">/,
     );
     assert.match(xml, /<\/urlset>\s*$/);
-    assert.equal(xml.match(/<url>/g)?.length, 2);
-    assert.equal(xml.match(/<\/url>/g)?.length, 2);
+    assert.equal(xml.match(/<url>/g)?.length, 4);
+    assert.equal(xml.match(/<\/url>/g)?.length, 4);
     assert.deepEqual(
       [...xml.matchAll(/<url>\s*<loc>([^<]*)<\/loc>/g)].map((m) => m[1]),
-      [endereco, `${endereco}en/`],
+      PAGINAS.map((pagina) => `${endereco}${pagina.caminho}`),
     );
     assert.doesNotMatch(xml, /lastmod/);
   });
 
-  it("cada URL lista as duas versões e a si mesma, como o hreflang das páginas", async () => {
+  it("cada URL lista as versões de idioma que o hreflang da própria página cita", async () => {
     const xml = await ler("public/sitemap.xml");
-    const endereco = await enderecoDaRota();
     const blocos = [...xml.matchAll(/<url>[\s\S]*?<\/url>/g)].map((m) => m[0]);
-    const esperado = [
-      ["pt-BR", endereco],
-      ["en", `${endereco}en/`],
-    ];
 
-    assert.equal(blocos.length, 2);
-    for (const bloco of blocos) {
+    assert.equal(blocos.length, PAGINAS.length);
+    for (const [i, pagina] of PAGINAS.entries()) {
+      const citadas = alternativas(await ler(pagina.arquivo));
+      assert.equal(citadas.length, 3, pagina.arquivo);
       assert.deepEqual(
         [
-          ...bloco.matchAll(
+          ...(blocos[i] ?? "").matchAll(
             /<xhtml:link\s+rel="alternate"\s+hreflang="([^"]*)"\s+href="([^"]*)"\s*\/>/g,
           ),
-        ]
-          .map((m) => [m[1], m[2]])
-          .filter(([idioma]) => idioma !== "x-default"),
-        esperado,
+        ].map((m) => [m[1], m[2]]),
+        citadas,
+        pagina.arquivo,
       );
     }
   });
@@ -302,17 +324,14 @@ describe("cartão de compartilhamento", () => {
     });
   }
 
-  it("o título e a descrição em inglês não são os do português", async () => {
-    const [pt, en] = await Promise.all(PAGINAS.map((p) => ler(p.arquivo)));
+  it("cada página tem o seu título e a sua descrição, sem repetir os de outra", async () => {
+    const paginas = await Promise.all(PAGINAS.map((p) => ler(p.arquivo)));
+    const titulos = paginas.map((html) => html.match(/<title>([^<]+)<\/title>/)?.[1]);
+    const descricoes = paginas.flatMap((html) => metas(html, "name", "description"));
 
-    assert.notEqual(
-      pt?.match(/<title>([^<]+)<\/title>/)?.[1],
-      en?.match(/<title>([^<]+)<\/title>/)?.[1],
-    );
-    assert.notDeepEqual(
-      metas(pt ?? "", "name", "description"),
-      metas(en ?? "", "name", "description"),
-    );
+    assert.equal(new Set(titulos).size, PAGINAS.length);
+    assert.equal(descricoes.length, PAGINAS.length);
+    assert.equal(new Set(descricoes).size, PAGINAS.length);
   });
 
   it("as 404 não têm og:* nem twitter:card", async () => {

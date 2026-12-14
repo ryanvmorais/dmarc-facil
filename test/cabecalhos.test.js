@@ -1,6 +1,7 @@
 /**
  * @file Testes de `public/_headers`, os cabeçalhos de segurança e de cache do site (RF-02, RF-04,
- * RNF-04 da spec 007; ADR-3 e ADR-4).
+ * RNF-04 da spec 007; ADR-3 e ADR-4), e da política sem conexões das páginas de cabeçalho (RF-09 e
+ * ADR-4 da spec 009).
  *
  * Sem rede: lê o arquivo como texto. A CSP do cabeçalho tem de ser a da `<meta>` do `index.html`
  * mais `frame-ancestors 'none'`; o `connect-src` tem de listar exatamente os resolvedores de
@@ -15,7 +16,7 @@ import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 
 import { RESOLVEDORES } from "../public/js/doh.js";
-import { lerCabecalhosEsperados } from "../scripts/conferir-hospedagem.mjs";
+import { lerCabecalhosEsperados, resolverCabecalhos } from "../scripts/conferir-hospedagem.mjs";
 
 // ---------------------------------------------------------------------------
 // APOIO
@@ -49,6 +50,9 @@ const diretivas = (csp) =>
       .filter((partes) => partes[0] !== "")
       .map(([nome, ...valores]) => [/** @type {string} */ (nome), valores]),
   );
+
+// As páginas da análise de cabeçalho, uma por idioma.
+const PASTAS_DE_CABECALHO = ["cabecalho-de-email/", "en/email-header/"];
 
 const cabecalhosGerais = async () => lerCabecalhosEsperados(await ler("_headers"), "/*");
 
@@ -168,6 +172,58 @@ describe("_headers: Content-Security-Policy", () => {
           );
         }
       }
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// PÁGINAS DE CABEÇALHO
+// ---------------------------------------------------------------------------
+
+describe("_headers: a política das páginas de cabeçalho (RF-09 da spec 009)", () => {
+  const SEM_CONEXOES =
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'";
+
+  for (const pasta of PASTAS_DE_CABECALHO) {
+    it(`/${pasta} recebe uma política só, a da <meta>, que não deixa conectar a nada`, async () => {
+      // O valor inteiro: uma diretiva que falta afrouxa sem que nenhum valor apareça.
+      assert.equal(cspDaMeta(await ler(`${pasta}index.html`)), SEM_CONEXOES);
+
+      const texto = await ler("_headers");
+      for (const caminho of [`/${pasta}`, `/${pasta}qualquer/coisa`]) {
+        assert.equal(
+          resolverCabecalhos(texto, caminho).get("content-security-policy"),
+          `${SEM_CONEXOES}; frame-ancestors 'none'`,
+          caminho,
+        );
+      }
+    });
+
+    it(`/${pasta} continua com os outros cabeçalhos de segurança, sem mudar nenhum`, async () => {
+      const semCsp = (/** @type {Map<string, string>} */ mapa) =>
+        [...mapa].filter(([nome]) => nome !== "content-security-policy").sort();
+      const gerais = semCsp(await cabecalhosGerais());
+
+      assert.equal(gerais.length, 6);
+      assert.deepEqual(semCsp(resolverCabecalhos(await ler("_headers"), `/${pasta}`)), gerais);
+    });
+  }
+
+  it("as outras páginas não perdem nem ganham nada com as regras novas", async () => {
+    const texto = await ler("_headers");
+    for (const caminho of [
+      "/",
+      "/en/",
+      "/404",
+      "/en/404",
+      "/cabecalho-de-email",
+      "/js/pagina.js",
+    ]) {
+      assert.deepEqual(
+        [...resolverCabecalhos(texto, caminho)],
+        [...(await cabecalhosGerais())],
+        caminho,
+      );
     }
   });
 });

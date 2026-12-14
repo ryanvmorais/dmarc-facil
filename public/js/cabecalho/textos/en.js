@@ -149,6 +149,21 @@ export const textos = {
   // Como se junta uma lista: "a, b and c".
   lista: { virgula: ", ", final: " and " },
 
+  // O que "Ver um exemplo" põe no campo. É fictício: só domínios e IPs reservados para
+  // documentação. Nos dois idiomas mudam só o nome e o assunto (ADR-15).
+  exemplo: [
+    "Return-Path: <retorno@example.net>",
+    "Authentication-Results: mx.example.org;\n spf=pass smtp.mailfrom=retorno@example.net;\n dkim=pass header.d=example.net header.s=loja1;\n dmarc=fail (p=none) header.from=example.com",
+    "Received: from relay.example.net (relay.example.net [203.0.113.8])\n by mx.example.org with ESMTPS id 7f3k2;\n Sat, 12 Dec 2026 12:16:49 +0000",
+    "Received: from smtp.example.net (smtp.example.net [198.51.100.23])\n by relay.example.net with ESMTPS id 4c9x1;\n Sat, 12 Dec 2026 09:16:47 -0300",
+    "Received: from pc-loja.example.net ([192.0.2.44])\n by smtp.example.net with ESMTPSA id 1a8d7;\n Sat, 12 Dec 2026 12:14:05 +0000",
+    'From: "Example Store" <avisos@example.com>',
+    "Reply-To: atendimento@example.net",
+    "To: voce@example.org",
+    "Subject: Confirm your delivery address",
+    "Date: Sat, 12 Dec 2026 09:14:03 -0300",
+  ].join("\n"),
+
   // Acima da frase principal, para a pessoa reconhecer de que e-mail se trata.
   mensagem: {
     completa: "Message: “{assunto}”, dated {data}",
@@ -189,11 +204,18 @@ export const textos = {
     semNome: "Without the server name, there is no way to know who wrote this result.",
   },
 
+  // O título de cada cartão do resultado.
+  cartoes: {
+    registros: "What was recorded",
+    enderecos: "The sender's addresses",
+    caminho: "The message's path",
+  },
+
   quemAfirma: {
     comNome:
       "This result only counts if `{servidor}` is your email provider's server. The sender can also write a record like this in the message.",
     semNome:
-      "This result would only count with the name of your email provider's server. The sender can also write a record like this in the message.",
+      "This result only counts if your email provider wrote it, and the record does not give the server name to check. The sender can also write a record like this in the message.",
   },
 
   explicacao,
@@ -296,8 +318,8 @@ export const textos = {
       "The text does not have the name of a server that recorded the result. All the steps may have been written by the sender. Times are in this device's time zone.",
     vazio: "The pasted text does not have the path of the message (no `Received` field).",
     semNome: "Unidentified server",
-    de: "received from {de} ({ip})",
-    deSemIp: "received from {de}",
+    de: "received from `{de}` ({ip})",
+    deSemIp: "received from `{de}`",
     deSemNome: "received from {ip}, which did not give its name",
     deNinguem: "does not say who delivered it",
     semHorario: "No time",

@@ -254,8 +254,15 @@ for (const [tema, tokens] of /** @type {const} */ ([
 // ---------------------------------------------------------------------------
 
 describe("páginas e favicon aceitam os dois temas", () => {
-  it("as quatro páginas declaram color-scheme: light dark", async () => {
-    for (const arquivo of ["index.html", "404.html", "en/index.html", "en/404.html"]) {
+  it("todas as páginas declaram color-scheme: light dark", async () => {
+    for (const arquivo of [
+      "index.html",
+      "404.html",
+      "cabecalho-de-email/index.html",
+      "en/index.html",
+      "en/404.html",
+      "en/email-header/index.html",
+    ]) {
       assert.match(
         await ler(arquivo),
         /<meta name="color-scheme" content="light dark" \/>/,
