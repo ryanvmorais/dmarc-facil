@@ -1,6 +1,6 @@
 ---
 feature: Cabeçalho — cole o cabeçalho de um e-mail e entenda quem o enviou, sem nada sair do navegador
-status: aprovado
+status: em andamento
 date: 2026-12-14
 related: [006-pagina, 007-hospedagem, 008-ingles]
 origin: concepção
@@ -346,3 +346,12 @@ A aparência é conferida contra o desenho de referência, a 390 e 1280 px, nos 
 6. **Páginas:** esqueleto igual entre idiomas, abas com o `aria-current` certo e sem parâmetro, `canonical`, `hreflang` recíproco, `og:*` e o sitemap com quatro endereços.
 7. **Regressão:** os testes da página inicial passam sem mudar o que esperam, fora a lista de arquivos e as abas (RNF-07).
 8. **Portão** (`format:check`, `lint`, `typecheck`, `test`) no fim de cada etapa, com o resultado registrado.
+
+## Ajustes feitos na implementação
+
+1. **ADR-2, a lista recolhida:** a regra `.tentados summary` ficou no `pagina.css`, e não no `verificacao.css` com o resto do DKIM: o desenho de referência usa a mesma lista recolhida nos outros registros da página nova.
+2. **ADR-2, o que mais saiu do `pagina.css`:** além do que a tabela de componentes lista, foram para o `verificacao.css` os achados com as gravidades, o título do resultado, a linha de cima do cartão de registro e o convite do MailVigil, que também só a verificação de domínio usa.
+3. **ADR-3, a fonte:** a tabela `STAT` também saiu, porque só serve a uma família variável. O arquivo ficou com 11.068 bytes, 4 a menos que a medida do ADR; os caracteres são os mesmos.
+4. **Conferência da hospedagem:** o `conferir-hospedagem.mjs` compara as duas folhas com o que está no ar já na etapa 1. Sem isso, as regras que mudaram de arquivo deixariam de ser conferidas até a etapa 5.
+5. **Teste da linha de selos:** o `test/linha-de-selos.test.js` não mudou, porque `desenharVeredito` é só da verificação de domínio e continua em `pagina.js`.
+6. **ADR-3 e Impacto, o peso:** a fonte menor paga a divisão, mas não abre a folga prevista. Os arquivos divididos comprimem pior e cada pedido custa cerca de 900 bytes de cabeçalhos HTTP, então os dois pedidos novos somam perto de 3,9 mil bytes, e não 2 mil. Com as abas, a inicial deve ficar perto de 151,8 mil bytes, abaixo do limite de 153.600; o valor do endereço real é medido na etapa 6.

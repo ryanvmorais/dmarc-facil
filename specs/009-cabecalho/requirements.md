@@ -1,6 +1,6 @@
 ---
 feature: Cabeçalho — cole o cabeçalho de um e-mail e entenda quem o enviou, sem nada sair do navegador
-status: aprovado
+status: em andamento
 date: 2026-12-13
 related: [006-pagina, 007-hospedagem, 008-ingles]
 origin: concepção
