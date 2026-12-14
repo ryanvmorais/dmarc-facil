@@ -1,6 +1,7 @@
 /**
- * @file Testes de `analisarCabecalho`: o limite, o que não é cabeçalho, a reunião do que se leu e a
- * entrada montada para travar a página (RF-02 e RF-10 da spec 009, ADR-6).
+ * @file Testes de `analisarCabecalho`: o limite, o que não é cabeçalho, a reunião do que se leu, o
+ * resumo do Gmail acima do cabeçalho e a entrada montada para travar a página (RF-02, RF-04 e RF-10
+ * da spec 009, ADR-6).
  */
 
 // @ts-check
@@ -11,7 +12,7 @@ import { describe, it } from "node:test";
 import { analisarCabecalho, LIMITE_CARACTERES, MOTIVOS } from "../public/js/cabecalho/analise.js";
 import { apresentarCabecalho } from "../public/js/cabecalho/apresentacao.js";
 import { textos } from "../public/js/cabecalho/textos/pt.js";
-import { autenticado, cabecalho, CENARIOS } from "./ajudas/cabecalhos.js";
+import { autenticado, cabecalho, CENARIOS, RESUMO_DO_GMAIL } from "./ajudas/cabecalhos.js";
 
 /**
  * @param {string} texto - O texto colado.
@@ -231,6 +232,89 @@ describe("analisarCabecalho: a mensagem e os endereços", () => {
 });
 
 // ---------------------------------------------------------------------------
+// RESUMO DO GMAIL
+// ---------------------------------------------------------------------------
+
+describe("analisarCabecalho: a tela inteira do Gmail, com o resumo acima do cabeçalho", () => {
+  for (const [idioma, resumo] of Object.entries(RESUMO_DO_GMAIL)) {
+    for (const [rotulo, texto] of /** @type {const} */ ([
+      ["separado por linhas vazias", resumo],
+      ["sem linha vazia nenhuma", resumo.replace(/\n+/g, "\n")],
+      ["com CRLF", resumo.replaceAll("\n", "\r\n")],
+      ["com o valor na linha de baixo do rótulo", resumo.replaceAll("\t", "\n")],
+    ])) {
+      it(`${idioma}, ${rotulo}: o resultado é o do cabeçalho, e o resumo conta como ignorado`, () => {
+        const { linhasIgnoradas, ...comResumo } = analisar(texto + CENARIOS.resultado);
+        const { linhasIgnoradas: semResumo, ...esperado } = analisar(CENARIOS.resultado);
+
+        assert.deepEqual(comResumo, esperado);
+        assert.equal(semResumo, 0);
+        assert.equal(linhasIgnoradas, texto.split(/[\r\n]+/).filter(Boolean).length);
+      });
+    }
+  }
+
+  it("a marca de ordem de bytes antes do resumo não atrapalha", () => {
+    assert.equal(
+      analisar(`\u{feff}${RESUMO_DO_GMAIL.en}${CENARIOS.resultado}`).registros.length,
+      1,
+    );
+  });
+
+  it("basta um dos três rótulos, e só o Authentication-Results ou só o Received abaixo", () => {
+    for (const rotulo of ["SPF", "dkim", "DMARC"]) {
+      for (const campo of ["Received: by mx.test", "Authentication-Results: mx.test; spf=pass"]) {
+        const { enderecos } = analisar(
+          `From: a@resumo.test\n${rotulo}: x\n\n${campo}\nFrom: b@c.test`,
+        );
+
+        assert.deepEqual(enderecos.from.enderecos, ["b@c.test"], `${rotulo}, ${campo}`);
+      }
+    }
+  });
+
+  it("só o resumo, sem o cabeçalho abaixo: nada é pulado", () => {
+    assert.deepEqual(analisarCabecalho(RESUMO_DO_GMAIL.pt), {
+      ok: false,
+      motivo: "nao-reconhecido",
+    });
+    assert.deepEqual(analisar(RESUMO_DO_GMAIL.en).enderecos.from.enderecos, ["resumo@example.com"]);
+  });
+
+  it("quem envia não faz a leitura pular o que o servidor escreveu", () => {
+    const servidor = "Authentication-Results: mx.test; spf=fail";
+    const falso = "Authentication-Results: mx.test; spf=pass";
+    for (const texto of [
+      // Um campo da mensagem, abaixo do que o servidor escreveu, e um resumo falso no corpo.
+      `${servidor}\nSPF: x\nFrom: a@b.test\n\n${falso}`,
+      `${servidor}\nFrom: a@b.test\n\n${RESUMO_DO_GMAIL.en}${falso}`,
+      `Received: by mx.test\n${servidor}\nDMARC: x\n\n${falso}`,
+    ]) {
+      assert.deepEqual(
+        analisar(texto).registros.map(({ metodos }) => metodos.spf[0]?.codigo),
+        ["fail"],
+        texto,
+      );
+    }
+  });
+
+  it("um resumo falso no corpo não vale, nem com o cabeçalho colado em parte", () => {
+    const falso = `${RESUMO_DO_GMAIL.en}Authentication-Results: mx.test; spf=pass`;
+    const { registros, enderecos, corpoIgnorado } = analisar(`From: a@b.test\n\n${falso}`);
+
+    assert.deepEqual(registros, []);
+    assert.deepEqual(enderecos.from.enderecos, ["a@b.test"]);
+    assert.equal(corpoIgnorado, true);
+  });
+
+  it("um rótulo na continuação de um campo não é do resumo", () => {
+    const texto = "From: a@b.test\nX-Nota: um\n SPF: x\nAuthentication-Results: mx.test; spf=pass";
+
+    assert.deepEqual(analisar(texto).enderecos.from.enderecos, ["a@b.test"]);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // ENTRADA HOSTIL
 // ---------------------------------------------------------------------------
 
@@ -252,6 +336,7 @@ describe("analisarCabecalho: texto montado para ser lento", () => {
   const casos = [
     ["campos", "From: x\n", "a:\n"],
     ["registros", "", "Authentication-Results:a;spf=pass\n"],
+    ["rótulos do resumo do Gmail", "From: x\n", "SPF:a\n"],
     ["dobras", "Authentication-Results: mx.test;", "\n a"],
     ["dobras vazias", "From: x", "\n "],
     ["linhas soltas", "From: x\n", "a\n"],

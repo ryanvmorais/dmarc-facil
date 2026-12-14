@@ -42,6 +42,13 @@ const FIM_DE_LINHA = /\r\n|\r|\n/;
 // separa `Received: ...` de uma frase com dois pontos no meio.
 const PADRAO_NOME = /^[!-9;-~]+$/;
 
+// A tela "Mostrar original" do Gmail traz um resumo acima do cabeçalho, com estes três rótulos em
+// qualquer idioma. Nenhum é nome de campo. Os outros confundem: "From:", no resumo em inglês, é.
+const ROTULOS_DO_RESUMO = new Set(["spf", "dkim", "dmarc"]);
+
+// O que o servidor que recebe a mensagem escreve no topo dela.
+const CAMPOS_DO_SERVIDOR = new Set(["received", "authentication-results"]);
+
 // Marca de ordem de bytes, que alguns editores põem no começo do arquivo.
 const MARCA_DE_ORDEM = "\u{feff}";
 
@@ -76,8 +83,38 @@ const abrirCampo = (linha) => {
 };
 
 /**
+ * Acha onde começa o cabeçalho quando o texto traz antes o resumo do Gmail.
+ *
+ * Só conta o rótulo acima do primeiro campo do servidor e antes da primeira linha vazia. Num
+ * cabeçalho completo o servidor escreve no topo, então quem enviou a mensagem não faz a leitura
+ * pular nada; e num cabeçalho colado em parte, um resumo falso no corpo também não vale. Sem campo
+ * do servidor não há o que procurar adiante, e o texto é lido do começo.
+ *
+ * @param {string[]} linhas - As linhas do texto.
+ * @returns {number} A linha depois do último rótulo do resumo, ou 0 se não há resumo.
+ */
+const pularResumo = (linhas) => {
+  let comeco = 0;
+  let abriu = false;
+  let fechou = false;
+  for (const [indice, linha] of linhas.entries()) {
+    const nome = ehDobra(linha) ? undefined : abrirCampo(linha)?.nome;
+    abriu ||= nome !== undefined;
+    fechou ||= abriu && linha === "";
+    if (nome !== undefined && CAMPOS_DO_SERVIDOR.has(nome)) {
+      return comeco;
+    }
+    if (nome !== undefined && !fechou && ROTULOS_DO_RESUMO.has(nome)) {
+      comeco = indice + 1;
+    }
+  }
+  return 0;
+};
+
+/**
  * Lê os campos de um cabeçalho colado.
  *
+ * O resumo que o Gmail mostra acima do cabeçalho é pulado, e as linhas dele contam como ignoradas.
  * Linhas vazias antes do primeiro campo são puladas; a primeira depois dele encerra o cabeçalho, e
  * o resto é o corpo. Linha só de espaços não é linha vazia (seção 4.2): não encerra nada.
  *
@@ -94,10 +131,14 @@ export const lerCampos = (texto) => {
   // não pode ir parar no campo de cima.
   /** @type {{ nome: string, partes: string[] } | null} */
   let atual = null;
-  let linhasIgnoradas = 0;
+  const comeco = pularResumo(linhas);
+  let linhasIgnoradas = linhas.slice(0, comeco).filter((linha) => linha.trim() !== "").length;
   let fim = linhas.length;
 
   for (const [indice, linha] of linhas.entries()) {
+    if (indice < comeco) {
+      continue;
+    }
     if (linha === "") {
       if (abertos.length > 0) {
         fim = indice;
