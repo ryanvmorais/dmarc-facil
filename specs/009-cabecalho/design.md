@@ -298,7 +298,7 @@ O significado de cada código vem da norma, e a explicação muda com o método:
 
 ### ADR-16 — Entrega em etapas, com a página publicada por último (RF-01, RF-12, RNF-07)
 
-**Decisão.** primeiro a divisão do que é comum e a folga da fonte, com a página inicial idêntica; depois a leitura, parte por parte; depois o catálogo, as páginas, as abas, a política e a descoberta, num mesmo merge.
+**Decisão.** primeiro a divisão do que é comum e a folga da fonte, com a página inicial idêntica; depois a leitura, parte por parte, cada uma com a sua apresentação e os seus textos nos dois idiomas; depois as páginas, as abas, a política e a descoberta, num mesmo merge.
 
 **Alternativas.** um PR só; ou publicar a página com partes faltando.
 
