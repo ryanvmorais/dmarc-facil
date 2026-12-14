@@ -7,7 +7,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/ryanvmorais/dmarc-facil/ci.yml?label=CI&logo=githubactions&logoColor=white)](https://github.com/ryanvmorais/dmarc-facil/actions/workflows/ci.yml)
 ![license](https://img.shields.io/badge/license-Apache%202.0-blue?logo=apache&logoColor=white)
 
-**O DMARC Fácil é um verificador de DMARC, SPF e DKIM que roda no navegador: você digita o domínio, ele consulta o DNS, explica cada registro em linguagem simples, em português ou em inglês, e diz qual é o próximo passo para o seu e-mail deixar de ser falsificado.**
+**O DMARC Fácil é um verificador de DMARC, SPF e DKIM que roda no navegador: você digita o domínio, ele consulta o DNS, explica cada registro em linguagem simples, em português ou em inglês, e diz qual é o próximo passo para o seu e-mail deixar de ser falsificado. Ele também lê o cabeçalho de um e-mail que você recebeu e mostra o que foi registrado sobre o remetente e por onde a mensagem passou.**
 
 **Use agora:** [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br) para verificar um domínio, ou [a análise de cabeçalho](https://dmarc-facil.ryanmorais.com.br/cabecalho-de-email/) para entender um e-mail que você recebeu. Não precisa instalar nada nem criar conta.
 
@@ -20,7 +20,9 @@ _Uma verificação do começo ao fim na página real, rodando o código deste re
 
 Quem pesquisa "verificar DMARC" ou "meu e-mail cai no spam" encontra, quase sempre, ferramentas em inglês que mostram o registro e deixam o resto por conta de quem lê. Aqui cada registro vem explicado, com o estado de cada parte e a escada do DMARC (`p=none`, `p=quarantine`, `p=reject`) mostrando em que degrau o domínio está e o que fazer para subir.
 
-Ele é feito para donos de site, desenvolvedores e agências pequenas, no Brasil ou fora dele, e qualquer pessoa pode usá-lo de qualquer lugar: a verificação só consulta o DNS público. É JavaScript puro, sem build e sem dependência de runtime, e não tem servidor: a página consulta o DNS direto do seu navegador. Segue o tema claro ou escuro do sistema. As duas ferramentas têm dois idiomas: português em [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br) e inglês em [/en/](https://dmarc-facil.ryanmorais.com.br/en/), com o seletor PT/EN no cabeçalho e no rodapé.
+Do outro lado está quem recebe uma mensagem estranha. As pistas ficam no cabeçalho do e-mail, um texto técnico que o programa de e-mail esconde. A análise de cabeçalho o explica: qual servidor anotou cada resultado, se a sua resposta iria para outro domínio e quais etapas do caminho podem ter sido escritas por quem enviou.
+
+O verificador é feito para donos de site, desenvolvedores e agências pequenas, no Brasil ou fora dele; a análise de cabeçalho, para qualquer pessoa que recebeu um e-mail e quer entender de onde ele veio. É JavaScript puro, sem build e sem dependência de runtime, e não tem servidor: a verificação consulta o DNS público direto do seu navegador, e a análise de cabeçalho não abre nenhuma conexão. Segue o tema claro ou escuro do sistema. As duas ferramentas têm dois idiomas: português em [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br) e inglês em [/en/](https://dmarc-facil.ryanmorais.com.br/en/), com o seletor PT/EN no cabeçalho e no rodapé.
 
 > **Status:** no ar em [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br). Verifica o DMARC, o SPF e o DKIM de um domínio e lê o cabeçalho de um e-mail, e as duas coisas rodam inteiras no navegador de quem usa.
 
@@ -39,12 +41,13 @@ _A página inteira com um domínio de exemplo (`example.com`, com registros mont
 - **SPF:** lê o registro, segue os `include` e o `redirect`, conta as consultas DNS (o limite é 10) e aponta o que está errado.
 - **DKIM:** procura a chave em 15 seletores comuns e nos que você digitar, e mede o tamanho da chave.
 - **Cada achado** vem com uma frase dizendo o que significa e o que fazer.
+- **Cabeçalho de e-mail:** lê o que SPF, DKIM e DMARC registraram numa mensagem recebida, os endereços do remetente e o caminho por onde ela passou. Os detalhes estão em [Analisar o cabeçalho de um e-mail](#analisar-o-cabeçalho-de-um-e-mail).
 
 Como a ferramenta foi construída, uma etapa por vez, está em [`specs/`](specs/).
 
 ## Como ler o resultado
 
-A página mostra três cartões, um para cada registro (DMARC, SPF e DKIM), e a escada do DMARC. Cada cartão leva um selo com uma palavra, para que a cor não seja a única pista, e os três selos aparecem juntos no topo do resultado:
+Na verificação de um domínio, a página mostra três cartões, um para cada registro (DMARC, SPF e DKIM), e a escada do DMARC. Cada cartão leva um selo com uma palavra, para que a cor não seja a única pista, e os três selos aparecem juntos no topo do resultado:
 
 <img alt="DMARC Fácil: os quatro selos de um cartão, OK, Atenção, Problema e Não verificado, cada um com um ícone, uma palavra e uma cor" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-badges.png" width="392">
 
@@ -95,17 +98,18 @@ _A página inteira com o mesmo exemplo: o SPF e o DKIM passaram por `example.net
 
 ## DMARC Fácil e outras ferramentas
 
-|                         | DMARC Fácil                                                                        | [MXToolbox](https://mxtoolbox.com/SuperTool.aspx)                                            | [EasyDMARC](https://easydmarc.com/tools/domain-scanner)                                    |
-| ----------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Registros por consulta  | DMARC, SPF e DKIM numa página só                                                   | O relatório Email Health junta DMARC e SPF, sem o DKIM; as ferramentas avulsas são separadas | O Domain Scanner junta os três; as ferramentas avulsas são separadas                       |
-| DKIM                    | Procura em 15 seletores comuns e aceita o seu                                      | Exige que você informe o seletor                                                             | Campo de seletor e "detectar seletores", por seletores predefinidos e relatórios já vistos |
-| Próximo passo do DMARC  | Escada `none` → `quarantine` → `reject`, com o degrau atual marcado                | Marca `p=none` como falha, sem mostrar os degraus                                            | Aconselha subir para `reject`, com botão para a plataforma deles                           |
-| Para onde vai o domínio | A um resolvedor DNS público (Cloudflare ou Google); nenhum servidor nosso o recebe | Ao servidor do serviço e, na URL da página, a ferramentas de análise e anúncio               | Ao servidor do serviço                                                                     |
-| Cadastro                | Nenhum                                                                             | Não pede                                                                                     | O básico não pede; o relatório completo pede nome e e-mail                                 |
+|                         | DMARC Fácil                                                                        | [MXToolbox](https://mxtoolbox.com/SuperTool.aspx)                                                      | [EasyDMARC](https://easydmarc.com/tools/domain-scanner)                                        |
+| ----------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Registros por consulta  | DMARC, SPF e DKIM numa página só                                                   | O relatório Email Health junta DMARC e SPF, sem o DKIM; as ferramentas avulsas são separadas           | O Domain Scanner junta os três; as ferramentas avulsas são separadas                           |
+| DKIM                    | Procura em 15 seletores comuns e aceita o seu                                      | Exige que você informe o seletor                                                                       | Campo de seletor e "detectar seletores", por seletores predefinidos e relatórios já vistos     |
+| Próximo passo do DMARC  | Escada `none` → `quarantine` → `reject`, com o degrau atual marcado                | Marca `p=none` como falha, sem mostrar os degraus                                                      | Aconselha subir para `reject`, com botão para a plataforma deles                               |
+| Para onde vai o domínio | A um resolvedor DNS público (Cloudflare ou Google); nenhum servidor nosso o recebe | Ao servidor do serviço e, na URL da página, a ferramentas de análise e anúncio                         | Ao servidor do serviço                                                                         |
+| Cadastro                | Nenhum                                                                             | Não pede                                                                                               | O básico não pede; o relatório completo pede nome e e-mail                                     |
+| Cabeçalho de um e-mail  | Você cola o texto, lido no próprio navegador, sem nenhuma conexão                  | Você cola o texto, que vai ao servidor do serviço; confere o SPF de novo e consulta listas de bloqueio | Não recebe texto colado: pede que você envie um e-mail a um endereço deles ou o arquivo `.eml` |
 
-_Comparação conferida nos sites oficiais, com consultas a domínios públicos, em novembro de 2026; a coluna do MXToolbox, de novo em dezembro de 2026._
+_Comparação conferida nos sites oficiais, com consultas a domínios públicos, em novembro de 2026; a coluna do MXToolbox e a linha do cabeçalho, em dezembro de 2026._
 
-Use o DMARC Fácil para ver o DMARC, o SPF e o DKIM de um domínio de uma vez, saber qual é o próximo passo e não precisar conhecer o seletor do DKIM. Para monitorar o domínio de forma contínua ou diagnosticar DNS e e-mail em geral, use um serviço de monitoramento; o que o DMARC Fácil não faz está em [Escopo e limitações](#escopo-e-limitações).
+Use o DMARC Fácil para ver o DMARC, o SPF e o DKIM de um domínio de uma vez, saber qual é o próximo passo e não precisar conhecer o seletor do DKIM, ou para entender um cabeçalho sem enviá-lo a ninguém. Para monitorar o domínio de forma contínua, procurar um IP em listas de bloqueio ou diagnosticar DNS e e-mail em geral, use um serviço de monitoramento ou de diagnóstico; o que o DMARC Fácil não faz está em [Escopo e limitações](#escopo-e-limitações).
 
 ## Escopo e limitações
 

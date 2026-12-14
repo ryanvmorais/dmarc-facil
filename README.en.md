@@ -7,7 +7,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/ryanvmorais/dmarc-facil/ci.yml?label=CI&logo=githubactions&logoColor=white)](https://github.com/ryanvmorais/dmarc-facil/actions/workflows/ci.yml)
 ![license](https://img.shields.io/badge/license-Apache%202.0-blue?logo=apache&logoColor=white)
 
-**DMARC Fácil is a DMARC, SPF and DKIM checker that runs in your browser: you type a domain, it queries the DNS, explains each record in plain language, in Brazilian Portuguese or in English, and tells you the next step to stop your email from being spoofed.**
+**DMARC Fácil is a DMARC, SPF and DKIM checker that runs in your browser: you type a domain, it queries the DNS, explains each record in plain language, in Brazilian Portuguese or in English, and tells you the next step to stop your email from being spoofed. It also reads the header of an email you received and shows what was recorded about the sender and which servers the message went through.**
 
 **Use it now:** [dmarc-facil.ryanmorais.com.br/en/](https://dmarc-facil.ryanmorais.com.br/en/) to check a domain, or [the header analyzer](https://dmarc-facil.ryanmorais.com.br/en/email-header/) to understand an email you received. No install and no account needed.
 
@@ -20,7 +20,9 @@ _A check from start to finish on the real page, running this repository's code, 
 
 Most DMARC checkers show the raw record and leave the rest to the reader, and nearly all of them are in English only, which leaves out anyone searching for "verificar DMARC" or "meu e-mail cai no spam". Here each record comes explained in plain language, with the state of each part and the DMARC ladder (`p=none`, `p=quarantine`, `p=reject`) showing which step the domain is on and what to do to move up.
 
-It is built for site owners, developers and small agencies who work in Portuguese or English, in Brazil or elsewhere, and anyone can use it from anywhere: the check only queries public DNS. It is plain JavaScript, with no build step and no runtime dependency, and has no server: the page queries DNS straight from your browser. It follows the system's light or dark theme. Both tools come in two languages, Portuguese at [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br) and English at [/en/](https://dmarc-facil.ryanmorais.com.br/en/), with a PT/EN switch in the header and the footer.
+On the other side is whoever receives a strange message. The clues are in the email header, a technical text that the email program hides. The header analyzer explains it: which server noted each result, whether your reply would go to another domain and which steps of the path may have been written by the sender.
+
+The checker is built for site owners, developers and small agencies who work in Portuguese or English, in Brazil or elsewhere; the header analyzer, for anyone who received an email and wants to understand where it came from. It is plain JavaScript, with no build step and no runtime dependency, and has no server: the check queries public DNS straight from your browser, and the header analyzer opens no connection at all. It follows the system's light or dark theme. Both tools come in two languages, Portuguese at [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br) and English at [/en/](https://dmarc-facil.ryanmorais.com.br/en/), with a PT/EN switch in the header and the footer.
 
 > **Status:** live at [dmarc-facil.ryanmorais.com.br](https://dmarc-facil.ryanmorais.com.br). It checks the DMARC, SPF and DKIM of a domain and reads the header of an email, and both run entirely in the browser of whoever uses them.
 
@@ -39,14 +41,15 @@ _The whole page with an example domain (`example.com`, with records set up to sh
 - **SPF:** reads the record, follows `include` and `redirect`, counts the DNS lookups (the limit is 10) and points out what is wrong.
 - **DKIM:** looks for the key in 15 common selectors and in the ones you type, and measures the key size.
 - **Each finding** comes with a sentence saying what it means and what to do.
+- **Email header:** reads what SPF, DKIM and DMARC recorded in a message you received, the sender's addresses and the path it took. The details are in [Analyze an email header](#analyze-an-email-header).
 
 How the tool was built, one step at a time, is in [`specs/`](specs/) (in Portuguese).
 
 ## How to read the result
 
-The page shows three cards, one for each record (DMARC, SPF and DKIM), and the DMARC ladder. Each card carries a badge with a word, so that color is not the only clue, and the three badges appear together at the top of the result. The words below are those of the Portuguese page; the English page uses OK, Attention, Problem and Not checked:
+When you check a domain, the page shows three cards, one for each record (DMARC, SPF and DKIM), and the DMARC ladder. Each card carries a badge with a word, so that color is not the only clue, and the three badges appear together at the top of the result:
 
-<img alt="DMARC Fácil: the four badges of a card, OK, Atenção, Problema and Não verificado, each with an icon, a word and a color" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-badges.png" width="392">
+<img alt="DMARC Fácil: the four badges of a card, OK, Attention, Problem and Not checked, each with an icon, a word and a color" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-badges-en.png" width="381">
 
 - **OK:** the record exists and has nothing to fix.
 - **Atenção** (attention): the record works but could be safer or clearer. For DKIM, it also shows up when the key was not found in the selectors tried.
@@ -95,17 +98,18 @@ _The whole page with the same example: SPF and DKIM passed for `example.net`, bu
 
 ## DMARC Fácil and other tools
 
-|                       | DMARC Fácil                                                                | [MXToolbox](https://mxtoolbox.com/SuperTool.aspx)                                               | [EasyDMARC](https://easydmarc.com/tools/domain-scanner)                                       |
-| --------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Records per lookup    | DMARC, SPF and DKIM on a single page                                       | The Email Health report combines DMARC and SPF, without DKIM; the standalone tools are separate | The Domain Scanner combines the three; the standalone tools are separate                      |
-| DKIM                  | Looks at 15 common selectors and accepts your own                          | You must enter the selector                                                                     | Selector field and "detect all selectors", from predefined selectors and reports already seen |
-| DMARC next step       | A `none` → `quarantine` → `reject` ladder with the current step marked     | Flags `p=none` as a failure, without showing the steps                                          | Advises moving to `reject`, with a button to their platform                                   |
-| Where the domain goes | To a public DNS resolver (Cloudflare or Google); no server of ours gets it | To the service's server and, in the page URL, to analytics and ad tools                         | To the service's server                                                                       |
-| Sign-up               | None                                                                       | Not asked                                                                                       | The basic result needs none; the full report asks for name and email                          |
+|                       | DMARC Fácil                                                                | [MXToolbox](https://mxtoolbox.com/SuperTool.aspx)                                                   | [EasyDMARC](https://easydmarc.com/tools/domain-scanner)                                                 |
+| --------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Records per lookup    | DMARC, SPF and DKIM on a single page                                       | The Email Health report combines DMARC and SPF, without DKIM; the standalone tools are separate     | The Domain Scanner combines the three; the standalone tools are separate                                |
+| DKIM                  | Looks at 15 common selectors and accepts your own                          | You must enter the selector                                                                         | Selector field and "detect all selectors", from predefined selectors and reports already seen           |
+| DMARC next step       | A `none` → `quarantine` → `reject` ladder with the current step marked     | Flags `p=none` as a failure, without showing the steps                                              | Advises moving to `reject`, with a button to their platform                                             |
+| Where the domain goes | To a public DNS resolver (Cloudflare or Google); no server of ours gets it | To the service's server and, in the page URL, to analytics and ad tools                             | To the service's server                                                                                 |
+| Sign-up               | None                                                                       | Not asked                                                                                           | The basic result needs none; the full report asks for name and email                                    |
+| Email header          | You paste the text, read in the browser itself, with no connection at all  | You paste the text, which goes to the service's server; it checks SPF again and looks up blocklists | Takes no pasted text: it asks you to send an email to an address of theirs or to upload the `.eml` file |
 
-_Comparison checked against the official websites, with lookups of public domains, in November 2026; the MXToolbox column again in December 2026._
+_Comparison checked against the official websites, with lookups of public domains, in November 2026; the MXToolbox column and the email header row in December 2026._
 
-Use DMARC Fácil to see the DMARC, SPF and DKIM of a domain at once, learn the next step and not have to know the DKIM selector. To monitor a domain continuously or to diagnose DNS and email in general, use a monitoring service; what DMARC Fácil does not do is in [Scope and limitations](#scope-and-limitations).
+Use DMARC Fácil to see the DMARC, SPF and DKIM of a domain at once, learn the next step and not have to know the DKIM selector, or to understand a header without sending it to anyone. To monitor a domain continuously, look up an IP in blocklists or diagnose DNS and email in general, use a monitoring or diagnostic service; what DMARC Fácil does not do is in [Scope and limitations](#scope-and-limitations).
 
 ## Scope and limitations
 
