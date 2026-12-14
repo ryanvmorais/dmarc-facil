@@ -72,7 +72,7 @@ O desenho de referência cobre as telas a 390 e 1280 px, claro e escuro, com con
 
 /** @typedef {"pass" | "fail" | "softfail" | "none" | "neutral" | "policy" | "temperror"
  *   | "permerror" | "desconhecido"} Codigo */
-/** @typedef {{ codigo: Codigo, cru: string, dominio: string | null }} Resultado */
+/** @typedef {{ codigo: Codigo, cru: string, dominio: string | null, origem: string | null }} Resultado */
 /**
  * @typedef {object} Registro       Um Authentication-Results.
  * @property {string | null} servidor     O authserv-id, ou null se o campo não o traz.
@@ -355,3 +355,14 @@ A aparência é conferida contra o desenho de referência, a 390 e 1280 px, nos 
 4. **Conferência da hospedagem:** o `conferir-hospedagem.mjs` compara as duas folhas com o que está no ar já na etapa 1. Sem isso, as regras que mudaram de arquivo deixariam de ser conferidas até a etapa 5.
 5. **Teste da linha de selos:** o `test/linha-de-selos.test.js` não mudou, porque `desenharVeredito` é só da verificação de domínio e continua em `pagina.js`.
 6. **ADR-3 e Impacto, o peso:** a fonte menor paga a divisão, mas não abre a folga prevista. Os arquivos divididos comprimem pior e cada pedido custa cerca de 900 bytes de cabeçalhos HTTP, então os dois pedidos novos somam perto de 3,9 mil bytes, e não 2 mil. Com as abas, a inicial deve ficar perto de 151,8 mil bytes, abaixo do limite de 153.600; o valor do endereço real é medido na etapa 6.
+7. **ADR-5, o lint:** proíbe também `SharedWorker` e `Image`. A política da página deixa carregar imagem do próprio site, então um endereço de imagem montado com o texto colado chegaria à hospedagem.
+8. **ADR-6, os tetos:** os 20 valem também para os resultados dentro de cada um dos outros registros, com o resto contado ("mais 1.500"). As assinaturas que passaram vêm antes das outras, para a que explica o selo não ficar fora do corte.
+9. **ADR-8, o modelo de dados:** o `Resultado` ganhou `origem`, a propriedade de onde veio o domínio. É o que distingue o SPF do endereço de envio do SPF do nome de apresentação.
+10. **ADR-12, o marcador:** vale também para o separador de linha, para o que o Unicode manda ignorar e para a crase, que separa os trechos de código no catálogo.
+11. **ADR-13, um caso a mais:** o primeiro registro pode existir e não trazer nenhum dos três métodos. A frase passa a ser "`{servidor}` não registrou SPF, DKIM nem DMARC", com o mesmo sentido de quando não há registro.
+12. **RF-02, o que é um cabeçalho:** o texto é reconhecido se tem ao menos um dos campos que a página mostra (`Authentication-Results`, `Received`, `From`, `Reply-To`, `Return-Path`). Só `Subject` ou `To` não bastam: os três cartões ficariam vazios.
+13. **Impacto, os testes de catálogo:** o `textos-achados` não mudou, porque só trata dos achados da verificação de domínio. A cobertura dos códigos novos ficou no `paridade-textos`, e o `fonte-dos-titulos` também passou a percorrer a lista de catálogos, já que a frase principal é um título.
+14. **ADR-13, o registro cortado:** aspas ou parênteses que não fecham vão até o fim do campo, e o que vinha depois não é lido. Para isso não parecer falta de registro, o `Registro` ganhou `incompleto`, e o sentido e a explicação dizem que o resto não foi lido.
+15. **RF-04, a dobra:** só espaço e tabulação continuam a linha de cima, como na norma. Uma linha que começa por outro tipo de espaço é solta e contada: o servidor não a leu como parte do registro dele.
+16. **ADR-8, o SPF:** com mais de uma identidade no registro, vale a do `smtp.mailfrom` antes de qualquer outra, e não só antes do `smtp.helo`.
+17. **Apêndice A, dois textos:** o `none` do DMARC e o `neutral` do DKIM passaram a contar o que o servidor registrou. "Não publica DMARC" afirmava um fato sobre o domínio, e "não conseguiu processá-la" não vale para todo `neutral`.
