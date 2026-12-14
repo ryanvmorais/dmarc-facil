@@ -44,17 +44,17 @@ Bloqueada por: etapa 1.
 
 Ao fim, um cabeçalho em texto vira a frase principal e os selos, nos dois idiomas, num teste que vai de uma ponta à outra.
 
-- [ ] 2.1 `eslint.config.mjs` e `test/lint-dom.test.js`: as proibições do ADR-5 em `public/js/cabecalho/**` e nos quatro módulos comuns, com as listas compostas. O teste alimenta cada proibição nova e cada antiga no mesmo arquivo. — RF-09, RNF-02, ADR-5
-- [ ] 2.2 `public/js/cabecalho/campos.js` e `test/cabecalho-campos.test.js`: campos desdobrados e repetidos, fins de linha misturados, linhas vazias no começo, corpo ignorado, linha solta ignorada e contada com as continuações dela; e a separação de comentários, aspas e palavras de um valor. — RF-04, ADR-1
-- [ ] 2.3 `public/js/cabecalho/autenticacao.js` e `test/cabecalho-autenticacao.test.js`: servidor com e sem nome, versão, `none` sozinho, maiúsculas, comentários dentro dos resultados, vários DKIM, SPF por `mailfrom` e por `helo`, resultado desconhecido, método que a página não mostra. — RF-05, ADR-8, ADR-9
-- [ ] 2.4 `public/js/cabecalho/analise.js` e `test/cabecalho-analise.test.js`: o limite conferido antes da leitura, no valor exato e um acima; vazio; texto que não é cabeçalho; e a reunião dos registros. — RF-02, ADR-6
-- [ ] 2.5 `public/js/cabecalho/textos/{pt,en,tipos}.js`: selos, frase, sentido, aviso de quem afirma, explicação por método e resultado, outros registros, recusas e avisos. — RF-05, RF-06, RF-11, ADR-13
-- [ ] 2.6 `public/js/cabecalho/apresentacao.js` e `test/cabecalho-apresentacao.test.js`: a frase e o sentido de cada cenário do desenho de referência, comparados por extenso nos dois idiomas; o selo de cada resultado; os outros registros, com o aviso quando um deles traz o método que falta no primeiro; os tetos do ADR-6. — RF-05, RF-06, ADR-6, ADR-8, ADR-13
-- [ ] 2.7 `test/paridade-textos.test.js`, `test/textos-injecao.test.js` e `test/ajudas/textos.js`: passam a percorrer uma lista de catálogos, e falham se um catálogo de `public/js/` não estiver nela. A cobertura parte das listas de códigos exportadas pelos módulos, nos dois sentidos. — RF-11
-- [ ] 2.8 `test/cabecalho-veredito.test.js`: nenhuma palavra de veredito nos dois catálogos fora da lista escrita no teste. Controle positivo: uma frase com "este e-mail é seguro" falha. — RF-06, RF-08, ADR-13
-- [ ] 2.9 `test/ajudas/cabecalhos.js` e `test/cabecalhos-ficticios.test.js`: os cabeçalhos dos testes nascem de um ajudante só, e todo domínio e IP deles é reservado para documentação. — RF-03
-- [ ] 2.10 Entrada hostil: `dmarc=pass` num segundo campo não vira selo; marcação e caracteres de direção em cada valor mostrado; 1 MB de campos, de dobras, de comentários aninhados e de aspas abertas, cada um abaixo de um segundo. — RF-10, ADR-6, ADR-8, ADR-12
-- [ ] 2.11 **Portão de qualidade.**
+- [x] 2.1 `eslint.config.mjs` e `test/lint-dom.test.js`: as proibições do ADR-5 em `public/js/cabecalho/**` e nos quatro módulos comuns, com as listas compostas. O teste alimenta cada proibição nova e cada antiga no mesmo arquivo. — RF-09, RNF-02, ADR-5
+- [x] 2.2 `public/js/cabecalho/campos.js` e `test/cabecalho-campos.test.js`: campos desdobrados e repetidos, fins de linha misturados, linhas vazias no começo, corpo ignorado, linha solta ignorada e contada com as continuações dela; e a separação de comentários, aspas e palavras de um valor. — RF-04, ADR-1
+- [x] 2.3 `public/js/cabecalho/autenticacao.js` e `test/cabecalho-autenticacao.test.js`: servidor com e sem nome, versão, `none` sozinho, maiúsculas, comentários dentro dos resultados, vários DKIM, SPF por `mailfrom` e por `helo`, resultado desconhecido, método que a página não mostra. — RF-05, ADR-8, ADR-9
+- [x] 2.4 `public/js/cabecalho/analise.js` e `test/cabecalho-analise.test.js`: o limite conferido antes da leitura, no valor exato e um acima; vazio; texto que não é cabeçalho; e a reunião dos registros. — RF-02, ADR-6
+- [x] 2.5 `public/js/cabecalho/textos/{pt,en,tipos}.js`: selos, frase, sentido, aviso de quem afirma, explicação por método e resultado, outros registros, recusas e avisos. — RF-05, RF-06, RF-11, ADR-13
+- [x] 2.6 `public/js/cabecalho/apresentacao.js` e `test/cabecalho-apresentacao.test.js`: a frase e o sentido de cada cenário do desenho de referência, comparados por extenso nos dois idiomas; o selo de cada resultado; os outros registros, com o aviso quando um deles traz o método que falta no primeiro; os tetos do ADR-6. — RF-05, RF-06, ADR-6, ADR-8, ADR-13
+- [x] 2.7 `test/paridade-textos.test.js`, `test/textos-injecao.test.js` e `test/ajudas/textos.js`: passam a percorrer uma lista de catálogos, e falham se um catálogo de `public/js/` não estiver nela. A cobertura parte das listas de códigos exportadas pelos módulos, nos dois sentidos. — RF-11
+- [x] 2.8 `test/cabecalho-veredito.test.js`: nenhuma palavra de veredito nos dois catálogos fora da lista escrita no teste. Controle positivo: uma frase com "este e-mail é seguro" falha. — RF-06, RF-08, ADR-13
+- [x] 2.9 `test/ajudas/cabecalhos.js` e `test/cabecalhos-ficticios.test.js`: os cabeçalhos dos testes nascem de um ajudante só, e todo domínio e IP deles é reservado para documentação. — RF-03
+- [x] 2.10 Entrada hostil: `dmarc=pass` num segundo campo não vira selo; marcação e caracteres de direção em cada valor mostrado; 1 MB de campos, de dobras, de comentários aninhados e de aspas abertas, cada um abaixo de um segundo. — RF-10, ADR-6, ADR-8, ADR-12
+- [x] 2.11 **Portão de qualidade.** Resultado: `format:check`, `lint` e `typecheck` limpos; 1549 testes, 1549 passam.
 
 ## Etapa 3 — O caminho da mensagem
 
@@ -133,8 +133,8 @@ Em português; o inglês nasce deles. `{dominio}`, `{servidor}` e `{total}` são
 | Resultado   | SPF                                                                                                                      | DKIM                                                                                                                                             | DMARC                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | `fail`      | `{dominio}` diz que esse servidor não está autorizado a enviar em nome dele. Acontece também com mensagem reencaminhada. | A assinatura de `{dominio}` não confere. A mensagem pode ter mudado no caminho, como em listas de discussão, ou a assinatura pode não ser de lá. | (no desenho)                                                       |
-| `none`      | O servidor não encontrou um registro SPF para `{dominio}`.                                                               | A mensagem não estava assinada.                                                                                                                  | `{dominio}` não publica DMARC.                                     |
-| `neutral`   | `{dominio}` não afirma se esse servidor pode enviar em nome dele.                                                        | Havia uma assinatura, mas o servidor não conseguiu processá-la.                                                                                  | (não existe no DMARC: não reconhecido)                             |
+| `none`      | O servidor não encontrou um registro SPF para `{dominio}`.                                                               | A mensagem não estava assinada.                                                                                                                  | O servidor não encontrou um registro DMARC para `{dominio}`.       |
+| `neutral`   | `{dominio}` não afirma se esse servidor pode enviar em nome dele.                                                        | Havia uma assinatura, mas o servidor não a aprovou nem a reprovou.                                                                               | (não existe no DMARC: não reconhecido)                             |
 | `policy`    | Uma regra do próprio servidor mudou o resultado do SPF.                                                                  | A mensagem estava assinada, mas o servidor não aceitou algo na assinatura.                                                                       | (não existe no DMARC: não reconhecido)                             |
 | `temperror` | O servidor teve um erro passageiro e não concluiu a verificação.                                                         | (o mesmo)                                                                                                                                        | (o mesmo)                                                          |
 | `permerror` | O registro SPF de `{dominio}` tem um erro que impede a verificação.                                                      | Um erro na assinatura ou na chave impediu a verificação.                                                                                         | Um erro, como um registro DMARC malformado, impediu a verificação. |
@@ -150,6 +150,18 @@ Em português; o inglês nasce deles. `{dominio}`, `{servidor}` e `{total}` são
 - Nenhuma etapa com o nome do servidor que registrou: "Nenhuma etapa traz o nome do servidor que registrou o resultado. Todas podem ter sido escritas por quem enviou. Horários no fuso deste aparelho."
 - Etapa depois de uma sem horário: "A etapa anterior não registrou o horário."
 - Etapa tracejada, só para leitor de tela: "Pode ter sido escrita por quem enviou."
+
+**Escritos na etapa 2, para casos que faltavam:**
+
+- O primeiro registro não traz nenhum dos três métodos: "`{servidor}` não registrou SPF, DKIM nem DMARC". Sem nome: "Um servidor que não se identificou não registrou SPF, DKIM nem DMARC". Sentido: o mesmo de quando não há registro.
+- DMARC falhou, e só um dos outros passou por outro domínio: "O SPF passou por `{outro}`, e não pelo domínio que aparece no remetente, `{dominio}`." Cada um por um domínio: "O SPF passou por `{spf}` e o DKIM por `{dkim}`, e não pelo domínio que aparece no remetente, `{dominio}`."
+- O primeiro registro não traz nenhum dos três, e outro traz. Sentido: "O primeiro registro não traz nenhum dos três, mas outro traz: veja em “Outros registros”."
+- Registro com aspas ou parênteses que não fecham, e método que falta nele. Sentido: "Este registro tem aspas ou parênteses que não fecham, e o que vem depois deles não foi lido." Explicação: "Não foi possível saber: o registro tem aspas ou parênteses que não fecham, e o resto dele não foi lido."
+- Resultado sem o domínio: a frase do método diz "o domínio usado no envio" (SPF) ou "o domínio do remetente" (DMARC).
+- Várias assinaturas e nenhuma passou: "Nenhuma das assinaturas passou na verificação." Assinatura sem domínio: "Domínio não informado: falhou".
+- Outro registro com resultado que não passou: "DKIM falhou (`dkim=fail`) para `{dominio}`", porque "por" daria a ideia de causa.
+- Tetos: "Mostrando 20 dos {total} outros registros." e "Mostrando 20 das {total} assinaturas DKIM."
+- Uma linha só fora da leitura: "1 linha não foi reconhecida e ficou de fora."
 
 **Endereços:**
 

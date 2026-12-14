@@ -104,7 +104,13 @@ public/                  # o site: é o que vai para a hospedagem, sem build
     desenho.js           # o que as páginas desenham igual: pegar, c (atalho de criar), trechos, icone, desenharSelo, irAoResultado; só importa dom.js e preencher.js
     pagina.js            # o único módulo com location/history (document, só ele e o desenho.js): `iniciarPagina(textos)` liga o formulário e desenha o resultado, e `ligarLinksDeIdioma` faz os links PT/EN levarem o texto do campo; não faz nada ao ser importado
     entrada-pt.js, entrada-en.js # a entrada de cada HTML: chama iniciarPagina com o catálogo do idioma (três linhas; um idioma, uma entrada)
-test/                    # testes com o runner nativo do Node (node:test); ajudas/ monta chaves, estados, o catálogo (textos.js), a linha de base dos textos, um documento falso, as folhas de estilo (folhas.js: teste que lê CSS lê todas por ela), os `import` de um módulo (imports.js), os caracteres de uma fonte (woff2.js), o site falso da hospedagem (site-falso.js) e o `fetch` falso com que os testes rodam os scripts de scripts/ num processo filho (fetch-falso.js)
+    cabecalho/           # a análise de cabeçalho de e-mail (spec 009); módulos puros
+      campos.js          # lerCampos: texto colado → campos; separar: valor → palavras, aspas e comentários
+      autenticacao.js    # lerAutenticacao: um Authentication-Results → servidor e resultados; escolherResultado: qual vale
+      analise.js         # analisarCabecalho: limite de 1 MB, recusas e a reunião dos leitores
+      apresentacao.js    # apresentarCabecalho, apresentarRecusa: análise + catálogo → frase, selos e avisos
+      textos/            # o catálogo: pt.js (a referência), en.js e tipos.js
+test/                    # testes com o runner nativo do Node (node:test); ajudas/ monta chaves, estados, os catálogos (textos.js: catálogo novo entra na lista `FERRAMENTAS`), os cabeçalhos fictícios (cabecalhos.js), a linha de base dos textos, um documento falso, as folhas de estilo (folhas.js: teste que lê CSS lê todas por ela), os `import` de um módulo (imports.js), os caracteres de uma fonte (woff2.js), o site falso da hospedagem (site-falso.js) e o `fetch` falso com que os testes rodam os scripts de scripts/ num processo filho (fetch-falso.js)
 scripts/                 # scripts em Node (conferir-links-dkim.mjs: links dos provedores; conferir-hospedagem.mjs: o que está no ar)
 docs/                    # documentação do projeto
   stack.md               # mapa de cada tecnologia: o que faz, por que, o que estudar
@@ -124,6 +130,8 @@ Camadas: a lógica de parsing (DMARC, SPF, DKIM) e de validação mora em módul
 > ⚠️ **Não regredir: o endereço público tem uma fonte só, a rota do `wrangler.json`.** `canonical`, `og:url`, `og:image`, `robots.txt`, `sitemap.xml`, os limites `producao-*.json` e a conferência derivam dele; os testes (`descoberta`, `lighthouse-producao`) falham se divergirem. A CSP de `public/_headers` é a da `<meta>` do `index.html` mais `frame-ancestors 'none'` (`test/cabecalhos.test.js`).
 
 > ⚠️ **Não regredir: o idioma é o endereço.** A página em cada idioma é um endereço (`/` e `/en/`); nunca se escolhe o idioma por `navigator.language`, cookie ou armazenamento do navegador (a regra de lint de `public/**` proíbe, `test/lint-dom.test.js`). O seletor PT/EN são links reais, e o `pagina.js` só acrescenta o `?dominio=` neles, com base fixa e `URLSearchParams` (`test/idiomas-links.test.js`). Texto novo no catálogo começa pelo `pt/`; o `en/` tem de ter as mesmas chaves, marcadores `{nome}` e trechos entre crases.
+
+> ⚠️ **Não regredir: o cabeçalho colado não sai do navegador.** Em `public/js/cabecalho/` e nos quatro módulos comuns, o lint proíbe rede, `location`, `history` e `import()` (`test/lint-dom.test.js`). Nenhum cabeçalho real entra no repositório: exemplo e teste usam só domínio e IP de documentação (`test/cabecalhos-ficticios.test.js`), e os textos nunca dão veredito (`test/cabecalho-veredito.test.js`).
 
 > ⚠️ **Não regredir: sem log e sem rastreador.** Nenhum log de domínios consultados, nenhum script de terceiro na página. Só a estatística agregada da hospedagem. A página diz ao visitante que o resolvedor DoH (Cloudflare, ou Google no fallback) vê o domínio e o IP.
 

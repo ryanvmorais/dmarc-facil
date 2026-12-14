@@ -1,0 +1,782 @@
+/**
+ * @file Testes da apresentação do cabeçalho: do texto colado à frase principal, aos selos e aos
+ * avisos, nos dois idiomas (RF-05 e RF-06 da spec 009, ADR-6, ADR-8, ADR-12 e ADR-13).
+ *
+ * Quase todos partem do texto do cabeçalho, e não de uma análise montada à mão: assim o teste pega
+ * também o dado lido certo e mostrado no lugar errado. As frases esperadas estão por extenso.
+ */
+
+// @ts-check
+
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { analisarCabecalho, LIMITE_CARACTERES, MOTIVOS } from "../public/js/cabecalho/analise.js";
+import { apresentarCabecalho, apresentarRecusa } from "../public/js/cabecalho/apresentacao.js";
+import { METODOS, RESULTADOS } from "../public/js/cabecalho/autenticacao.js";
+import { autenticado, CENARIOS } from "./ajudas/cabecalhos.js";
+import { catalogosCabecalho } from "./ajudas/textos.js";
+
+/** @typedef {import("../public/js/cabecalho/autenticacao.js").Metodo} Metodo */
+
+/** @type {Array<"pt" | "en">} */
+const IDIOMAS = ["pt", "en"];
+
+/**
+ * @param {string} texto - O texto colado.
+ * @param {"pt" | "en"} [idioma="pt"] - O idioma da página.
+ * @returns {import("../public/js/cabecalho/apresentacao.js").CabecalhoVisivel} O que a página
+ *   mostra.
+ */
+const apresentar = (texto, idioma = "pt") => {
+  const analise = analisarCabecalho(texto);
+  assert.ok(analise.ok, "o texto foi recusado");
+  return apresentarCabecalho(catalogosCabecalho[idioma], analise);
+};
+
+/**
+ * @param {ReturnType<typeof apresentar>} visivel - O que a página mostra.
+ * @param {string} metodo - O nome na tela.
+ * @returns {import("../public/js/cabecalho/apresentacao.js").LinhaMetodo} A linha do método.
+ */
+const linha = (visivel, metodo) => {
+  const achada = visivel.registros.find((registro) => registro.metodo === metodo);
+  assert.ok(achada, `sem a linha de ${metodo}`);
+  return achada;
+};
+
+// ---------------------------------------------------------------------------
+// CENÁRIOS DO DESENHO DE REFERÊNCIA
+// ---------------------------------------------------------------------------
+
+/**
+ * @param {string} metodo - O nome na tela.
+ * @param {string} estado - O estado do selo.
+ * @param {string} texto - A palavra do selo.
+ * @param {string | null} valor - O domínio, ou quantas assinaturas.
+ * @param {string} explicacao - O que quer dizer.
+ * @param {string | null} noTexto - Como está no cabeçalho.
+ * @param {string[]} [assinaturas] - Uma por assinatura.
+ * @returns {object} A linha esperada.
+ */
+const esperada = (metodo, estado, texto, valor, explicacao, noTexto, assinaturas = []) => ({
+  metodo,
+  selo: { estado, texto },
+  valor,
+  explicacao,
+  assinaturas,
+  noTexto,
+});
+
+const ESPERADOS = {
+  pt: {
+    resultado: {
+      frase: "`mx.example.org` registrou: SPF passou, DKIM passou, DMARC falhou",
+      sentido:
+        "O SPF e o DKIM passaram por `example.net`, e não pelo domínio que aparece no remetente, `example.com`.",
+      quemAfirma:
+        "Este resultado só vale se `mx.example.org` for o servidor do seu provedor de e-mail. Quem envia também consegue escrever um registro desses na mensagem.",
+      registros: [
+        esperada(
+          "DMARC",
+          "problema",
+          "Falhou",
+          "`example.com`",
+          "Nem o SPF nem o DKIM passaram por um domínio que combine com o do remetente, `example.com`. Acontece com mensagem falsificada, mas também com envio mal configurado ou mensagem reencaminhada.",
+          "No texto: `dmarc=fail`",
+        ),
+        esperada(
+          "SPF",
+          "ok",
+          "Passou",
+          "`example.net`",
+          "O servidor que entregou a mensagem está autorizado a enviar em nome de `example.net`.",
+          "No texto: `spf=pass`",
+        ),
+        esperada(
+          "DKIM",
+          "ok",
+          "Passou",
+          "`example.net`",
+          "A assinatura de `example.net` confere: o que ela cobre não mudou no caminho.",
+          "No texto: `dkim=pass`",
+        ),
+      ],
+      outros: null,
+      avisos: [],
+    },
+    passou: {
+      frase: "`mx.example.com` registrou: SPF passou, DKIM passou, DMARC passou",
+      sentido:
+        "Isso confirma o domínio do remetente, `example.org`, e não que a mensagem seja confiável: qualquer pessoa pode registrar um domínio e passar nas três.",
+      quemAfirma:
+        "Este resultado só vale se `mx.example.com` for o servidor do seu provedor de e-mail. Quem envia também consegue escrever um registro desses na mensagem.",
+      registros: [
+        esperada(
+          "DMARC",
+          "ok",
+          "Passou",
+          "`example.org`",
+          "O SPF ou o DKIM passou por um domínio que combina com o do remetente, `example.org`.",
+          "No texto: `dmarc=pass`",
+        ),
+        esperada(
+          "SPF",
+          "ok",
+          "Passou",
+          "`retorno.example.org`",
+          "O servidor que entregou a mensagem está autorizado a enviar em nome de `retorno.example.org`.",
+          "No texto: `spf=pass`",
+        ),
+        esperada(
+          "DKIM",
+          "ok",
+          "Passou",
+          "2 assinaturas",
+          "Basta uma assinatura que confira.",
+          "No texto: `dkim=pass` e `dkim=fail`",
+          [
+            "`example.org` passou",
+            "`envios-da-biblioteca-municipal-com-nome-comprido.example.net` falhou",
+          ],
+        ),
+      ],
+      outros: {
+        titulo: "Outro registro no texto (1)",
+        itens: [
+          "`relay.example.net` registrou: SPF passou (`spf=pass`) por `example.org`. Pode ter sido escrito no caminho ou pelo próprio remetente, por isso não entra no resultado acima.",
+        ],
+      },
+      avisos: [
+        "O texto tinha o corpo da mensagem. Ele foi ignorado: só o cabeçalho foi lido.",
+        "2 linhas não foram reconhecidas e ficaram de fora.",
+      ],
+    },
+    semRegistro: {
+      frase: "O texto colado não traz registro de SPF, DKIM nem DMARC",
+      sentido:
+        "Isso não quer dizer que eles falharam. Pode ser que só parte do cabeçalho tenha sido copiada ou que o provedor não registre o resultado.",
+      quemAfirma: null,
+      registros: ["DMARC", "SPF", "DKIM"].map((metodo) =>
+        esperada(
+          metodo,
+          "nao-verificado",
+          "Sem registro",
+          null,
+          "Não há registro deste resultado no texto colado.",
+          null,
+        ),
+      ),
+      outros: null,
+      avisos: [],
+    },
+    incomum: {
+      frase:
+        "Um servidor que não se identificou registrou: SPF com falha leve e DKIM com resultado não reconhecido; DMARC sem registro",
+      sentido: "Sem o nome do servidor, não dá para saber quem escreveu este resultado.",
+      quemAfirma:
+        "Este resultado só valeria com o nome do servidor do seu provedor de e-mail. Quem envia também consegue escrever um registro desses na mensagem.",
+      registros: [
+        esperada(
+          "DMARC",
+          "nao-verificado",
+          "Sem registro",
+          null,
+          "Não há registro deste resultado no texto colado. Isso não quer dizer que ele falhou.",
+          null,
+        ),
+        esperada(
+          "SPF",
+          "atencao",
+          "Falha leve",
+          "`example.com`",
+          "`example.com` diz que esse servidor provavelmente não está autorizado a enviar em nome dele, mas não pede a recusa.",
+          "No texto: `spf=softfail`",
+        ),
+        esperada(
+          "DKIM",
+          "nao-verificado",
+          "Não reconhecido",
+          "`example.com`",
+          "O servidor escreveu `verified`, que não é um dos resultados previstos no padrão. Não conta como “passou”.",
+          "No texto: `dkim=verified`",
+        ),
+      ],
+      outros: null,
+      avisos: [],
+    },
+  },
+  en: {
+    resultado: {
+      frase: "`mx.example.org` recorded: SPF passed, DKIM passed, DMARC failed",
+      sentido:
+        "SPF and DKIM passed for `example.net`, not for the domain shown as the sender, `example.com`.",
+    },
+    passou: {
+      frase: "`mx.example.com` recorded: SPF passed, DKIM passed, DMARC passed",
+      sentido:
+        "This confirms the sender's domain, `example.org`, not that the message is trustworthy: anyone can register a domain and pass all three.",
+    },
+    semRegistro: {
+      frase: "The pasted text has no record of SPF, DKIM or DMARC",
+      sentido:
+        "This does not mean they failed. Maybe only part of the header was copied, or the provider does not record the result.",
+    },
+    incomum: {
+      frase:
+        "A server that did not identify itself recorded: SPF with a soft fail and DKIM with an unrecognized result; DMARC not recorded",
+      sentido: "Without the server name, there is no way to know who wrote this result.",
+    },
+  },
+};
+
+describe("cenários do desenho de referência", () => {
+  for (const nome of /** @type {const} */ (["resultado", "passou", "semRegistro", "incomum"])) {
+    it(`${nome}, em português: tudo o que a página mostra`, () => {
+      assert.deepEqual(apresentar(CENARIOS[nome]), ESPERADOS.pt[nome]);
+    });
+
+    it(`${nome}, em inglês: a frase e o sentido`, () => {
+      const { frase, sentido } = apresentar(CENARIOS[nome], "en");
+
+      assert.deepEqual({ frase, sentido }, ESPERADOS.en[nome]);
+    });
+
+    it(`${nome}: os mesmos selos nos dois idiomas`, () => {
+      const estados = IDIOMAS.map((idioma) =>
+        apresentar(CENARIOS[nome], idioma).registros.map(({ metodo, selo }) => [
+          metodo,
+          selo.estado,
+        ]),
+      );
+
+      assert.deepEqual(estados[0], estados[1]);
+    });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// SELOS E EXPLICAÇÕES
+// ---------------------------------------------------------------------------
+
+describe("selo de cada resultado", () => {
+  /** @type {Array<[string, string, string, string]>} Resultado, estado, palavra e trecho da frase. */
+  const tabela = [
+    ["pass", "ok", "Passou", "passou"],
+    ["fail", "problema", "Falhou", "falhou"],
+    ["softfail", "atencao", "Falha leve", "com falha leve"],
+    ["policy", "atencao", "Regra local", "com regra local"],
+    ["temperror", "atencao", "Erro", "com erro"],
+    ["permerror", "atencao", "Erro", "com erro"],
+    ["neutral", "nao-verificado", "Neutro", "neutro"],
+    ["none", "nao-verificado", "Não usado", "não usado"],
+    ["inventado", "nao-verificado", "Não reconhecido", "com resultado não reconhecido"],
+  ];
+
+  for (const [cru, estado, texto, trecho] of tabela) {
+    it(`${cru}: ${texto}`, () => {
+      const visivel = apresentar(autenticado(`mx.test; spf=${cru}`));
+
+      assert.deepEqual(linha(visivel, "SPF").selo, { estado, texto });
+      assert.equal(
+        visivel.frase,
+        `\`mx.test\` registrou: SPF ${trecho}; DKIM e DMARC sem registro`,
+      );
+    });
+  }
+});
+
+describe("explicação de cada resultado", () => {
+  for (const idioma of IDIOMAS) {
+    for (const metodo of METODOS) {
+      for (const codigo of [...RESULTADOS[metodo], "inventado"]) {
+        it(`${idioma}, ${metodo}=${codigo}: com e sem o domínio, sem marcador sobrando`, () => {
+          const propriedade = { spf: "smtp.mailfrom", dkim: "header.d", dmarc: "header.from" };
+          const com = `mx.test; ${metodo}=${codigo} ${propriedade[metodo]}=citado.test`;
+          const sem = `mx.test; ${metodo}=${codigo}`;
+          const entrada =
+            catalogosCabecalho[idioma].explicacao[metodo][
+              codigo === "inventado" ? "desconhecido" : codigo
+            ];
+          const explicacoes = [com, sem].map(
+            (valor) =>
+              linha(apresentar(autenticado(valor), idioma), metodo.toUpperCase()).explicacao,
+          );
+
+          // Quem cita o domínio tem outra frase para quando ele falta; quem não cita usa a mesma.
+          const citaDominio = entrada?.texto.includes("{dominio}") ?? false;
+          assert.equal(explicacoes[0]?.includes("`citado.test`"), citaDominio);
+          assert.equal(entrada?.semDominio !== undefined, citaDominio);
+          assert.equal(explicacoes[0] === explicacoes[1], !citaDominio);
+          for (const explicacao of explicacoes) {
+            assert.doesNotMatch(explicacao, /[{}]|``|undefined/);
+          }
+        });
+      }
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------
+// FRASE E SENTIDO
+// ---------------------------------------------------------------------------
+
+describe("a frase principal", () => {
+  /** @type {Array<[string, string, string, string]>} Rótulo, valor, frase em pt e em en. */
+  const casos = [
+    [
+      "um método só",
+      "mx.test; dmarc=pass",
+      "`mx.test` registrou: DMARC passou; SPF e DKIM sem registro",
+      "`mx.test` recorded: DMARC passed; SPF and DKIM not recorded",
+    ],
+    [
+      "nada verificado",
+      "mx.test; none",
+      "`mx.test` registrou que não fez nenhuma verificação",
+      "`mx.test` recorded that it did no checks",
+    ],
+    [
+      "nada verificado, sem nome",
+      "none",
+      "Um servidor que não se identificou registrou que não fez nenhuma verificação",
+      "A server that did not identify itself recorded that it did no checks",
+    ],
+    [
+      "só método que a página não mostra",
+      "mx.test; auth=pass",
+      "`mx.test` não registrou SPF, DKIM nem DMARC",
+      "`mx.test` did not record SPF, DKIM or DMARC",
+    ],
+    [
+      "só método que a página não mostra, sem nome",
+      "auth=pass",
+      "Um servidor que não se identificou não registrou SPF, DKIM nem DMARC",
+      "A server that did not identify itself did not record SPF, DKIM or DMARC",
+    ],
+  ];
+
+  for (const [rotulo, valor, pt, en] of casos) {
+    it(rotulo, () => {
+      assert.equal(apresentar(autenticado(valor)).frase, pt);
+      assert.equal(apresentar(autenticado(valor), "en").frase, en);
+    });
+  }
+});
+
+describe("o sentido", () => {
+  const { sentido: frases } = catalogosCabecalho.pt;
+  const FALHOU = "dmarc=fail header.from=de.test";
+
+  /** @type {Array<[string, string, string | null]>} Rótulo, valor e a linha esperada. */
+  const casos = [
+    ["nada verificado", "mx.test; none", frases.nadaVerificado],
+    ["nenhum dos três", "mx.test; auth=pass", frases.semRegistro],
+    [
+      "os três passaram, sem o domínio",
+      "mx.test; spf=pass; dkim=pass; dmarc=pass",
+      frases.passaramSemDominio,
+    ],
+    [
+      "os três passaram vence a falta do nome",
+      "spf=pass; dkim=pass; dmarc=pass",
+      frases.passaramSemDominio,
+    ],
+    ["só dois passaram", "mx.test; spf=pass; dmarc=pass", null],
+    [
+      "SPF passou por outro domínio",
+      `mx.test; ${FALHOU}; spf=pass smtp.mailfrom=outro.test; dkim=fail header.d=x.test`,
+      "O SPF passou por `outro.test`, e não pelo domínio que aparece no remetente, `de.test`.",
+    ],
+    [
+      "DKIM passou por outro domínio",
+      `mx.test; ${FALHOU}; spf=fail smtp.mailfrom=x.test; dkim=pass header.d=outro.test`,
+      "O DKIM passou por `outro.test`, e não pelo domínio que aparece no remetente, `de.test`.",
+    ],
+    [
+      "cada um por um domínio",
+      `mx.test; ${FALHOU}; spf=pass smtp.mailfrom=a.test; dkim=pass header.d=b.test`,
+      "O SPF passou por `a.test` e o DKIM por `b.test`, e não pelo domínio que aparece no remetente, `de.test`.",
+    ],
+    [
+      "os dois pelo mesmo, em caixas diferentes",
+      `mx.test; ${FALHOU}; spf=pass smtp.mailfrom=A.test; dkim=pass header.d=a.TEST`,
+      "O SPF e o DKIM passaram por `A.test`, e não pelo domínio que aparece no remetente, `de.test`.",
+    ],
+    [
+      "outro domínio vence a falta do nome",
+      `${FALHOU}; spf=pass smtp.mailfrom=a.test`,
+      "O SPF passou por `a.test`, e não pelo domínio que aparece no remetente, `de.test`.",
+    ],
+    [
+      "SPF passou pelo do remetente, em outra caixa",
+      `mx.test; ${FALHOU}; spf=pass smtp.mailfrom=DE.test`,
+      null,
+    ],
+    [
+      "uma assinatura é do remetente",
+      `mx.test; ${FALHOU}; dkim=pass header.d=a.test; dkim=pass header.d=de.test`,
+      null,
+    ],
+    [
+      "uma assinatura não diz de quem é",
+      `mx.test; ${FALHOU}; dkim=pass header.d=a.test; dkim=pass`,
+      null,
+    ],
+    ["o DMARC não diz o domínio", "mx.test; dmarc=fail; spf=pass smtp.mailfrom=a.test", null],
+    [
+      "o DMARC não falhou",
+      "mx.test; dmarc=none header.from=de.test; spf=pass smtp.mailfrom=a.test",
+      null,
+    ],
+    ["nenhum passou", `mx.test; ${FALHOU}; spf=fail smtp.mailfrom=a.test; dkim=none`, null],
+    ["sem nome", "spf=pass smtp.mailfrom=a.test", frases.semNome],
+  ];
+
+  for (const [rotulo, valor, sentido] of casos) {
+    it(rotulo, () => {
+      assert.equal(apresentar(autenticado(valor)).sentido, sentido);
+    });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// ASSINATURAS
+// ---------------------------------------------------------------------------
+
+describe("mais de uma assinatura DKIM", () => {
+  it("nenhuma passou: o selo é o mais cauteloso, e a explicação vale para todas", () => {
+    const visivel = apresentar(autenticado("mx.test; dkim=neutral header.d=a.test; dkim=fail"));
+
+    assert.deepEqual(
+      linha(visivel, "DKIM"),
+      esperada(
+        "DKIM",
+        "problema",
+        "Falhou",
+        "2 assinaturas",
+        "Nenhuma das assinaturas passou na verificação.",
+        "No texto: `dkim=neutral` e `dkim=fail`",
+        ["`a.test` neutro", "Domínio não informado: falhou"],
+      ),
+    );
+  });
+
+  it("a que passou vem na frente, e o resultado repetido aparece uma vez", () => {
+    const { assinaturas, noTexto } = linha(
+      apresentar(
+        autenticado(
+          "mx.test; dkim=fail header.d=a.test; dkim=pass header.d=b.test; dkim=fail header.d=c.test",
+        ),
+      ),
+      "DKIM",
+    );
+
+    assert.deepEqual(assinaturas, ["`b.test` passou", "`a.test` falhou", "`c.test` falhou"]);
+    assert.equal(noTexto, "No texto: `dkim=pass` e `dkim=fail`");
+  });
+
+  it("`none` não conta como assinatura", () => {
+    const visivel = apresentar(autenticado("mx.test; dkim=none; dkim=none"));
+
+    assert.deepEqual(
+      linha(visivel, "DKIM"),
+      esperada(
+        "DKIM",
+        "nao-verificado",
+        "Não usado",
+        null,
+        "A mensagem não estava assinada.",
+        "No texto: `dkim=none`",
+      ),
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// OUTROS REGISTROS
+// ---------------------------------------------------------------------------
+
+describe("registro que não fecha aspas ou parênteses", () => {
+  // Quem envia escolhe a parte local do endereço, e um provedor pode repeti-la num comentário sem
+  // escapar o parêntese: o resto do registro, com a falha, sumiria sem explicação.
+  const cortado =
+    'mx.test; spf=pass (domain of "a("@m.test) smtp.mailfrom=m.test; dmarc=fail header.from=d.test';
+
+  it("o que falta é dito como não lido, e não como sem registro", () => {
+    const visivel = apresentar(autenticado(cortado, "x.test; dmarc=pass"));
+    const { incompleto } = catalogosCabecalho.pt.ausente;
+
+    assert.equal(visivel.sentido, catalogosCabecalho.pt.sentido.incompleto);
+    assert.equal(linha(visivel, "DMARC").explicacao, incompleto);
+    assert.equal(linha(visivel, "DKIM").explicacao, incompleto);
+    assert.equal(linha(visivel, "SPF").selo.estado, "ok");
+  });
+
+  it("vale também quando só sobrou o `none`", () => {
+    assert.equal(
+      apresentar(autenticado("mx.test; none (a; dmarc=fail")).sentido,
+      catalogosCabecalho.pt.sentido.incompleto,
+    );
+  });
+
+  it("com os três lidos antes do corte, não há o que avisar", () => {
+    const { sentido } = apresentar(autenticado("mx.test; spf=none; dkim=none; dmarc=none (a"));
+
+    assert.equal(sentido, null);
+  });
+});
+
+describe("os outros registros", () => {
+  const CAUDA =
+    " Pode ter sido escrito no caminho ou pelo próprio remetente, por isso não entra no resultado acima.";
+
+  it("um `dmarc=pass` no segundo registro não vira selo: a explicação aponta para ele", () => {
+    const visivel = apresentar(
+      autenticado("mx.test; spf=fail", "mx.test; dmarc=pass header.from=example.com"),
+    );
+
+    assert.deepEqual(
+      linha(visivel, "DMARC"),
+      esperada(
+        "DMARC",
+        "nao-verificado",
+        "Sem registro",
+        null,
+        "O primeiro registro não traz este resultado. Outro, escrito por `mx.test`, traz: veja em “Outros registros”.",
+        null,
+      ),
+    );
+    assert.equal(visivel.frase, "`mx.test` registrou: SPF falhou; DKIM e DMARC sem registro");
+    assert.deepEqual(visivel.outros?.itens, [
+      `\`mx.test\` registrou: DMARC passou (\`dmarc=pass\`) por \`example.com\`.${CAUDA}`,
+    ]);
+  });
+
+  it("o primeiro sem nenhum dos três: o sentido aponta para o outro", () => {
+    const sentido = (/** @type {string[]} */ ...valores) =>
+      apresentar(autenticado("bimi.test; bimi=skipped", ...valores)).sentido;
+    const { emOutro, semRegistro } = catalogosCabecalho.pt.sentido;
+
+    assert.equal(sentido("um.test; auth=pass", "dois.test; dmarc=pass"), emOutro);
+    assert.equal(sentido("um.test; auth=pass"), semRegistro);
+  });
+
+  it("o outro que não se identificou também é apontado", () => {
+    const visivel = apresentar(autenticado("mx.test; none", "dkim=pass"));
+
+    assert.equal(
+      linha(visivel, "DKIM").explicacao,
+      "O primeiro registro não traz este resultado. Outro, de um servidor que não se identificou, traz: veja em “Outros registros”.",
+    );
+    assert.equal(
+      linha(visivel, "SPF").explicacao,
+      "Não há registro deste resultado no texto colado.",
+    );
+  });
+
+  it("cada um com quem o escreveu e todos os resultados, com e sem domínio", () => {
+    const { outros } = apresentar(
+      autenticado(
+        "mx.test; spf=pass",
+        "um.test; dkim=pass header.d=a.test; dkim=fail header.d=b.test; spf=softfail",
+        "dois.test; none",
+        "auth=pass",
+      ),
+    );
+
+    assert.deepEqual(outros, {
+      titulo: "Outros registros no texto (3)",
+      itens: [
+        `\`um.test\` registrou: SPF com falha leve (\`spf=softfail\`), DKIM passou (\`dkim=pass\`) por \`a.test\` e DKIM falhou (\`dkim=fail\`) para \`b.test\`.${CAUDA}`,
+        `\`dois.test\` registrou que não fez nenhuma verificação.${CAUDA}`,
+        `Um servidor que não se identificou não registrou SPF, DKIM nem DMARC.${CAUDA}`,
+      ],
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// LIMITES E TEXTO DE TERCEIROS
+// ---------------------------------------------------------------------------
+
+describe("tetos do que é mostrado", () => {
+  /**
+   * @param {number} quantos - Quantos itens.
+   * @param {(indice: number) => string} item - O texto de cada um.
+   * @returns {string[]} Os itens.
+   */
+  const varios = (quantos, item) =>
+    Array.from({ length: quantos }, (_, indice) => item(indice + 1));
+
+  it("20 outros registros: no teto não há aviso, um acima avisa", () => {
+    const com = (/** @type {number} */ quantos) =>
+      apresentar(
+        autenticado("mx.test; spf=pass", ...varios(quantos, (n) => `s${n}.test; spf=pass`)),
+      );
+
+    assert.equal(com(20).outros?.itens.length, 20);
+    assert.deepEqual(com(20).avisos, []);
+    assert.equal(com(21).outros?.itens.length, 20);
+    assert.equal(com(21).outros?.titulo, "Outros registros no texto (21)");
+    assert.deepEqual(com(21).avisos, ["Mostrando 20 dos 21 outros registros."]);
+  });
+
+  it("um registro acima do teto não é apontado: a página não o mostra", () => {
+    const visivel = apresentar(
+      autenticado(
+        "mx.test; spf=pass",
+        ...varios(20, () => "x.test; spf=pass"),
+        "y.test; dmarc=pass",
+      ),
+    );
+
+    assert.equal(
+      linha(visivel, "DMARC").explicacao,
+      "Não há registro deste resultado no texto colado. Isso não quer dizer que ele falhou.",
+    );
+  });
+
+  it("20 assinaturas: a que passou continua na lista, mesmo sendo a última do texto", () => {
+    const com = (/** @type {number} */ quantas) =>
+      apresentar(
+        autenticado(
+          `mx.test; ${varios(quantas, (n) => `dkim=${n === quantas ? "pass" : "fail"} header.d=d${n}.test`).join("; ")}`,
+        ),
+      );
+
+    assert.equal(linha(com(20), "DKIM").assinaturas.length, 20);
+    assert.deepEqual(com(20).avisos, []);
+    assert.equal(linha(com(21), "DKIM").assinaturas.length, 20);
+    assert.equal(linha(com(21), "DKIM").assinaturas[0], "`d21.test` passou");
+    assert.equal(linha(com(21), "DKIM").valor, "21 assinaturas");
+    assert.deepEqual(com(21).avisos, ["Mostrando 20 das 21 assinaturas DKIM."]);
+  });
+
+  it("20 resultados num dos outros registros, e o resto contado", () => {
+    const item = (/** @type {number} */ quantos) =>
+      apresentar(
+        autenticado("mx.test; spf=pass", `x.test; ${varios(quantos, () => "dkim=fail").join(";")}`),
+      ).outros?.itens[0] ?? "";
+
+    assert.equal(item(20).match(/`dkim=fail`/g)?.length, 20);
+    assert.doesNotMatch(item(20), /mais/);
+    assert.equal(item(1520).match(/`dkim=fail`/g)?.length, 20);
+    assert.match(item(1520), / e mais 1\.500\. Pode ter/);
+  });
+
+  it("500 caracteres por valor", () => {
+    const servidor = (/** @type {number} */ tamanho) =>
+      apresentar(autenticado(`${"a".repeat(tamanho)}; none`)).frase.split("`")[1];
+
+    assert.equal(servidor(500), "a".repeat(500));
+    assert.equal(servidor(501), `${"a".repeat(500)}…`);
+  });
+
+  it("linhas ignoradas: uma, e milhares no formato do idioma", () => {
+    const com = (/** @type {number} */ quantas, /** @type {"pt" | "en"} */ idioma) =>
+      apresentar(`From: x${"\nsolta".repeat(quantas)}`, idioma).avisos;
+
+    assert.deepEqual(com(1, "pt"), ["1 linha não foi reconhecida e ficou de fora."]);
+    assert.deepEqual(com(1234, "pt"), ["1.234 linhas não foram reconhecidas e ficaram de fora."]);
+    assert.deepEqual(com(1234, "en"), ["1,234 lines were not recognized and were left out."]);
+  });
+});
+
+describe("texto de terceiros", () => {
+  // O mesmo nome hostil em cada lugar em que um valor do cabeçalho aparece.
+  /**
+   * @param {string} nome - O nome, entre aspas no cabeçalho.
+   * @returns {string} Tudo o que a página mostraria, num texto só.
+   */
+  const tudo = (nome) => {
+    const visivel = apresentar(
+      autenticado(
+        `"${nome}"; dmarc="${nome}" header.from="${nome}"; spf=pass smtp.mailfrom="${nome}"; dkim=pass header.d="${nome}"; dkim=fail header.d="${nome}"`,
+        `"${nome}"; spf="${nome}" smtp.mailfrom="${nome}"`,
+      ),
+    );
+    return JSON.stringify(visivel);
+  };
+
+  it("a marcação sai como texto, por inteiro", () => {
+    const marcacao = "<script>alert(1)</script>.test";
+    const vistas = tudo(marcacao).split(marcacao).length - 1;
+
+    // O servidor na frase e em quem afirma (2); o DMARC no valor, na explicação e em "no texto"
+    // (3); o SPF no valor e na explicação (2); as duas assinaturas (2); e, no outro registro, o
+    // servidor, o resultado e o domínio (3).
+    assert.equal(vistas, 12);
+  });
+
+  it("caractere de direção, invisível, separador de linha e crase viram o marcador visível", () => {
+    for (const codigo of [
+      0x202e, 0x2066, 0x200b, 0x200e, 0xad, 0xfeff, 0x2028, 0x2029, 0x3164, 0x60, 0x07,
+    ]) {
+      const caractere = String.fromCodePoint(codigo);
+      const rotulo = codigo.toString(16);
+      const texto = tudo(`a${caractere}b.test`);
+
+      assert.ok(texto.includes("a�b.test"), rotulo);
+      assert.ok(!texto.includes(`a${caractere}b`), rotulo);
+    }
+  });
+
+  it("o que parece marcador do catálogo não é trocado", () => {
+    const marcador = "{dominio}.{lista}.test";
+
+    // A página tem de ser a mesma de um nome comum, só com o nome trocado. Contar não basta: a
+    // troca some com o nome num lugar e o repete noutro.
+    assert.equal(tudo(marcador), tudo("comum.test").replaceAll("comum.test", marcador));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// RECUSAS
+// ---------------------------------------------------------------------------
+
+describe("apresentarRecusa", () => {
+  it("campo vazio e texto que não é cabeçalho", () => {
+    const { pt } = catalogosCabecalho;
+
+    assert.deepEqual(apresentarRecusa(pt, { ok: false, motivo: "vazio" }), {
+      titulo: null,
+      texto: "Cole o cabeçalho do e-mail antes de analisar.",
+    });
+    assert.deepEqual(apresentarRecusa(pt, { ok: false, motivo: "nao-reconhecido" }), {
+      titulo: "Não reconheci um cabeçalho neste texto",
+      texto:
+        "Um cabeçalho tem linhas como `Received: from…` e `From: …`. O texto que aparece ao abrir o e-mail não serve. Veja como copiar:",
+    });
+  });
+
+  it("texto grande demais: o tamanho vai para cima, no formato do idioma", () => {
+    const comeco = (/** @type {"pt" | "en"} */ idioma, /** @type {number} */ valor) =>
+      apresentarRecusa(catalogosCabecalho[idioma], {
+        ok: false,
+        motivo: "grande-demais",
+        valor,
+      }).texto.split(". ")[0];
+
+    assert.equal(comeco("pt", 3.31 * LIMITE_CARACTERES), "O texto tem 3,4 MB, e o limite é 1 MB");
+    assert.equal(
+      comeco("en", 3.31 * LIMITE_CARACTERES),
+      "The text has 3.4 MB, and the limit is 1 MB",
+    );
+    assert.equal(comeco("pt", LIMITE_CARACTERES + 1), "O texto tem 1,1 MB, e o limite é 1 MB");
+  });
+
+  it("todo motivo tem frase, sem marcador sobrando", () => {
+    for (const idioma of IDIOMAS) {
+      for (const motivo of MOTIVOS) {
+        const { texto } = apresentarRecusa(catalogosCabecalho[idioma], {
+          ok: false,
+          motivo,
+          valor: 1,
+        });
+
+        assert.doesNotMatch(texto, /[{}]/, `${idioma}, ${motivo}`);
+      }
+    }
+  });
+});

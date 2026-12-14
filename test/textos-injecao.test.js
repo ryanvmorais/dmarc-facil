@@ -2,9 +2,9 @@
  * @file Teste da regra "módulo puro não carrega frase" (RF-03 e ADR-3 da spec 008).
  *
  * Os módulos de `public/js/` não importam o catálogo de nenhum idioma: quem escolhe o idioma é a
- * entrada de cada idioma (`entrada-<idioma>.js`), que passa o catálogo adiante como parâmetro. Se um
- * módulo importasse `textos/pt/...`, a página em inglês mostraria português sem que nenhum teste
- * de tipo ou de paridade percebesse.
+ * entrada de cada idioma (`entrada-<idioma>.js`), que passa o catálogo adiante como parâmetro. Se
+ * um módulo importasse `textos/pt/...`, a página em inglês mostraria português sem que nenhum
+ * teste de tipo ou de paridade percebesse.
  *
  * Um teste que espera "nenhum culpado" passa também com um detector que nunca acusa nada; por isso
  * o detector tem o seu próprio teste, com cada forma de import que ele precisa ver e os
@@ -18,6 +18,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 
 import { importsDe } from "./ajudas/imports.js";
+import { FERRAMENTAS } from "./ajudas/textos.js";
 
 const PASTA = new URL("../public/js/", import.meta.url);
 
@@ -25,18 +26,28 @@ const PASTA = new URL("../public/js/", import.meta.url);
 // DETECTOR DE IMPORT
 // ---------------------------------------------------------------------------
 
+// Onde mora o catálogo de cada ferramenta: um arquivo por idioma, ou uma pasta, e aí vale tudo o
+// que há nela.
+const DOS_CATALOGOS = FERRAMENTAS.flatMap(({ arquivo }) =>
+  ["pt", "en"].map((idioma) => arquivo.replaceAll("*", idioma).replace(/index\.js$/, "")),
+);
+
+/**
+ * @param {string} nome - Caminho relativo a `public/js/`.
+ * @returns {boolean} Se é um catálogo, ou parte de um.
+ */
+const ehCatalogo = (nome) =>
+  DOS_CATALOGOS.some((lugar) => (lugar.endsWith("/") ? nome.startsWith(lugar) : nome === lugar));
+
 /**
  * @param {string} fonte - Código de um módulo.
  * @param {string} arquivo - Caminho relativo a `public/js/`, ex.: ``"textos/resolver.js"``.
  * @returns {boolean} Se algum import, resolvido a partir do módulo, cai num catálogo.
  */
 const importaCatalogo = (fonte, arquivo) =>
-  importsDe(fonte).some((origem) => {
-    const destino = new URL(origem, new URL(arquivo, PASTA)).href;
-    return ["pt", "en"].some((idioma) =>
-      destino.startsWith(new URL(`textos/${idioma}/`, PASTA).href),
-    );
-  });
+  importsDe(fonte).some((origem) =>
+    ehCatalogo(new URL(origem, new URL(arquivo, PASTA)).href.replace(PASTA.href, "")),
+  );
 
 /** @returns {Promise<string[]>} Todo `.js` de `public/js/`, em qualquer nível, com `/`. */
 const todosOsArquivos = async () =>
@@ -47,7 +58,7 @@ const todosOsArquivos = async () =>
 /** @returns {Promise<string[]>} Os módulos que não são entrada de idioma nem catálogo. */
 const modulos = async () =>
   (await todosOsArquivos()).filter(
-    (nome) => !/(?:^|\/)entrada-[^/]+$/.test(nome) && !/^textos\/(?:pt|en)\//.test(nome),
+    (nome) => !/(?:^|\/)entrada-[^/]+$/.test(nome) && !ehCatalogo(nome),
   );
 
 describe("detector de import do catálogo", () => {
@@ -60,6 +71,12 @@ describe("detector de import do catálogo", () => {
     ["reexportação", 'export { textos } from "./textos/en/index.js";', "selo.js"],
     ["aspas simples", "import { textos } from './textos/pt/index.js';", "selo.js"],
     ["de dentro de textos/", 'import { motivos } from "./pt/motivos.js";', "textos/resolver.js"],
+    ["o do cabeçalho", 'import { textos } from "./textos/en.js";', "cabecalho/apresentacao.js"],
+    [
+      "o de outra ferramenta",
+      'import { textos } from "../textos/pt/index.js";',
+      "cabecalho/apresentacao.js",
+    ],
   ];
 
   for (const [forma, codigo, arquivo] of acusa) {
@@ -77,6 +94,11 @@ describe("detector de import do catálogo", () => {
       "módulo vizinho do resolvedor",
       'import { preencher } from "../preencher.js";',
       "textos/resolver.js",
+    ],
+    [
+      "arquivo com o nome parecido",
+      'import { x } from "./textos/pt.js";\nimport { y } from "./cabecalho/textos/tipos.js";',
+      "selo.js",
     ],
   ];
 
@@ -102,6 +124,9 @@ describe("módulos sem frase", () => {
       "pagina.js",
       "textos/resolver.js",
       "textos/tipos.js",
+      "cabecalho/analise.js",
+      "cabecalho/apresentacao.js",
+      "cabecalho/textos/tipos.js",
     ]) {
       assert.ok(nomes.includes(esperado), `faltou ${esperado}`);
     }
@@ -110,6 +135,8 @@ describe("módulos sem frase", () => {
       "entrada-en.js",
       "textos/pt/index.js",
       "textos/en/index.js",
+      "cabecalho/textos/pt.js",
+      "cabecalho/textos/en.js",
     ]) {
       assert.ok(!nomes.includes(fora), `${fora} não devia estar na varredura`);
     }
@@ -157,6 +184,8 @@ describe("módulos sem frase", () => {
           assert.match(origem, /^\.\/[a-z]+\.js$/, `${idioma}/${nome} importa ${origem}`);
         }
       }
+      const doCabecalho = new URL(`cabecalho/textos/${idioma}.js`, PASTA);
+      assert.deepEqual(importsDe(await readFile(doCabecalho, "utf8")), [], `cabeçalho, ${idioma}`);
     }
   });
 });

@@ -161,9 +161,9 @@ O gerenciador de pacotes das ferramentas de desenvolvimento. A versão fica no c
 
 Encontra erro de lógica no código (variável não definida, `==` no lugar de `===`, `var`). A configuração em `eslint.config.mjs` separa os globais do navegador (`public/`) dos do Node (`test/` e `scripts/`), para o `no-undef` não reclamar do que cada ambiente tem.
 
-**Por que este:** é o linter padrão do ecossistema. O estilo fica com o Prettier, então não há regra de formatação no ESLint. As regras extras são `eqeqeq`, `no-var` e `prefer-const`.
+**Por que este:** é o linter padrão do ecossistema. O estilo fica com o Prettier, então não há regra de formatação no ESLint. As regras extras são `eqeqeq`, `no-var` e `prefer-const`, mais duas listas de proibição: em `public/**`, inserir HTML e guardar dado do visitante; nos módulos da análise de cabeçalho, também rede, endereço e histórico. As listas são compostas de propósito, porque um bloco mais específico do ESLint substitui as opções de uma regra, em vez de somar.
 
-**Estudar:** configuração flat (`eslint.config.mjs`), `globals`, `no-undef`.
+**Estudar:** configuração flat (`eslint.config.mjs`) e a ordem dos blocos, `globals`, `no-undef`, `no-restricted-globals` e `no-restricted-properties`.
 
 **Docs:** [ESLint](https://eslint.org/docs/latest/).
 
