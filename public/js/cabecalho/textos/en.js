@@ -96,8 +96,10 @@ const explicacao = {
         "Neither SPF nor DKIM passed for a domain that matches the sender's. It happens with spoofed messages, but also with misconfigured sending or forwarded messages.",
     },
     none: {
-      texto: "The server found no DMARC record for `{dominio}`.",
-      semDominio: "The server found no DMARC record for the sender's domain.",
+      texto:
+        "The server noted that it found no DMARC record for `{dominio}`. In a company's internal email, this can appear even when the record is published: check it in “Check a domain”.",
+      semDominio:
+        "The server noted that it found no DMARC record for the sender's domain. In a company's internal email, this can appear even when the record is published: check it in “Check a domain”.",
     },
     temperror: ERRO_PASSAGEIRO,
     permerror: {
@@ -130,6 +132,8 @@ export const textos = {
     temperror: "Error",
     permerror: "Error",
     desconhecido: "Not recognized",
+    // O `none` do DMARC: quem afirma que não há registro é o servidor, e não a página.
+    "nao-encontrado": "Not found",
     "sem-registro": "Not recorded",
   },
 
@@ -144,6 +148,7 @@ export const textos = {
     temperror: "with an error",
     permerror: "with an error",
     desconhecido: "with an unrecognized result",
+    "nao-encontrado": "not found",
   },
 
   // Como se junta uma lista: "a, b and c".

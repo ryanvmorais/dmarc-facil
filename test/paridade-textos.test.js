@@ -167,8 +167,8 @@ describe("cobertura dos códigos da análise de cabeçalho", () => {
     const codigos = new Set([...METODOS.flatMap((metodo) => RESULTADOS[metodo]), "desconhecido"]);
 
     it(`${idioma}: selo e trecho de cada resultado`, () => {
-      assert.deepEqual(chaves(textos.selo), [...codigos, "sem-registro"].sort());
-      assert.deepEqual(chaves(textos.trecho), [...codigos].sort());
+      assert.deepEqual(chaves(textos.selo), [...codigos, "nao-encontrado", "sem-registro"].sort());
+      assert.deepEqual(chaves(textos.trecho), [...codigos, "nao-encontrado"].sort());
     });
 
     it(`${idioma}: explicação de cada resultado de cada método`, () => {

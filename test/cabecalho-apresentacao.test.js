@@ -10,6 +10,7 @@
 // @ts-check
 
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 
 import { analisarCabecalho, LIMITE_CARACTERES, MOTIVOS } from "../public/js/cabecalho/analise.js";
@@ -494,6 +495,65 @@ describe("selo de cada resultado", () => {
         visivel.frase,
         `\`mx.test\` registrou: SPF ${trecho}; DKIM e DMARC sem registro`,
       );
+    });
+  }
+});
+
+describe("`dmarc=none`, que o servidor pode anotar com o registro publicado", () => {
+  // O formato de um e-mail interno do Microsoft 365: sem SPF, sem assinatura e com `dmarc=none`.
+  const interno =
+    "mx.test; dkim=none (message not signed) header.d=none; dmarc=none action=none header.from=de.test";
+
+  /** @type {Array<["pt" | "en", string, string, string, string, string, string]>} */
+  const casos = [
+    [
+      "pt",
+      "Não encontrado",
+      "`mx.test` registrou: DKIM não usado e DMARC não encontrado; SPF sem registro",
+      "O servidor anotou que não encontrou um registro DMARC para `de.test`. Em e-mail interno de empresa, isso pode aparecer mesmo com o registro publicado: confira em “Verificar domínio”.",
+      "O servidor anotou que não encontrou um registro DMARC para o domínio do remetente. Em e-mail interno de empresa, isso pode aparecer mesmo com o registro publicado: confira em “Verificar domínio”.",
+      "DMARC não encontrado (`dmarc=none`) para `de.test`",
+      "index.html",
+    ],
+    [
+      "en",
+      "Not found",
+      "`mx.test` recorded: DKIM not used and DMARC not found; SPF not recorded",
+      "The server noted that it found no DMARC record for `de.test`. In a company's internal email, this can appear even when the record is published: check it in “Check a domain”.",
+      "The server noted that it found no DMARC record for the sender's domain. In a company's internal email, this can appear even when the record is published: check it in “Check a domain”.",
+      "DMARC not found (`dmarc=none`) for `de.test`",
+      "en/index.html",
+    ],
+  ];
+
+  for (const [idioma, selo, frase, comDominio, semDominio, outro, arquivo] of casos) {
+    it(`${idioma}: o selo, a frase e a explicação contam a anotação do servidor`, () => {
+      const visivel = apresentar(autenticado(interno), idioma);
+      const dmarc = linha(visivel, "DMARC");
+
+      assert.deepEqual(dmarc.selo, { estado: "nao-verificado", texto: selo });
+      assert.equal(visivel.frase, frase);
+      assert.equal(dmarc.explicacao, comDominio);
+      assert.equal(
+        linha(apresentar(autenticado("mx.test; dmarc=none"), idioma), "DMARC").explicacao,
+        semDominio,
+      );
+    });
+
+    it(`${idioma}: em outro registro, o trecho é o mesmo`, () => {
+      const { outros } = apresentar(autenticado("mx.test; spf=pass", interno), idioma);
+
+      assert.ok(outros?.itens[0]?.includes(outro), outros?.itens[0]);
+    });
+
+    it(`${idioma}: a aba citada tem o nome que está na página`, async () => {
+      const html = await readFile(new URL(`../public/${arquivo}`, import.meta.url), "utf8");
+      const aba = /<nav class="ferramentas"[\s\S]*?aria-current="page">([^<]+)<\/a>/.exec(
+        html,
+      )?.[1];
+
+      assert.ok(aba, "a página não tem a aba atual");
+      assert.ok(comDominio.endsWith(`“${aba}”.`), aba);
     });
   }
 });

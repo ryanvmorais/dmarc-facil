@@ -96,8 +96,10 @@ const explicacao = {
         "Nem o SPF nem o DKIM passaram por um domínio que combine com o do remetente. Acontece com mensagem falsificada, mas também com envio mal configurado ou mensagem reencaminhada.",
     },
     none: {
-      texto: "O servidor não encontrou um registro DMARC para `{dominio}`.",
-      semDominio: "O servidor não encontrou um registro DMARC para o domínio do remetente.",
+      texto:
+        "O servidor anotou que não encontrou um registro DMARC para `{dominio}`. Em e-mail interno de empresa, isso pode aparecer mesmo com o registro publicado: confira em “Verificar domínio”.",
+      semDominio:
+        "O servidor anotou que não encontrou um registro DMARC para o domínio do remetente. Em e-mail interno de empresa, isso pode aparecer mesmo com o registro publicado: confira em “Verificar domínio”.",
     },
     temperror: ERRO_PASSAGEIRO,
     permerror: {
@@ -128,6 +130,8 @@ export const textos = {
     temperror: "Erro",
     permerror: "Erro",
     desconhecido: "Não reconhecido",
+    // O `none` do DMARC: quem afirma que não há registro é o servidor, e não a página.
+    "nao-encontrado": "Não encontrado",
     "sem-registro": "Sem registro",
   },
 
@@ -142,6 +146,7 @@ export const textos = {
     temperror: "com erro",
     permerror: "com erro",
     desconhecido: "com resultado não reconhecido",
+    "nao-encontrado": "não encontrado",
   },
 
   // Como se junta uma lista: "a, b e c".
