@@ -698,6 +698,16 @@ describe("seletor de idioma", () => {
       assert.doesNotMatch(await ler(arquivo), /class="idioma"/, arquivo);
     }
   });
+
+  it("o logo leva ao início do idioma da página, e não troca de idioma", async () => {
+    for (const arquivo of PAGINAS) {
+      const logos = [
+        ...semComentarios(await ler(arquivo)).matchAll(/<a class="marca" href="([^"]*)"/g),
+      ].map(([, href]) => href);
+
+      assert.deepEqual(logos, [arquivo.startsWith("en/") ? "/en/" : "/"], arquivo);
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------
