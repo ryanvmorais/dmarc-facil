@@ -407,16 +407,22 @@ const desenharCartao = (textos, cartao, acoes) => {
  * A linha logo abaixo do título do resultado: cada registro e o seu selo. A parte que ainda é
  * verificada mostra um esqueleto da altura do selo, para nada pular quando ele chega.
  *
+ * O nome e o selo só se separam pelo CSS, e o leitor de tela os leria colados ("SPFProblema"): o
+ * ": " escondido da tela os separa na fala, com espaço sem quebra porque o comum sumiria no fim.
+ *
  * @param {import("./apresentacao.js").ItemVeredito[]} itens - Os três, na ordem dos cartões.
  * @returns {Element} A lista.
  */
-const desenharVeredito = (itens) =>
+export const desenharVeredito = (itens) =>
   c(
     "ul",
     { class: "veredito" },
     itens.map((item) =>
       c("li", {}, [
-        c("span", { class: "veredito-nome" }, item.titulo),
+        c("span", { class: "veredito-nome" }, [
+          item.titulo,
+          item.selo !== null && c("span", { class: "so-leitor" }, ":\u00a0"),
+        ]),
         item.selo === null
           ? c("span", { class: "esqueleto veredito-espera" })
           : desenharSelo(item.selo),
