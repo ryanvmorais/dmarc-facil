@@ -301,6 +301,10 @@ describe("cartão de compartilhamento", () => {
         }
       });
 
+      it("o <title> começa pelo nome do site, e diz em seguida o que a página faz", async () => {
+        assert.match(await ler(pagina.arquivo), /<title>DMARC Fácil: \p{Ll}[^<]{20,}<\/title>/u);
+      });
+
       it("og:title e og:description repetem o <title> e a description da página", async () => {
         const html = await ler(pagina.arquivo);
         const titulo = html.match(/<title>([^<]+)<\/title>/)?.[1];
