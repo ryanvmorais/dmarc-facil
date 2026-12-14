@@ -24,6 +24,7 @@ import {
   conferirHospedagem,
   enderecoDaRota,
   lerCabecalhosEsperados,
+  repetirAtePassar,
   resolverCabecalhos,
 } from "../scripts/conferir-hospedagem.mjs";
 import {
@@ -992,6 +993,88 @@ describe("conferirHospedagem: redirecionamentos", () => {
 });
 
 // ---------------------------------------------------------------------------
+// ESPERA DA PUBLICAÇÃO
+// ---------------------------------------------------------------------------
+
+/**
+ * Roda `repetirAtePassar` com um relógio falso, que só anda com as pausas e com as conferências.
+ *
+ * @param {number} passaNa - A conferência que passa, a partir de 1.
+ * @param {number} [duracaoMs] - Quanto cada conferência leva.
+ * @returns {Promise<{ ok: boolean, vez: string | undefined, conferencias: number,
+ *   pausas: number[], avisos: string[] }>} O resultado e o que aconteceu até ele.
+ */
+const repetir = async (passaNa, duracaoMs = 0) => {
+  let relogio = 1_000_000;
+  let conferencias = 0;
+  /** @type {number[]} */
+  const pausas = [];
+  /** @type {string[]} */
+  const avisos = [];
+  const { ok, verificacoes } = await repetirAtePassar(
+    async () => {
+      conferencias += 1;
+      relogio += duracaoMs;
+      const passou = conferencias >= passaNa;
+      return {
+        ok: passou,
+        verificacoes: [
+          { nome: `vez ${conferencias}`, ok: passou, detalhe: "" },
+          { nome: "sempre certa", ok: true, detalhe: "" },
+        ],
+      };
+    },
+    {
+      esperar: async (ms) => {
+        pausas.push(ms);
+        relogio += ms;
+      },
+      agora: () => relogio,
+      avisar: (lista) => avisos.push(lista.map((v) => v.nome).join(", ")),
+    },
+  );
+  return { ok, vez: verificacoes[0]?.nome, conferencias, pausas, avisos };
+};
+
+describe("repetirAtePassar: a versão anterior ainda no ar depois do deploy", () => {
+  it("passou de primeira: uma conferência, sem pausa nem aviso", async () => {
+    assert.deepEqual(await repetir(1), {
+      ok: true,
+      vez: "vez 1",
+      conferencias: 1,
+      pausas: [],
+      avisos: [],
+    });
+  });
+
+  it("passou na terceira: para ali, e avisa só o que falhou antes", async () => {
+    assert.deepEqual(await repetir(3), {
+      ok: true,
+      vez: "vez 3",
+      conferencias: 3,
+      pausas: [5000, 5000],
+      avisos: ["vez 1", "vez 2"],
+    });
+  });
+
+  it("nunca passa: desiste em um minuto, com a última conferência reprovada", async () => {
+    const r = await repetir(Infinity);
+
+    assert.equal(r.ok, false);
+    assert.equal(r.vez, "vez 13");
+    assert.equal(
+      r.pausas.reduce((soma, ms) => soma + ms, 0),
+      60_000,
+    );
+  });
+
+  it("conferência demorada conta no prazo: o site fora do ar não prende o deploy", async () => {
+    assert.equal((await repetir(Infinity, 40_000)).conferencias, 2);
+    assert.equal((await repetir(Infinity, 90_000)).conferencias, 1);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // LINHA DE COMANDO
 // ---------------------------------------------------------------------------
 
@@ -1003,13 +1086,14 @@ const FETCH_FALSO = pathToFileURL(join(RAIZ, "test", "ajudas", "fetch-falso.js")
  *
  * @param {string} modo - O `FETCH_FALSO` (ver `ajudas/fetch-falso.js`).
  * @param {string} [resumo] - O `GITHUB_STEP_SUMMARY`; sem ele, a variável não existe.
+ * @param {string[]} [argumentos] - Os argumentos da linha de comando.
  * @returns {import("node:child_process").SpawnSyncReturns<string>} O resultado.
  */
-const executar = (modo, resumo) => {
+const executar = (modo, resumo, argumentos = []) => {
   // O resumo do run de quem roda os testes (no CI, o do próprio job) nunca chega ao filho.
   const ambiente = { ...process.env };
   delete ambiente["GITHUB_STEP_SUMMARY"];
-  return spawnSync(process.execPath, ["--import", FETCH_FALSO, SCRIPT], {
+  return spawnSync(process.execPath, ["--import", FETCH_FALSO, SCRIPT, ...argumentos], {
     cwd: RAIZ,
     encoding: "utf8",
     env: {
@@ -1085,6 +1169,33 @@ describe("conferir-hospedagem.mjs na linha de comando", () => {
     } finally {
       await rm(pasta, { recursive: true, force: true });
     }
+  });
+
+  it("com --aguardar, a versão anterior nas primeiras vezes não reprova nem vira erro", () => {
+    const r = executar("hospedagem-atrasada", undefined, ["--aguardar"]);
+
+    assert.equal(r.stderr, "");
+    assert.equal(r.status, 0);
+    assert.equal(
+      r.stdout,
+      [
+        `Conferindo ${ENDERECO}`,
+        "Ainda não passou, nova tentativa: Página inicial",
+        "Ainda não passou, nova tentativa: Página inicial",
+        ...INTEGRO.map(([nome, detalhe]) => `✔ ${nome}: ${detalhe}`),
+        "",
+      ].join("\n"),
+    );
+    // Sem a opção, que é a conferência à mão, a primeira resposta vale.
+    assert.equal(executar("hospedagem-atrasada").status, 1);
+  });
+
+  it("com --aguardar, o defeito que continua reprova, com uma anotação só", () => {
+    const r = executar("hospedagem-quebrada", undefined, ["--aguardar"]);
+
+    assert.equal(r.status, 1);
+    assert.equal(r.stdout.match(/Ainda não passou/g)?.length, 12);
+    assert.equal(r.stdout.match(/^::error /gm)?.length, 1);
   });
 
   it("sem GITHUB_STEP_SUMMARY, ou com ele vazio, não escreve resumo e não quebra", () => {

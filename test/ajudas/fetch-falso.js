@@ -60,21 +60,49 @@ if (modo !== undefined) {
     );
   }
 
-  if (modo === "hospedagem-integra" || modo === "hospedagem-quebrada") {
+  if (modo.startsWith("hospedagem-")) {
+    // A pausa do `--aguardar` não gasta tempo de verdade: adianta o relógio, que só anda com
+    // ela, e segue.
+    let agora = Date.now();
+    Date.now = () => agora;
+    globalThis.setTimeout = /** @type {typeof setTimeout} */ (
+      /** @type {unknown} */ (
+        (/** @type {() => void} */ seguir, /** @type {number} */ ms) => {
+          agora += ms;
+          setImmediate(seguir);
+        }
+      )
+    );
+  }
+
+  if (
+    modo === "hospedagem-integra" ||
+    modo === "hospedagem-quebrada" ||
+    modo === "hospedagem-atrasada"
+  ) {
     const { criarBuscar, resposta, arquivo } = await import("./site-falso.js");
+    // Na atrasada, a página inicial é a da versão anterior nas duas primeiras vezes.
+    let anteriores = 2;
+    const atrasada = criarBuscar(async (url) =>
+      url.pathname === "/" && url.protocol === "https:" && anteriores-- > 0
+        ? resposta("versão anterior", 200, { "content-type": "text/html" })
+        : undefined,
+    );
     globalThis.fetch =
-      modo === "hospedagem-integra"
-        ? criarBuscar()
-        : // A página inicial com outro Referrer-Policy, e duas barras verticais no valor: o resumo
-          // em tabela Markdown tem de escapá-la.
-          criarBuscar(async (url) =>
-            url.pathname === "/" && url.protocol === "https:"
-              ? resposta(await arquivo("index.html"), 200, {
-                  "content-type": "text/html",
-                  "referrer-policy": "origin|strict-origin|unsafe-url",
-                })
-              : undefined,
-          );
+      modo === "hospedagem-atrasada"
+        ? atrasada
+        : modo === "hospedagem-integra"
+          ? criarBuscar()
+          : // A página inicial com outro Referrer-Policy, e duas barras verticais no valor: o resumo
+            // em tabela Markdown tem de escapá-la.
+            criarBuscar(async (url) =>
+              url.pathname === "/" && url.protocol === "https:"
+                ? resposta(await arquivo("index.html"), 200, {
+                    "content-type": "text/html",
+                    "referrer-policy": "origin|strict-origin|unsafe-url",
+                  })
+                : undefined,
+            );
   } else if (modo === "proibido") {
     // Para o teste de que importar o script não o executa: qualquer pedido é um erro.
     globalThis.fetch = async () => {
