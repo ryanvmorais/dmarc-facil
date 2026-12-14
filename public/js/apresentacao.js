@@ -17,10 +17,11 @@ import { calcularSelo } from "./selo.js";
 import { ajustarChaveFixa, ehChaveFixaCurta, seletorComChaveFixa } from "./chave-fixa.js";
 import { normalizarSeletor } from "./seletor-dkim.js";
 import { ORIENTACOES, SELETORES_COMUNS } from "./seletores-dkim.js";
-import { preencher } from "./preencher.js";
+import { cortarTexto, preencher } from "./preencher.js";
 import { textoDoAchado, textoDoMotivo } from "./textos/resolver.js";
 
 /** @typedef {import("./selo.js").Selo} Selo */
+/** @typedef {import("./preencher.js").TextoCortado} TextoCortado */
 /** @typedef {import("./textos/tipos.js").Textos} Textos */
 /** @typedef {import("./textos/resolver.js").AchadoVisivel} AchadoVisivel */
 /** @typedef {import("./tipos.js").EstadoDmarc} EstadoDmarc */
@@ -28,7 +29,6 @@ import { textoDoAchado, textoDoMotivo } from "./textos/resolver.js";
 /** @typedef {import("./tipos.js").EstadoDkim} EstadoDkim */
 /** @typedef {import("./tipos.js").EstadoParte} EstadoParte */
 /** @typedef {import("./tipos.js").EstadoVerificacao} EstadoVerificacao */
-/** @typedef {{ texto: string, cortado: boolean }} TextoCortado */
 /** @typedef {{ texto: string, motivo: string }} SeletorRecusado */
 /**
  * Um seletor da lista tentada. `provedor` e `documentacao` vêm do arquivo de dados e só
@@ -61,7 +61,6 @@ import { textoDoAchado, textoDoMotivo } from "./textos/resolver.js";
  *
  * @typedef {{ id: Cartao["id"], titulo: string, selo: Selo | null }} ItemVeredito
  */
-/** @typedef {{ texto: string, codigo: boolean }} Trecho */
 
 // ---------------------------------------------------------------------------
 // LIMITES
@@ -75,54 +74,6 @@ export const MAXIMO_REGISTRO = 1000;
 export const MAXIMO_DETALHE = 120;
 // O seletor digitado aparece na lista de recusados; um texto colado enorme não deve inundá-la.
 const MAXIMO_RECUSADO = 40;
-// Caracteres de controle e de inversão de sentido de escrita (U+202A a 202E, U+2066 a 2069)
-// disfarçam texto: viram um marcador visível em vez de mudar a leitura do que está em volta.
-const PADRAO_CONTROLE = /[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu;
-const MARCADOR = "�";
-const RETICENCIAS = "…";
-
-// ---------------------------------------------------------------------------
-// TEXTO
-// ---------------------------------------------------------------------------
-
-/**
- * Corta um texto de terceiros e troca os caracteres de controle por um marcador visível.
- *
- * @param {string} texto - O texto original (um registro TXT, um detalhe, um seletor digitado).
- * @param {number} maximo - Quantos caracteres cabem.
- * @returns {TextoCortado} O texto limpo, com reticências no fim se foi cortado.
- */
-export const cortarTexto = (texto, maximo) => {
-  const limpo = String(texto).replace(PADRAO_CONTROLE, MARCADOR);
-  // `Array.from` conta pontos de código, para não partir um emoji ao meio.
-  const pontos = Array.from(limpo);
-  if (pontos.length <= maximo) {
-    return { texto: limpo, cortado: false };
-  }
-  return { texto: pontos.slice(0, maximo).join("") + RETICENCIAS, cortado: true };
-};
-
-// `preencher` mora em `preencher.js` (a frase dos motivos também o usa); segue exportado
-// daqui para quem já o importa de `apresentacao.js`.
-export { preencher };
-
-/**
- * Parte um texto do catálogo em trechos de texto e de código (o que está entre crases).
- *
- * @param {string} texto - Texto com trechos entre crases.
- * @returns {Trecho[]} Os trechos, na ordem. Crase sem par deixa o resto como texto.
- */
-export const partirCodigo = (texto) => {
-  const partes = texto.split("`");
-  // Número par de partes = número ímpar de crases: a última não fechou e vale como texto.
-  const semPar = partes.length % 2 === 0;
-  return partes
-    .map((parte, indice) => ({
-      texto: parte,
-      codigo: indice % 2 === 1 && !(semPar && indice === partes.length - 1),
-    }))
-    .filter((trecho) => trecho.texto !== "");
-};
 
 // ---------------------------------------------------------------------------
 // SELETORES DIGITADOS

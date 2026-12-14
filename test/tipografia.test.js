@@ -16,6 +16,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 
+import { lerCss } from "./ajudas/folhas.js";
+
 // ---------------------------------------------------------------------------
 // APOIO
 // ---------------------------------------------------------------------------
@@ -26,7 +28,7 @@ import { describe, it } from "node:test";
  */
 const ler = (caminho) => readFile(new URL(`../public/${caminho}`, import.meta.url), "utf8");
 
-const css = await ler("css/pagina.css");
+const css = await lerCss();
 
 /**
  * O corpo da primeira regra cujo seletor começa exatamente por `seletor`.

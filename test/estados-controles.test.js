@@ -10,6 +10,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 
+import { lerCss } from "./ajudas/folhas.js";
+
 // ---------------------------------------------------------------------------
 // APOIO
 // ---------------------------------------------------------------------------
@@ -17,7 +19,7 @@ import { describe, it } from "node:test";
 const ler = (/** @type {string} */ caminho) =>
   readFile(new URL(`../public/${caminho}`, import.meta.url), "utf8");
 
-const css = await ler("css/pagina.css");
+const css = await lerCss();
 
 /**
  * Devolve o corpo do bloco que começa em `abertura` (contando as chaves aninhadas).

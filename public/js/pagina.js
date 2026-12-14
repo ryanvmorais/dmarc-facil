@@ -1,10 +1,11 @@
 /**
  * @file Página: liga o formulário ao verificador e desenha o resultado.
  *
- * É o único módulo que usa `document`, `location` e `history` (ADR-2 da spec 006), e por isso é
- * fino: a decisão do que mostrar vem pronta de `apresentacao.js`, `escada.js` e `selo.js`, e
- * todo nó nasce de `criar` (dom.js), que só usa `textContent`. Registro TXT é dado de terceiros
- * e pode conter `<script>`: nenhuma linha daqui transforma texto em HTML (o lint proíbe).
+ * É o único módulo que usa `location` e `history` e, com o `desenho.js`, o único que usa
+ * `document` (ADR-2 da spec 006). Por isso é fino: a decisão do que mostrar vem pronta de
+ * `apresentacao.js`, `escada.js` e `selo.js`, e todo nó nasce de `criar` (dom.js), pelo atalho
+ * `c` do `desenho.js`, que só usa `textContent`. Registro TXT é dado de terceiros e pode conter
+ * `<script>`: nenhuma linha daqui transforma texto em HTML (o lint proíbe).
  *
  * Não faz nada ao ser importado: `iniciarPagina(textos)` liga a página, e a entrada do idioma
  * (`entrada-pt.js`) a chama com o catálogo dele (ADR-2 da spec 008). A frase de cada texto vem
@@ -27,16 +28,16 @@ import {
   apresentarSpf,
   apresentarVeredito,
   lerSeletoresDigitados,
-  partirCodigo,
-  preencher,
   rodapeDosResolvedores,
   textoTentarDeNovo,
 } from "./apresentacao.js";
 import { consultarTxt } from "./doh.js";
-import { criar, urlHttps } from "./dom.js";
+import { c, desenharSelo, irAoResultado, pegar, trechos } from "./desenho.js";
+import { urlHttps } from "./dom.js";
 import { normalizarDominio } from "./dominio.js";
 import { lerDominioDoEndereco, montarEndereco, montarEnderecoIdioma } from "./endereco.js";
 import { montarEscada, textoDoFim } from "./escada.js";
+import { preencher } from "./preencher.js";
 import { SELETORES_COMUNS } from "./seletores-dkim.js";
 import { textoDoMotivo } from "./textos/resolver.js";
 import { criarVerificador } from "./verificador.js";
@@ -55,87 +56,11 @@ import { criarVerificador } from "./verificador.js";
 // tem site próprio.
 const ENDERECO_MAILVIGIL = "https://github.com/ryanvmorais/mailvigil";
 
-// Traços de cada ícone do selo (viewBox 14x14, traço de 2): a forma distingue os quatro
-// estados também para quem não vê a cor (RF-07).
-const ICONES_SELO = {
-  ok: "M2.5 7.5l3 3 6-7",
-  atencao: "M7 1.5L13 12H1Z",
-  problema: "M3.5 3.5l7 7M10.5 3.5l-7 7",
-  "nao-verificado": "M3 7h8",
-};
-
 const PARTES = /** @type {const} */ (["dmarc", "spf", "dkim"]);
-
-// ---------------------------------------------------------------------------
-// ELEMENTO DA PÁGINA
-// ---------------------------------------------------------------------------
-
-/**
- * @template {HTMLElement} T
- * @param {string} id - O `id` de um elemento do index.html.
- * @returns {T} O elemento.
- * @throws {Error} Se o index.html não o tem (erro de programação).
- */
-const pegar = (id) => {
-  const elemento = document.getElementById(id);
-  if (elemento === null) {
-    throw new Error(`Faltou #${id} no index.html.`);
-  }
-  return /** @type {T} */ (elemento);
-};
 
 // ---------------------------------------------------------------------------
 // DESENHO
 // ---------------------------------------------------------------------------
-
-/**
- * @param {string} tag - Tag da lista de `criar`.
- * @param {Record<string, string | number | boolean | null | undefined>} [atributos] - Atributos.
- * @param {Parameters<typeof criar>[3]} [filhos] - Filhos.
- * @returns {Element} O elemento.
- */
-const c = (tag, atributos, filhos) => criar(document, tag, atributos, filhos);
-
-/**
- * Texto do catálogo com os trechos entre crases em fonte monoespaçada.
- *
- * @param {string} texto - O texto.
- * @returns {Array<Node | string>} Texto e elementos `code`.
- */
-const trechos = (texto) =>
-  partirCodigo(texto).map((trecho) =>
-    trecho.codigo ? c("code", { class: "codigo" }, trecho.texto) : trecho.texto,
-  );
-
-/**
- * @param {string} tracado - O traço do ícone (atributo `d`).
- * @param {boolean} [comoEnfeite=true] - Se o ícone é decorativo.
- * @returns {Element} O `<svg>`.
- */
-const icone = (tracado, comoEnfeite = true) =>
-  c(
-    "svg",
-    {
-      viewBox: "0 0 14 14",
-      width: 14,
-      height: 14,
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": 2,
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      "aria-hidden": comoEnfeite ? "true" : null,
-      focusable: "false",
-    },
-    [c("path", { d: tracado })],
-  );
-
-/**
- * @param {Cartao["selo"]} selo - O selo do cartão.
- * @returns {Element} O selo: ícone e palavra.
- */
-const desenharSelo = (selo) =>
-  c("span", { class: `selo selo-${selo.estado}` }, [icone(ICONES_SELO[selo.estado]), selo.texto]);
 
 /**
  * O link da página oficial do provedor que acompanha a ação de um achado (o conselho de
@@ -529,34 +454,6 @@ export const ligarLinksDeIdioma = (links, campo) => {
   campo.addEventListener("input", atualizar);
   atualizar();
   return atualizar;
-};
-
-// ---------------------------------------------------------------------------
-// IDA AO RESULTADO
-// ---------------------------------------------------------------------------
-
-/**
- * Leva o foco ao título do resultado e a tela até ele, para os selos e o próximo passo aparecerem
- * sem nenhum gesto (ADR-15). Quando a pessoa já rolou durante a consulta, só o foco muda: não se
- * tira a página de quem lê. Quando o domínio não existe, vale a rolagem mínima do próprio foco: o
- * que falta corrigir é o campo, logo acima, e o aviso só precisa caber na tela.
- *
- * @param {{
- *   focus(opcoes?: FocusOptions): void, scrollIntoView(opcoes: ScrollIntoViewOptions): void
- * }} titulo - O título do resultado.
- * @param {{ inexistente: boolean, rolou: boolean, semMovimento: boolean }} situacao - Se o DNS não
- *   conhece o domínio, se a página rolou desde o envio e se o visitante pediu menos movimento.
- */
-export const irAoResultado = (titulo, { inexistente, rolou, semMovimento }) => {
-  if (inexistente) {
-    titulo.focus();
-    return;
-  }
-  titulo.focus({ preventScroll: true });
-  if (rolou) {
-    return;
-  }
-  titulo.scrollIntoView({ block: "start", behavior: semMovimento ? "instant" : "smooth" });
 };
 
 // ---------------------------------------------------------------------------

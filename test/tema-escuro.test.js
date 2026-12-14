@@ -1,10 +1,10 @@
 /**
- * @file Testes do tema escuro de `public/css/pagina.css` (segue `prefers-color-scheme`, sem botão).
+ * @file Testes do tema escuro de `public/css/` (segue `prefers-color-scheme`, sem botão).
  *
- * Sem navegador: lê o CSS como texto. O bloco escuro tem de redefinir todo token de cor do
- * bloco claro (um token esquecido deixaria uma cor clara sobre o fundo escuro), e os pares de
- * texto e fundo têm de passar nos mesmos limites nos dois temas: 4,5:1 para texto (RF-07 da
- * spec 006) e 3:1 para borda de campo e foco. As duas páginas e o favicon têm de avisar o
+ * Sem navegador: lê todas as folhas como um texto só. O bloco escuro tem de redefinir todo token
+ * de cor do bloco claro (um token esquecido deixaria uma cor clara sobre o fundo escuro), e os
+ * pares de texto e fundo têm de passar nos mesmos limites nos dois temas: 4,5:1 para texto (RF-07
+ * da spec 006) e 3:1 para borda de campo e foco. As duas páginas e o favicon têm de avisar o
  * navegador de que aceitam os dois temas.
  */
 
@@ -13,6 +13,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
+
+import { lerCss } from "./ajudas/folhas.js";
 
 // ---------------------------------------------------------------------------
 // APOIO
@@ -86,8 +88,8 @@ const contraste = (a, b) => {
 };
 
 // O CSS é lido como texto, sem navegador: o teste roda em qualquer máquina e compara os dois
-// blocos de tokens (claro e escuro) pelo que está escrito na folha, que é o que o site publica.
-const css = await ler("css/pagina.css");
+// blocos de tokens (claro e escuro) pelo que está escrito nas folhas, que é o que o site publica.
+const css = await lerCss();
 const CLARO = lerTokens(corpoDa(css, ":root {"));
 const ESCURO = lerTokens(corpoDa(corpoDa(css, "@media (prefers-color-scheme: dark) {"), ":root {"));
 

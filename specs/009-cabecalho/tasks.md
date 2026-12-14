@@ -1,6 +1,6 @@
 ---
 feature: Cabeçalho — cole o cabeçalho de um e-mail e entenda quem o enviou, sem nada sair do navegador
-status: aprovado
+status: em andamento
 date: 2026-12-14
 related: [006-pagina, 007-hospedagem, 008-ingles]
 origin: concepção
@@ -27,16 +27,16 @@ Bloqueada por: etapa 0.
 
 Nada muda na tela. É a preparação: sem ela, as abas passariam do limite de peso da página inicial.
 
-- [ ] 1.1 **Linha de base antes de mexer:** capturas das quatro páginas de hoje (inicial e 404, nos dois idiomas), a 320, 390, 720, 1024 e 1280 px, claro e escuro; na inicial, também com erro no campo e com um resultado sintético. Ficam fora do repositório. — RNF-07
-- [ ] 1.2 `public/js/preencher.js`: recebe `partirCodigo` e `cortarTexto`, com as constantes que usam, vindos de `apresentacao.js`; os testes deles saem de `test/apresentacao.test.js` para `test/preencher.test.js`, sem mudar o que esperam. — ADR-2
-- [ ] 1.3 `public/js/desenho.js`: recebe de `pagina.js` o `pegar`, o `c`, o `trechos`, o `icone`, o `desenharSelo` com os traços dos selos, e o `irAoResultado`; `test/ida-ao-resultado.test.js` e `test/linha-de-selos.test.js` acompanham. — ADR-2
-- [ ] 1.4 `public/css/verificacao.css`: recebe de `pagina.css` a escada, os seletores DKIM, a linha de selos, o registro cru e o esqueleto de espera. `public/index.html` e `public/en/index.html` carregam as duas folhas; as 404 ficam só com `pagina.css`. — ADR-2, RNF-03
-- [ ] 1.5 `test/tema-escuro.test.js`, `test/tipografia.test.js` e `test/estados-controles.test.js`: passam a ler todas as folhas de `public/css/`, e falham se uma delas não for lida. — ADR-2
-- [ ] 1.6 `public/fonts/Sora-800-latin.woff2`: reduzida ao Latin-1 e à pontuação tipográfica, com o espaçamento entre pares e as ligaduras. Novo tamanho, hash e comando em `docs/stack.md`; um teste confere que todo caractere dos títulos das páginas e dos catálogos existe na fonte. — ADR-3
-- [ ] 1.7 `test/modulos-por-pagina.test.js`: segue os `import` a partir de cada entrada e compara com a lista do que a página pode alcançar. Nesta etapa confere a página inicial. Controle positivo: uma entrada falsa que alcança um módulo fora da lista falha. — ADR-2, RNF-03
-- [ ] 1.8 Comparar as capturas com a linha de base: zero diferença, fora o contorno das letras da Sora, se houver, descrito no PR. Medir o peso transferido da inicial nos dois idiomas, com o servidor local comprimindo como a hospedagem, e registrar aqui. — RNF-03, RNF-07
-- [ ] 1.9 `CLAUDE.md` e `docs/stack.md`: o mapa de `public/css/` e `public/js/`. — RNF-01
-- [ ] 1.10 **Portão de qualidade.**
+- [x] 1.1 **Linha de base antes de mexer:** capturas das quatro páginas de hoje (inicial e 404, nos dois idiomas), a 320, 390, 720, 1024 e 1280 px, claro e escuro; na inicial, também com erro no campo e com um resultado sintético. Ficam fora do repositório. — RNF-07 Resultado: 180 casos (as quatro páginas, com erro no campo, espera, três resultados, falha e domínio inexistente), com a foto e o estilo calculado de cada elemento; duas rodadas seguidas saem iguais.
+- [x] 1.2 `public/js/preencher.js`: recebe `partirCodigo` e `cortarTexto`, com as constantes que usam, vindos de `apresentacao.js`; os testes deles saem de `test/apresentacao.test.js` para `test/preencher.test.js`, sem mudar o que esperam. — ADR-2
+- [x] 1.3 `public/js/desenho.js`: recebe de `pagina.js` o `pegar`, o `c`, o `trechos`, o `icone`, o `desenharSelo` com os traços dos selos, e o `irAoResultado`; `test/ida-ao-resultado.test.js` e `test/linha-de-selos.test.js` acompanham. — ADR-2
+- [x] 1.4 `public/css/verificacao.css`: recebe de `pagina.css` a escada, os seletores DKIM, a linha de selos, o registro cru e o esqueleto de espera. `public/index.html` e `public/en/index.html` carregam as duas folhas; as 404 ficam só com `pagina.css`. — ADR-2, RNF-03
+- [x] 1.5 `test/tema-escuro.test.js`, `test/tipografia.test.js` e `test/estados-controles.test.js`: passam a ler todas as folhas de `public/css/`, e falham se uma delas não for lida. — ADR-2
+- [x] 1.6 `public/fonts/Sora-800-latin.woff2`: reduzida ao Latin-1 e à pontuação tipográfica, com o espaçamento entre pares e as ligaduras. Novo tamanho, hash e comando em `docs/stack.md`; um teste confere que todo caractere dos títulos das páginas e dos catálogos existe na fonte. — ADR-3
+- [x] 1.7 `test/modulos-por-pagina.test.js`: segue os `import` a partir de cada entrada e compara com a lista do que a página pode alcançar. Nesta etapa confere a página inicial. Controle positivo: uma entrada falsa que alcança um módulo fora da lista falha. — ADR-2, RNF-03
+- [x] 1.8 Comparar as capturas com a linha de base: zero diferença, fora o contorno das letras da Sora, se houver, descrito no PR. Medir o peso transferido da inicial nos dois idiomas, com o servidor local comprimindo como a hospedagem, e registrar aqui. — RNF-03, RNF-07 Resultado: estilo calculado igual em todos os elementos dos 180 casos, e fotos iguais pixel a pixel, também com a fonte nova (uma foto por rodada variou num ponto, por um nível de cor, e saiu igual ao repetir). Peso no servidor local: inicial de 128.931 para 127.768 bytes, `/en/` de 127.986 para 126.818, 404 de 24.407 para 19.416. No endereço real cada pedido leva cerca de 900 bytes de cabeçalhos HTTP, o triplo do local: a conta para a inicial fica perto dos 151.148 bytes medidos antes da etapa.
+- [x] 1.9 `CLAUDE.md` e `docs/stack.md`: o mapa de `public/css/` e `public/js/`. — RNF-01
+- [x] 1.10 **Portão de qualidade.** Resultado: `format:check`, `lint` e `typecheck` limpos; 1306 testes, 1306 passam.
 
 ## Etapa 2 — O que SPF, DKIM e DMARC registraram
 

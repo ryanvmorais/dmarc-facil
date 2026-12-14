@@ -26,6 +26,8 @@ O código do site. Cada arquivo de `public/js/` é um módulo ES (`import`/`expo
 
 **Por que este:** o site é pequeno e a promessa é "sem dependência de runtime". Um framework ou um bundler custaria peso, superfície de ataque e um passo de build para uma página que faz uma consulta e mostra o resultado. Alternativa descartada: TypeScript compilado, que exigiria build.
 
+**Como se divide:** sem bundler, cada `import` é um pedido de rede, então a divisão dos arquivos é também a do peso. O que serve a qualquer página fica em módulos comuns (`dom.js`, `desenho.js`, `preencher.js`, `dominio.js`) e em `css/pagina.css`; o que só a verificação de domínio usa, nos outros módulos e em `css/verificacao.css`. O `test/modulos-por-pagina.test.js` segue os `import` de cada entrada e o `test/folhas-de-estilo.test.js` confere as folhas de cada página: nenhuma baixa o que não usa.
+
 **Estudar:** `import`/`export` e módulos ES no navegador (`<script type="module">`), `fetch`, `URL` (a plataforma já converte domínio internacional em punycode), `textContent` contra `innerHTML`.
 
 **Docs:** [MDN: módulos JavaScript](https://developer.mozilla.org/pt-BR/docs/Web/JavaScript/Guide/Modules).
@@ -64,14 +66,20 @@ O corpo do texto usa a fonte do sistema (`system-ui`); só dois arquivos `woff2`
 
 **Origem e conferência (baixados em 2026-10-31):** o endereço que o CSS do Google Fonts devolve para o subconjunto latino, em `fonts.gstatic.com`, com o cabeçalho `wOF2` conferido. A JetBrains Mono foi reduzida depois com `pyftsubset` (fonttools) para ASCII, Latin-1, aspas e reticências, sem as tabelas de layout (ligaduras `calt`, `kern`), `STAT`, `GDEF`, `gasp` e `prep`: de 21 168 para 7244 bytes. Sem as ligaduras, o `==` do fim de uma chave DKIM aparece como dois sinais, como no registro. Caractere fora do subconjunto cai na fonte monoespaçada do sistema.
 
+A Sora foi reduzida ao Latin-1 e à pontuação tipográfica do português e do inglês (travessões, aspas curvas e reticências), com o espaçamento entre pares (`kern`) e as ligaduras (`liga`), sem a tabela `STAT`, que só serve a uma família variável: de 14 864 para 11 068 bytes. Saíram 25 caracteres que nenhum título usa; a largura e o desenho dos que ficaram não mudam. O `test/fonte-dos-titulos.test.js` confere que todo caractere dos títulos e dos catálogos existe nela. O comando, com o fonttools 4.69.1 e o brotli 1.2, sobre o arquivo original (SHA-256 `b3058cd014993defb5c446d9ccdeba7f994c4b7f0ff2b50b2b213944af0f176e`):
+
+```bash
+pyftsubset Sora-800-latin.woff2 --flavor=woff2 --layout-features=kern,liga,mark,ccmp --drop-tables+=STAT --unicodes=U+0020-007E,U+00A0-00FF,U+2013,U+2014,U+2018,U+2019,U+201C,U+201D,U+2026 --output-file=Sora-800-reduzida.woff2
+```
+
 | Arquivo                         | Bytes  | SHA-256                                                            | Licença                                                                                                     |
 | ------------------------------- | ------ | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `Sora-800-latin.woff2`          | 14 864 | `b3058cd014993defb5c446d9ccdeba7f994c4b7f0ff2b50b2b213944af0f176e` | OFL 1.1, `OFL-Sora.txt` (de [sora-xor/sora-font](https://github.com/sora-xor/sora-font))                    |
+| `Sora-800-latin.woff2`          | 11 068 | `52ffb968f454919d7dc1d3af14179e4e74662005c5ea4f41d9a6ba0641b028c3` | OFL 1.1, `OFL-Sora.txt` (de [sora-xor/sora-font](https://github.com/sora-xor/sora-font))                    |
 | `JetBrainsMono-400-latin.woff2` | 7 244  | `66cdc7887a7b6c3edd1555514f84251a3c9a6209fee8eb1d446d6fcd87157d21` | OFL 1.1, `OFL-JetBrainsMono.txt` (de [JetBrains/JetBrainsMono](https://github.com/JetBrains/JetBrainsMono)) |
 
 **Fontes de reserva:** com `swap`, o texto aparece primeiro numa fonte do sistema, mais estreita, e o título pulava de linha quando a Sora chegava (CLS no celular). Cada fonte nossa tem, logo depois dela na `font-family`, uma `@font-face` sobre uma fonte do aparelho (`local()`) esticada até as medidas dela com `size-adjust` e os `*-override`; o comentário em `pagina.css` diz quais fontes e como a conta foi feita. Se o texto dos títulos mudar muito, refaça a conta.
 
-**Por que estas:** zero requisição ao Google Fonts (privacidade e `font-src 'self'` da CSP) e só uns 22 KB de fonte, o que ajuda o orçamento de 150 KB da página (o Lighthouse do endereço real mede os bytes transferidos). Alternativa descartada: uma fonte do corpo local (Inter somaria uns 100 KB).
+**Por que estas:** zero requisição ao Google Fonts (privacidade e `font-src 'self'` da CSP) e só uns 18 KB de fonte, o que ajuda o orçamento de 150 KB da página (o Lighthouse do endereço real mede os bytes transferidos). Alternativa descartada: uma fonte do corpo local (Inter somaria uns 100 KB).
 
 **Estudar:** `@font-face` e `font-display`, subconjunto `unicode-range`, a licença OFL (o que ela exige ao redistribuir), os descritores de medida da `@font-face` (`size-adjust`, `ascent-override`) e o CLS.
 

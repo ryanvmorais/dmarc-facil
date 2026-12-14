@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { irAoResultado } from "../public/js/pagina.js";
+import { irAoResultado } from "../public/js/desenho.js";
 
 /**
  * Chama `irAoResultado` com um título falso.

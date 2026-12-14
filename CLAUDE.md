@@ -72,7 +72,8 @@ public/                  # o site: é o que vai para a hospedagem, sem build
   apple-touch-icon.png   # ícone de tela inicial (180 x 180, o logo em branco sobre o azul da marca); só o index o cita
   social-pt.png          # og:image do index (1280 x 640); igual, byte a byte, à social preview do GitHub em docs/images/
   social-en.png          # og:image de en/index.html; igual, byte a byte, a docs/images/dmarc-facil-dmarc-spf-dkim-checker-social-preview-en.png (gerado do HTML ao lado pelo Chrome)
-  css/pagina.css         # a folha das duas páginas (tokens claros e escuros, cartões, escada); fontes em fonts/ (OFL ao lado)
+  css/pagina.css         # a folha comum, de todas as páginas (fontes, tokens claros e escuros, base, formulário, cartões, selos, rodapé, 404); fontes em fonts/ (OFL ao lado)
+  css/verificacao.css    # o que só a verificação de domínio usa (linha de selos, registro cru, esqueleto de espera, achados, escada, seletores DKIM); os dois index a carregam depois da comum, as 404 não
   js/                    # módulos ES carregados direto pelo navegador
     dominio.js           # valida e normaliza o domínio digitado (módulo puro: sem DOM, sem rede)
     nome-dns.js          # valida o nome DNS montado pela ferramenta antes de virar URL (puro)
@@ -95,14 +96,15 @@ public/                  # o site: é o que vai para a hospedagem, sem build
       pt/                # o português, a referência: index.js (`textos = { achados, interface, motivos }`), achados.js (um texto por código de achado, com o `rotuloDoDetalhe` no código que traz `detalhe`, mais o `generico`), interface.js (selos, degraus, anúncios e demais frases montadas por script), motivos.js (a frase de cada código de recusa e falha)
       resolver.js        # textoDoAchado(textos, achado) e textoDoMotivo(textos, recusa): o código vira frase, com a guarda de código sem entrada
       tipos.js           # só typedef: `Textos` (o tipo do catálogo vem do português) e a forma de cada texto
-    preencher.js         # preencher: troca {nome} pelo valor nos textos do catálogo (puro)
+    preencher.js         # preencher, cortarTexto, partirCodigo: {nome} vira o valor, o texto de terceiros sai cortado e limpo, a frase se parte em texto e código (puro)
     apresentacao.js      # cartões de DMARC, SPF e DKIM prontos para desenhar, linha de selos, seletores digitados, anúncios (puro)
     endereco.js          # ?dominio= do endereço compartilhável e `montarEnderecoIdioma` (a base do link de idioma mais o texto do campo, codificado; puro: preenche o campo, não verifica)
     verificador.js       # criarVerificador: as três partes em paralelo, descarta a verificação anterior (consulta injetada)
     dom.js               # criar, urlHttps: o único jeito de um texto virar nó (lista fixa de tags e atributos)
-    pagina.js            # o único módulo com document/history: `iniciarPagina(textos)` liga o formulário e desenha o resultado, e `ligarLinksDeIdioma` faz os links PT/EN levarem o texto do campo; não faz nada ao ser importado
+    desenho.js           # o que as páginas desenham igual: pegar, c (atalho de criar), trechos, icone, desenharSelo, irAoResultado; só importa dom.js e preencher.js
+    pagina.js            # o único módulo com location/history (document, só ele e o desenho.js): `iniciarPagina(textos)` liga o formulário e desenha o resultado, e `ligarLinksDeIdioma` faz os links PT/EN levarem o texto do campo; não faz nada ao ser importado
     entrada-pt.js, entrada-en.js # a entrada de cada HTML: chama iniciarPagina com o catálogo do idioma (três linhas; um idioma, uma entrada)
-test/                    # testes com o runner nativo do Node (node:test); ajudas/ monta chaves, estados, o catálogo (textos.js), a linha de base dos textos, um documento falso, o site falso da hospedagem (site-falso.js) e o `fetch` falso com que os testes rodam os scripts de scripts/ num processo filho (fetch-falso.js)
+test/                    # testes com o runner nativo do Node (node:test); ajudas/ monta chaves, estados, o catálogo (textos.js), a linha de base dos textos, um documento falso, as folhas de estilo (folhas.js: teste que lê CSS lê todas por ela), os `import` de um módulo (imports.js), os caracteres de uma fonte (woff2.js), o site falso da hospedagem (site-falso.js) e o `fetch` falso com que os testes rodam os scripts de scripts/ num processo filho (fetch-falso.js)
 scripts/                 # scripts em Node (conferir-links-dkim.mjs: links dos provedores; conferir-hospedagem.mjs: o que está no ar)
 docs/                    # documentação do projeto
   stack.md               # mapa de cada tecnologia: o que faz, por que, o que estudar
@@ -113,7 +115,7 @@ specs/                   # specs de cada marco (requirements, design, tasks)
 .github/                 # workflows (ci, codeql, dependency-review, links-dkim, lighthouse, deploy), Dependabot, templates; lighthouse/ tem os limites (producao-*.json medem o endereço real)
 ```
 
-Camadas: a lógica de parsing (DMARC, SPF, DKIM) e de validação mora em módulos puros de `public/js/`, sem DOM nem rede, para rodar igual no navegador e nos testes. O que toca o DOM e a rede fica em módulos separados, finos. **Módulo puro não carrega frase:** os módulos devolvem códigos e dados, e a frase mora no catálogo de `textos/<idioma>/`, que `selo.js`, `escada.js` e `apresentacao.js` recebem como primeiro parâmetro (`textos`); só a entrada do idioma importa o catálogo (`test/textos-injecao.test.js`). Detalhe da stack em [docs/stack.md](docs/stack.md); o porquê de cada decisão, nas specs de [specs/](specs/).
+Camadas: a lógica de parsing (DMARC, SPF, DKIM) e de validação mora em módulos puros de `public/js/`, sem DOM nem rede, para rodar igual no navegador e nos testes. O que toca o DOM e a rede fica em módulos separados, finos. **Módulo puro não carrega frase:** os módulos devolvem códigos e dados, e a frase mora no catálogo de `textos/<idioma>/`, que `selo.js`, `escada.js` e `apresentacao.js` recebem como primeiro parâmetro (`textos`); só a entrada do idioma importa o catálogo (`test/textos-injecao.test.js`). O que cada página carrega é uma lista fechada: módulo novo entra nela de propósito (`test/modulos-por-pagina.test.js`). Detalhe da stack em [docs/stack.md](docs/stack.md); o porquê de cada decisão, nas specs de [specs/](specs/).
 
 > ⚠️ **Não regredir: conteúdo de registro TXT é dado de terceiros.** Todo texto vindo de DNS entra na página só com `textContent`, nunca `innerHTML`. Um registro TXT pode conter `<script>`. Duas camadas: a regra de lint de `public/**` (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function`; `test/lint-dom.test.js`) e `criar` de `dom.js`, que recusa tag, atributo e `href` fora da lista (`test/dom.test.js`).
 

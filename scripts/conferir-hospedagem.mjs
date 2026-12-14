@@ -37,6 +37,8 @@ const CAMINHO_INEXISTENTE = "/conferencia-caminho-inexistente/a/b";
 const CAMINHO_INEXISTENTE_EN = "/en/conferencia-caminho-inexistente/a/b";
 // As entradas de JavaScript, uma por idioma: o código que a página carrega primeiro.
 const ENTRADAS_JS = ["js/entrada-pt.js", "js/entrada-en.js"];
+// As folhas de estilo: a comum e a da verificação de domínio (ADR-2 da spec 009).
+const FOLHAS_CSS = ["css/pagina.css", "css/verificacao.css"];
 // `http://` só pode terminar em redirecionamento (para `https://`) ou em conexão recusada; nunca em 200.
 const REDIRECIONAMENTOS = [301, 302, 307, 308];
 // Com o "Bot Preference Sync" ligado na zona, a Cloudflare põe o seu bloco de content signals na
@@ -299,7 +301,6 @@ export const conferirHospedagem = async ({ endereco, pasta, buscar = fetch }) =>
   );
 
   // 4. JavaScript e CSS: idênticos (nada reescrito) e, no código, cache que obriga a revalidar.
-  const css = await abrir(url("/css/pagina.css"), buscar);
   /** @type {string[]} */
   const problemasCodigo = [];
   for (const entrada of ENTRADAS_JS) {
@@ -321,13 +322,14 @@ export const conferirHospedagem = async ({ endereco, pasta, buscar = fetch }) =>
       problemasCodigo.push(`${entrada}: cache-control "${cache}" não obriga a revalidar`);
     }
   }
-  if (css === null) {
-    problemasCodigo.push("css/pagina.css: não foi possível abrir o endereço");
-  } else {
+  for (const folha of FOLHAS_CSS) {
+    const css = await abrir(url(`/${folha}`), buscar);
+    if (css === null) {
+      problemasCodigo.push(`${folha}: não foi possível abrir o endereço`);
+      continue;
+    }
     problemasCodigo.push(
-      ...conferirCorpo(css, 200, await arquivo("css/pagina.css")).map(
-        (p) => `css/pagina.css: ${p}`,
-      ),
+      ...conferirCorpo(css, 200, await arquivo(folha)).map((p) => `${folha}: ${p}`),
     );
   }
   verificacoes.push(
