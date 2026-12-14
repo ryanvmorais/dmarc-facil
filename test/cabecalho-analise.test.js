@@ -116,8 +116,47 @@ describe("analisarCabecalho: o que reúne", () => {
     assert.deepEqual([linhasIgnoradas, corpoIgnorado, registros.length], [2, true, 2]);
   });
 
-  it("cabeçalho sem nenhum registro", () => {
-    assert.deepEqual(analisar(CENARIOS.semRegistro).registros, []);
+  it("cabeçalho sem nenhum registro e sem nenhuma etapa", () => {
+    const { registros, etapas } = analisar(CENARIOS.semRegistro);
+
+    assert.deepEqual([registros, etapas], [[], []]);
+  });
+
+  it("todos os Received, do primeiro servidor ao último, e só eles", () => {
+    const { etapas } = analisar(
+      cabecalho(
+        "RECEIVED: by tres.test",
+        "X-Received: by x.test",
+        "Received: from um.test\n by dois.test",
+        "Received: by um.test",
+        "",
+        "Received: by corpo.test",
+      ),
+    );
+
+    assert.deepEqual(
+      etapas.map(({ por }) => por),
+      ["um.test", "dois.test", "tres.test"],
+    );
+  });
+
+  it("o trecho cheio parte do primeiro registro, e não de outro", () => {
+    const { etapas } = analisar(
+      cabecalho(
+        "Received: by mx.test",
+        "Authentication-Results: mx.test; spf=pass",
+        "Received: by relay.test",
+        "Authentication-Results: relay.test; spf=pass",
+      ),
+    );
+
+    assert.deepEqual(
+      etapas.map(({ por, desdeORegistro }) => [por, desdeORegistro]),
+      [
+        ["relay.test", false],
+        ["mx.test", true],
+      ],
+    );
   });
 });
 
@@ -161,6 +200,18 @@ describe("analisarCabecalho: texto montado para ser lento", () => {
     ["resultados desconhecidos", "Authentication-Results: mx.test;", "spf=x;"],
     ["um nome de servidor só", "Authentication-Results: ", "a"],
     ["caracteres invisíveis no nome", "Authentication-Results: ", "\u{200b}"],
+    ["etapas curtas", "", "Received:a\n"],
+    ["etapas que nunca são do servidor", `${RESULTADO}\n`, "Received:by a.mx.tes\n"],
+    ["etapas com data malformada", "", "Received:by a;1 Jan 26 1:1 X\n"],
+    ["etapas com data certa", "", "Received:by a;1 Jan 26 1:1 Z\n"],
+    ["um horário de palavras", "Received: by a.test; ", "a "],
+    ["ponto e vírgula numa etapa só", "Received: by a.test", ";"],
+    ["palavras antes do by", "Received: from a", " b"],
+    ["comentários numa etapa", "Received: from a ", "(a)"],
+    ["pedaços com cara de IP", "Received: from a (", "1:1 "],
+    ["colchetes abertos", "Received: from a (", "["],
+    ["colchetes fechados", "Received: from a (", "[]"],
+    ["HELO repetido", "Received: from a (", "helo "],
   ];
 
   for (const [rotulo, comeco, pedaco] of casos) {
@@ -183,9 +234,9 @@ describe("analisarCabecalho: texto montado para ser lento", () => {
 
   it("nenhum corte do texto faz a leitura lançar", () => {
     // Cada posição corta um valor no meio: comentário sem fim, aspas abertas, par sem valor.
-    const texto = autenticado(
+    const texto = `${autenticado(
       'mx.test (a (b)) 1; dkim (x) / 1 = "pa\\ss" header.d = "a"@b.test; spf= ; none',
-    );
+    )}\nReceived: from a.test (HELO b [192.0.2.1]) by c.test (d; "e") id 1;\n Sat, 12 Dec 2026 12:16:49 +0000 (UTC)`;
     for (let fim = 0; fim <= texto.length; fim += 1) {
       const analise = analisarCabecalho(texto.slice(0, fim));
       if (analise.ok) {

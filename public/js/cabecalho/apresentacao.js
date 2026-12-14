@@ -1,6 +1,6 @@
 /**
- * @file Apresentação do cabeçalho: a análise e o catálogo viram a frase principal, os selos e os
- * avisos, prontos para desenhar (RF-05 e RF-06 da spec 009).
+ * @file Apresentação do cabeçalho: a análise e o catálogo viram a frase principal, os selos, o
+ * caminho da mensagem e os avisos, prontos para desenhar (RF-05 a RF-07 da spec 009).
  *
  * É a camada que decide **o que mostrar**; quem desenha é a página. Não carrega frase: o catálogo
  * do idioma chega como primeiro parâmetro. Todo texto que sai daqui pode ter trechos entre crases
@@ -15,6 +15,7 @@
 import { cortarTexto, MARCADOR, preencher } from "../preencher.js";
 import { LIMITE_CARACTERES } from "./analise.js";
 import { escolherResultado, METODOS } from "./autenticacao.js";
+import { somarEsperas } from "./caminho.js";
 
 /** @typedef {import("../selo.js").Selo} Selo */
 /** @typedef {import("./analise.js").Analise} Analise */
@@ -23,6 +24,7 @@ import { escolherResultado, METODOS } from "./autenticacao.js";
 /** @typedef {import("./autenticacao.js").Metodo} Metodo */
 /** @typedef {import("./autenticacao.js").Registro} Registro */
 /** @typedef {import("./autenticacao.js").Resultado} Resultado */
+/** @typedef {import("./caminho.js").Etapa} Etapa */
 /** @typedef {import("./textos/tipos.js").Textos} Textos */
 /**
  * A linha de um método no cartão "O que foi registrado".
@@ -36,7 +38,27 @@ import { escolherResultado, METODOS } from "./autenticacao.js";
  * @property {string | null} noTexto - O resultado como está no cabeçalho.
  */
 /**
- * O que a página mostra do que foi registrado.
+ * Uma etapa no cartão "O caminho da mensagem".
+ *
+ * @typedef {object} EtapaVisivel
+ * @property {string} nome - Quem recebeu.
+ * @property {string} de - De quem recebeu.
+ * @property {string | null} espera - Desde a etapa anterior; ``null`` na primeira.
+ * @property {string} horario
+ * @property {string | null} motivo - Por que a espera é desconhecida.
+ * @property {boolean} cheia - Traço cheio: do servidor que registrou o resultado em diante.
+ * @property {string | null} soLeitor - O que o tracejado diz, para quem usa leitor de tela.
+ */
+/**
+ * O cartão do caminho. Sem nenhuma etapa, a `nota` diz que o texto não o traz.
+ *
+ * @typedef {object} CaminhoVisivel
+ * @property {string} nota
+ * @property {EtapaVisivel[]} etapas
+ * @property {{ rotulo: string, valor: string } | null} total - Só com mais de uma etapa.
+ */
+/**
+ * O que a página mostra da análise.
  *
  * @typedef {object} CabecalhoVisivel
  * @property {string} frase
@@ -44,6 +66,7 @@ import { escolherResultado, METODOS } from "./autenticacao.js";
  * @property {string | null} quemAfirma
  * @property {LinhaMetodo[]} registros - DMARC, SPF e DKIM, nesta ordem.
  * @property {{ titulo: string, itens: string[] } | null} outros
+ * @property {CaminhoVisivel} caminho
  * @property {string[]} avisos
  */
 
@@ -56,6 +79,9 @@ import { escolherResultado, METODOS } from "./autenticacao.js";
 export const MAXIMO_OUTROS = 20;
 export const MAXIMO_ASSINATURAS = 20;
 export const MAXIMO_VALOR = 500;
+// Com cem etapas, um servidor já pode concluir que a mensagem anda em círculo (RFC 5321,
+// seção 6.3).
+export const MAXIMO_ETAPAS = 100;
 
 // A ordem dos cartões da verificação de domínio. Na frase vale a de `METODOS`, porque o DMARC
 // depende dos outros dois.
@@ -405,6 +431,142 @@ const montarLinha = (textos, metodo, primeiro, outros) => {
 };
 
 // ---------------------------------------------------------------------------
+// CAMINHO DA MENSAGEM
+// ---------------------------------------------------------------------------
+
+// Da maior para a menor, em segundos.
+const UNIDADES = /** @type {const} */ ([
+  ["day", 86_400],
+  ["hour", 3600],
+  ["minute", 60],
+  ["second", 1],
+]);
+
+/**
+ * @param {Textos} textos - O catálogo do idioma da página.
+ * @param {number} milissegundos - Uma espera.
+ * @returns {string} A duração na maior unidade que couber e na seguinte: "2 min 42 s", "1 dia 3 h".
+ */
+const mostrarDuracao = ({ idioma, caminho }, milissegundos) => {
+  let resto = Math.floor(milissegundos / 1000);
+  const maior = UNIDADES.findIndex(([, tamanho]) => resto >= tamanho);
+  if (maior === -1) {
+    return caminho.menosDeUmSegundo;
+  }
+  /** @type {string[]} */
+  const pedacos = [];
+  for (const [unit, tamanho] of UNIDADES.slice(maior, maior + 2)) {
+    const quantas = Math.floor(resto / tamanho);
+    resto %= tamanho;
+    if (quantas > 0) {
+      const formato = new Intl.NumberFormat(idioma, { style: "unit", unit, unitDisplay: "short" });
+      pedacos.push(formato.format(quantas));
+    }
+  }
+  return pedacos.join(" ");
+};
+
+/**
+ * @param {Textos} textos - O catálogo do idioma da página.
+ * @param {Etapa} etapa - Uma etapa.
+ * @returns {string} De quem o servidor recebeu a mensagem.
+ */
+const descreverOrigem = ({ caminho }, { de, ip }) => {
+  if (de === null) {
+    return ip === null ? caminho.deNinguem : preencher(caminho.deSemNome, { ip });
+  }
+  return ip === null
+    ? preencher(caminho.deSemIp, { de: mostrarNome(de) })
+    : preencher(caminho.de, { de: mostrarNome(de), ip });
+};
+
+/**
+ * @param {Textos} textos - O catálogo do idioma da página.
+ * @param {Analise} analise - A análise.
+ * @returns {string} O que o traço cheio e o tracejado querem dizer, ou por que é tudo tracejado.
+ */
+const notaDoCaminho = ({ caminho }, { etapas, registros }) => {
+  if (etapas.some(({ desdeORegistro }) => desdeORegistro)) {
+    return caminho.nota;
+  }
+  return registros[0]?.servidor ? caminho.notaSemEtapa : caminho.notaSemServidor;
+};
+
+/**
+ * @param {Textos} textos - O catálogo do idioma da página.
+ * @param {Etapa[]} etapas - Todas as etapas, e não só as mostradas.
+ * @returns {CaminhoVisivel["total"]} A espera total, com quantas etapas ficaram fora da conta.
+ */
+const montarTotal = (textos, etapas) => {
+  const { total: rotulo, totalDesconhecido, totalSemUma, totalSemVarias } = textos.caminho;
+  if (etapas.length < 2) {
+    return null;
+  }
+  const { soma, deFora } = somarEsperas(etapas);
+  if (soma === null) {
+    return { rotulo, valor: totalDesconhecido };
+  }
+  const duracao = mostrarDuracao(textos, soma);
+  if (deFora === 0) {
+    return { rotulo, valor: duracao };
+  }
+  const valores = { duracao, total: contar(textos, deFora) };
+  return { rotulo, valor: preencher(deFora === 1 ? totalSemUma : totalSemVarias, valores) };
+};
+
+/**
+ * @param {Textos} textos - O catálogo do idioma da página.
+ * @param {Etapa} etapa - Uma etapa.
+ * @param {Intl.DateTimeFormat} formato - O formato dos horários.
+ * @returns {EtapaVisivel} O que a página mostra dela.
+ */
+const montarEtapa = (textos, etapa, formato) => {
+  const { caminho } = textos;
+  const { por, instante, espera, semEspera, desdeORegistro } = etapa;
+  const motivo = semEspera === null || semEspera === "primeira" ? null : caminho.motivo[semEspera];
+  return {
+    nome: por === null ? caminho.semNome : mostrarNome(por),
+    de: descreverOrigem(textos, etapa),
+    espera:
+      espera !== null
+        ? preencher(caminho.espera, { duracao: mostrarDuracao(textos, espera) })
+        : motivo !== null
+          ? caminho.esperaDesconhecida
+          : null,
+    horario: instante === null ? caminho.semHorario : formato.format(instante),
+    motivo,
+    cheia: desdeORegistro,
+    soLeitor: desdeORegistro ? null : caminho.tracejada,
+  };
+};
+
+/**
+ * O cartão do caminho, do primeiro servidor ao último. Acima do teto ficam as etapas mais recentes,
+ * as mais perto de quem recebeu.
+ *
+ * @param {Textos} textos - O catálogo do idioma da página.
+ * @param {Analise} analise - A análise.
+ * @param {string | undefined} fuso - O fuso dos horários; sem ele, vale o do aparelho.
+ * @returns {CaminhoVisivel} O cartão.
+ */
+const montarCaminho = (textos, analise, fuso) => {
+  const { etapas } = analise;
+  if (etapas.length === 0) {
+    return { nota: textos.caminho.vazio, etapas: [], total: null };
+  }
+  const formato = new Intl.DateTimeFormat(textos.idioma, {
+    dateStyle: /** @type {"short" | "medium"} */ (textos.caminho.formatoDaData),
+    timeStyle: "medium",
+    timeZone: fuso,
+  });
+  return {
+    nota: notaDoCaminho(textos, analise),
+    etapas: etapas.slice(-MAXIMO_ETAPAS).map((etapa) => montarEtapa(textos, etapa, formato)),
+    total: montarTotal(textos, etapas),
+  };
+};
+
+// ---------------------------------------------------------------------------
 // OUTROS REGISTROS E AVISOS
 // ---------------------------------------------------------------------------
 
@@ -451,7 +613,7 @@ const descreverOutro = (textos, registro) => {
  * @param {Analise} analise - A análise.
  * @returns {string[]} O que ficou de fora da leitura ou da tela.
  */
-const montarAvisos = (textos, { registros, linhasIgnoradas, corpoIgnorado }) => {
+const montarAvisos = (textos, { registros, etapas, linhasIgnoradas, corpoIgnorado }) => {
   const { avisos } = textos;
   const outros = registros.length - 1;
   const assinaturas = assinaturasDe(registros[0]).length;
@@ -472,6 +634,14 @@ const montarAvisos = (textos, { registros, linhasIgnoradas, corpoIgnorado }) => 
     ...(outros > MAXIMO_OUTROS
       ? [preencher(avisos.outros, { maximo: MAXIMO_OUTROS, total: contar(textos, outros) })]
       : []),
+    ...(etapas.length > MAXIMO_ETAPAS
+      ? [
+          preencher(avisos.etapas, {
+            maximo: MAXIMO_ETAPAS,
+            total: contar(textos, etapas.length),
+          }),
+        ]
+      : []),
   ];
 };
 
@@ -484,9 +654,11 @@ const montarAvisos = (textos, { registros, linhasIgnoradas, corpoIgnorado }) => 
  *
  * @param {Textos} textos - O catálogo do idioma da página.
  * @param {Analise} analise - O que `analisarCabecalho` devolveu.
+ * @param {{ fuso?: string }} [opcoes={}] - O fuso dos horários, ex.: ``"UTC"``. Existe para os
+ *   testes: a página não o passa, e vale o do aparelho.
  * @returns {CabecalhoVisivel} Textos e selos, prontos para desenhar.
  */
-export const apresentarCabecalho = (textos, analise) => {
+export const apresentarCabecalho = (textos, analise, { fuso } = {}) => {
   const [primeiro, ...demais] = analise.registros;
   const outros = demais.slice(0, MAXIMO_OUTROS);
   return {
@@ -507,6 +679,7 @@ export const apresentarCabecalho = (textos, analise) => {
                 : preencher(textos.outros.tituloVarios, { total: contar(textos, demais.length) }),
             itens: outros.map((registro) => descreverOutro(textos, registro)),
           },
+    caminho: montarCaminho(textos, analise, fuso),
     avisos: montarAvisos(textos, analise),
   };
 };

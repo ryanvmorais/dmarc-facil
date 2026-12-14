@@ -112,7 +112,7 @@ const explicacao = {
 // ---------------------------------------------------------------------------
 
 export const textos = {
-  // O formato dos números na página.
+  // O formato dos números e dos horários na página.
   idioma: "pt-BR",
 
   // A palavra do selo. O ícone e a cor vêm do estado, em `apresentacao.js`.
@@ -225,12 +225,48 @@ export const textos = {
       "{frase}. Pode ter sido escrito no caminho ou pelo próprio remetente, por isso não entra no resultado acima.",
   },
 
+  // O cartão do caminho. A espera e o total vêm com a duração pronta, ex.: "2 min 42 s".
+  caminho: {
+    nota: "Traço cheio: do servidor que registrou o resultado em diante. Tracejado: etapas anteriores, que podem ter sido escritas por quem enviou. Horários no fuso deste aparelho.",
+    notaSemEtapa:
+      "Nenhuma etapa traz o nome do servidor que registrou o resultado. Todas podem ter sido escritas por quem enviou. Horários no fuso deste aparelho.",
+    notaSemServidor:
+      "O texto não traz o nome de um servidor que tenha registrado o resultado. Todas as etapas podem ter sido escritas por quem enviou. Horários no fuso deste aparelho.",
+    vazio: "O texto colado não traz o caminho da mensagem (nenhum campo `Received`).",
+    semNome: "Servidor não identificado",
+    de: "recebeu de {de} ({ip})",
+    deSemIp: "recebeu de {de}",
+    deSemNome: "recebeu de {ip}, que não informou o nome",
+    deNinguem: "não diz de quem recebeu",
+    semHorario: "Sem horário",
+    // O formato da data, um dos nomes do `dateStyle` do navegador.
+    formatoDaData: "short",
+    espera: "{duracao} depois",
+    esperaDesconhecida: "Espera desconhecida",
+    menosDeUmSegundo: "menos de 1 s",
+    // Por que a espera é desconhecida.
+    motivo: {
+      "sem-horario": "Este servidor não registrou o horário.",
+      "horario-ilegivel": "Não foi possível ler o horário que este servidor registrou.",
+      "anterior-sem-horario": "A etapa anterior está sem horário.",
+      relogio:
+        "O horário é anterior ao de uma etapa de antes: o relógio de um dos servidores pode estar errado.",
+    },
+    // Só para leitor de tela: na tela, é o traço que diz.
+    tracejada: "Pode ter sido escrita por quem enviou.",
+    total: "Espera total:",
+    totalDesconhecido: "desconhecida",
+    totalSemUma: "{duracao}, sem contar 1 etapa de espera desconhecida",
+    totalSemVarias: "{duracao}, sem contar {total} etapas de espera desconhecida",
+  },
+
   avisos: {
     corpo: "O texto tinha o corpo da mensagem. Ele foi ignorado: só o cabeçalho foi lido.",
     linha: "1 linha não foi reconhecida e ficou de fora.",
     linhas: "{total} linhas não foram reconhecidas e ficaram de fora.",
     assinaturas: "Mostrando {maximo} das {total} assinaturas DKIM.",
     outros: "Mostrando {maximo} dos {total} outros registros.",
+    etapas: "Mostrando as {maximo} etapas mais recentes, de {total}.",
   },
 
   // Uma recusa por motivo. Só a de texto não reconhecido tem título: as outras são o erro do campo.

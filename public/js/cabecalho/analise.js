@@ -8,9 +8,11 @@
 // @ts-check
 
 import { lerAutenticacao } from "./autenticacao.js";
+import { lerCaminho } from "./caminho.js";
 import { lerCampos } from "./campos.js";
 
 /** @typedef {import("./autenticacao.js").Registro} Registro */
+/** @typedef {import("./caminho.js").Etapa} Etapa */
 /** @typedef {"vazio" | "grande-demais" | "nao-reconhecido"} MotivoRecusa */
 /**
  * `valor` só existe em `grande-demais`: quantos caracteres o texto tem.
@@ -19,9 +21,11 @@ import { lerCampos } from "./campos.js";
  */
 /**
  * `registros` traz os `Authentication-Results` de cima para baixo: o primeiro alimenta os selos.
+ * `etapas` traz os `Received` na ordem em que aconteceram, que no texto é de baixo para cima.
  *
  * @typedef {{
- *   ok: true, registros: Registro[], linhasIgnoradas: number, corpoIgnorado: boolean
+ *   ok: true, registros: Registro[], etapas: Etapa[], linhasIgnoradas: number,
+ *   corpoIgnorado: boolean
  * }} Analise
  */
 
@@ -69,11 +73,13 @@ export const analisarCabecalho = (texto) => {
   if (!campos.some(({ nome }) => CAMPOS_RECONHECIDOS.has(nome))) {
     return { ok: false, motivo: "nao-reconhecido" };
   }
+  const valoresDe = (/** @type {string} */ procurado) =>
+    campos.filter(({ nome }) => nome === procurado).map(({ valor }) => valor);
+  const registros = valoresDe("authentication-results").map(lerAutenticacao);
   return {
     ok: true,
-    registros: campos
-      .filter(({ nome }) => nome === "authentication-results")
-      .map(({ valor }) => lerAutenticacao(valor)),
+    registros,
+    etapas: lerCaminho(valoresDe("received"), registros[0]?.servidor ?? null),
     linhasIgnoradas,
     corpoIgnorado,
   };

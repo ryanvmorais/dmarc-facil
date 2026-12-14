@@ -1,6 +1,7 @@
 /**
- * @file Testes da apresentação do cabeçalho: do texto colado à frase principal, aos selos e aos
- * avisos, nos dois idiomas (RF-05 e RF-06 da spec 009, ADR-6, ADR-8, ADR-12 e ADR-13).
+ * @file Testes da apresentação do cabeçalho: do texto colado à frase principal, aos selos, ao
+ * caminho e aos avisos, nos dois idiomas (RF-05 a RF-07 da spec 009, ADR-6 a ADR-8, ADR-10,
+ * ADR-12 e ADR-13).
  *
  * Quase todos partem do texto do cabeçalho, e não de uma análise montada à mão: assim o teste pega
  * também o dado lido certo e mostrado no lugar errado. As frases esperadas estão por extenso.
@@ -22,6 +23,9 @@ import { catalogosCabecalho } from "./ajudas/textos.js";
 /** @type {Array<"pt" | "en">} */
 const IDIOMAS = ["pt", "en"];
 
+// Fixo, para o horário esperado não depender da máquina que roda o teste.
+const FUSO = "America/Sao_Paulo";
+
 /**
  * @param {string} texto - O texto colado.
  * @param {"pt" | "en"} [idioma="pt"] - O idioma da página.
@@ -31,7 +35,7 @@ const IDIOMAS = ["pt", "en"];
 const apresentar = (texto, idioma = "pt") => {
   const analise = analisarCabecalho(texto);
   assert.ok(analise.ok, "o texto foi recusado");
-  return apresentarCabecalho(catalogosCabecalho[idioma], analise);
+  return apresentarCabecalho(catalogosCabecalho[idioma], analise, { fuso: FUSO });
 };
 
 /**
@@ -68,6 +72,30 @@ const esperada = (metodo, estado, texto, valor, explicacao, noTexto, assinaturas
   noTexto,
 });
 
+/**
+ * @param {string} nome - Quem recebeu.
+ * @param {string} de - De quem recebeu.
+ * @param {string} horario - O horário, ou a falta dele.
+ * @param {string | null} espera - A espera, ou que ela é desconhecida.
+ * @param {boolean} cheia - Se o traço é cheio.
+ * @param {string | null} [motivo=null] - Por que a espera é desconhecida.
+ * @returns {object} A etapa esperada, em português.
+ */
+const etapa = (nome, de, horario, espera, cheia, motivo = null) => ({
+  nome,
+  de,
+  espera,
+  horario,
+  motivo,
+  cheia,
+  soLeitor: cheia ? null : "Pode ter sido escrita por quem enviou.",
+});
+
+const NOTA_DO_TRACO =
+  "Traço cheio: do servidor que registrou o resultado em diante. Tracejado: etapas anteriores, que podem ter sido escritas por quem enviou. Horários no fuso deste aparelho.";
+const NOTA_SEM_SERVIDOR =
+  "O texto não traz o nome de um servidor que tenha registrado o resultado. Todas as etapas podem ter sido escritas por quem enviou. Horários no fuso deste aparelho.";
+
 const ESPERADOS = {
   pt: {
     resultado: {
@@ -103,6 +131,33 @@ const ESPERADOS = {
         ),
       ],
       outros: null,
+      caminho: {
+        nota: NOTA_DO_TRACO,
+        etapas: [
+          etapa(
+            "smtp.example.net",
+            "recebeu de pc-loja.example.net (192.0.2.44)",
+            "12/12/2026, 09:14:05",
+            null,
+            false,
+          ),
+          etapa(
+            "relay.example.net",
+            "recebeu de smtp.example.net (198.51.100.23)",
+            "12/12/2026, 09:16:47",
+            "2 min 42 s depois",
+            false,
+          ),
+          etapa(
+            "mx.example.org",
+            "recebeu de relay.example.net (203.0.113.8)",
+            "12/12/2026, 09:16:49",
+            "2 s depois",
+            true,
+          ),
+        ],
+        total: { rotulo: "Espera total:", valor: "2 min 44 s" },
+      },
       avisos: [],
     },
     passou: {
@@ -147,6 +202,45 @@ const ESPERADOS = {
           "`relay.example.net` registrou: SPF passou (`spf=pass`) por `example.org`. Pode ter sido escrito no caminho ou pelo próprio remetente, por isso não entra no resultado acima.",
         ],
       },
+      caminho: {
+        nota: NOTA_DO_TRACO,
+        etapas: [
+          etapa(
+            "smtp.example.org",
+            "recebeu de app.example.org (192.0.2.10)",
+            "10/12/2026, 18:02:11",
+            null,
+            false,
+          ),
+          etapa(
+            "relay.example.net",
+            "recebeu de smtp.example.org (192.0.2.25)",
+            "Sem horário",
+            "Espera desconhecida",
+            false,
+            "Este servidor não registrou o horário.",
+          ),
+          etapa(
+            "mx.example.com",
+            "recebeu de relay.example.net (2001:db8:85a3::8a2e:370:7334)",
+            "10/12/2026, 18:01:58",
+            "Espera desconhecida",
+            true,
+            "O horário é anterior ao de uma etapa de antes: o relógio de um dos servidores pode estar errado.",
+          ),
+          etapa(
+            "caixa-07.example.com",
+            "recebeu de mx.example.com (203.0.113.70)",
+            "10/12/2026, 18:02:01",
+            "3 s depois",
+            true,
+          ),
+        ],
+        total: {
+          rotulo: "Espera total:",
+          valor: "3 s, sem contar 2 etapas de espera desconhecida",
+        },
+      },
       avisos: [
         "O texto tinha o corpo da mensagem. Ele foi ignorado: só o cabeçalho foi lido.",
         "2 linhas não foram reconhecidas e ficaram de fora.",
@@ -168,6 +262,11 @@ const ESPERADOS = {
         ),
       ),
       outros: null,
+      caminho: {
+        nota: "O texto colado não traz o caminho da mensagem (nenhum campo `Received`).",
+        etapas: [],
+        total: null,
+      },
       avisos: [],
     },
     incomum: {
@@ -203,6 +302,19 @@ const ESPERADOS = {
         ),
       ],
       outros: null,
+      caminho: {
+        nota: NOTA_SEM_SERVIDOR,
+        etapas: [
+          etapa(
+            "mx.example.org",
+            "recebeu de 198.51.100.77, que não informou o nome",
+            "11/12/2026, 07:40:12",
+            null,
+            false,
+          ),
+        ],
+        total: null,
+      },
       avisos: [],
     },
   },
@@ -242,15 +354,16 @@ describe("cenários do desenho de referência", () => {
       assert.deepEqual({ frase, sentido }, ESPERADOS.en[nome]);
     });
 
-    it(`${nome}: os mesmos selos nos dois idiomas`, () => {
-      const estados = IDIOMAS.map((idioma) =>
-        apresentar(CENARIOS[nome], idioma).registros.map(({ metodo, selo }) => [
-          metodo,
-          selo.estado,
-        ]),
-      );
+    it(`${nome}: os mesmos selos e as mesmas etapas nos dois idiomas`, () => {
+      const [pt, en] = IDIOMAS.map((idioma) => {
+        const { registros, caminho } = apresentar(CENARIOS[nome], idioma);
+        return [
+          registros.map(({ metodo, selo }) => [metodo, selo.estado]),
+          caminho.etapas.map((uma) => [uma.nome, uma.cheia, uma.motivo !== null]),
+        ];
+      });
 
-      assert.deepEqual(estados[0], estados[1]);
+      assert.deepEqual(pt, en);
     });
   }
 });
@@ -597,6 +710,212 @@ describe("os outros registros", () => {
 });
 
 // ---------------------------------------------------------------------------
+// CAMINHO DA MENSAGEM
+// ---------------------------------------------------------------------------
+
+describe("o caminho da mensagem", () => {
+  /**
+   * @param {"pt" | "en"} idioma - O idioma da página.
+   * @param {...string} valores - Os `Received`, da primeira etapa à última.
+   * @returns {import("../public/js/cabecalho/apresentacao.js").CaminhoVisivel} O cartão.
+   */
+  const caminhoDe = (idioma, ...valores) =>
+    apresentar(
+      valores
+        .map((valor) => `Received: ${valor}`)
+        .reverse()
+        .join("\n"),
+      idioma,
+    ).caminho;
+
+  it("em inglês, com a data por extenso e sem dúvida entre dia e mês", () => {
+    const { caminho } = apresentar(CENARIOS.passou, "en");
+
+    assert.deepEqual(
+      caminho.etapas.map(({ de, espera, horario, motivo, soLeitor }) => [
+        de,
+        espera,
+        // O espaço antes de AM e PM muda com a versão do Intl.
+        horario.replace(/\s/g, " "),
+        motivo,
+        soLeitor,
+      ]),
+      [
+        [
+          "received from app.example.org (192.0.2.10)",
+          null,
+          "Dec 10, 2026, 6:02:11 PM",
+          null,
+          "May have been written by the sender.",
+        ],
+        [
+          "received from smtp.example.org (192.0.2.25)",
+          "Unknown wait",
+          "No time",
+          "This server did not record the time.",
+          "May have been written by the sender.",
+        ],
+        [
+          "received from relay.example.net (2001:db8:85a3::8a2e:370:7334)",
+          "Unknown wait",
+          "Dec 10, 2026, 6:01:58 PM",
+          "The time is earlier than that of a previous step: the clock of one of the servers may be wrong.",
+          null,
+        ],
+        [
+          "received from mx.example.com (203.0.113.70)",
+          "3 sec later",
+          "Dec 10, 2026, 6:02:01 PM",
+          null,
+          null,
+        ],
+      ],
+    );
+    assert.equal(
+      caminho.nota,
+      "Solid line: from the server that recorded the result onward. Dashed: earlier steps, which may have been written by the sender. Times are in this device's time zone.",
+    );
+    assert.deepEqual(caminho.total, {
+      rotulo: "Total wait:",
+      valor: "3 sec, not counting 2 steps with an unknown wait",
+    });
+  });
+
+  it("sem o fuso, vale o do aparelho", () => {
+    const analise = analisarCabecalho("Received: by b.test; 12 Dec 2026 12:00:00 +0000");
+    assert.ok(analise.ok);
+    const anterior = process.env.TZ;
+    try {
+      const horarios = ["UTC", "Asia/Tokyo"].map((fuso) => {
+        process.env.TZ = fuso;
+        return apresentarCabecalho(catalogosCabecalho.pt, analise).caminho.etapas[0]?.horario;
+      });
+
+      assert.deepEqual(horarios, ["12/12/2026, 12:00:00", "12/12/2026, 21:00:00"]);
+    } finally {
+      if (anterior === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = anterior;
+      }
+    }
+  });
+
+  it("de quem recebeu: com e sem nome, com e sem IP", () => {
+    const casos = [
+      ["from a.test (192.0.2.1) by b.test", "recebeu de a.test (192.0.2.1)"],
+      ["from a.test by b.test", "recebeu de a.test"],
+      ["from [192.0.2.1] by b.test", "recebeu de 192.0.2.1, que não informou o nome"],
+      ["by b.test", "não diz de quem recebeu"],
+    ];
+    assert.deepEqual(
+      caminhoDe("pt", ...casos.map(([valor = ""]) => valor)).etapas.map(({ de }) => de),
+      casos.map(([, frase]) => frase),
+    );
+  });
+
+  it("quem recebeu não se identificou", () => {
+    assert.equal(caminhoDe("pt", "from a.test").etapas[0]?.nome, "Servidor não identificado");
+  });
+
+  it("a nota de quando nenhuma etapa é do servidor que registrou o resultado", () => {
+    const nota = (/** @type {string} */ registro) =>
+      apresentar(`${registro}Received: by b.test`).caminho.nota;
+
+    assert.equal(
+      nota("Authentication-Results: mx.test; spf=pass\n"),
+      "Nenhuma etapa traz o nome do servidor que registrou o resultado. Todas podem ter sido escritas por quem enviou. Horários no fuso deste aparelho.",
+    );
+    // Sem o nome do servidor e sem registro nenhum.
+    assert.equal(nota("Authentication-Results: spf=pass\n"), NOTA_SEM_SERVIDOR);
+    assert.equal(nota(""), NOTA_SEM_SERVIDOR);
+  });
+
+  it("a etapa depois de uma sem horário, e a de horário ilegível", () => {
+    const { etapas, total } = caminhoDe(
+      "pt",
+      "by a.test; 12 Dec 2026 12:00:00 +0000",
+      "by b.test; ontem",
+      "by c.test; 12 Dec 2026 12:00:05 +0000",
+    );
+
+    assert.deepEqual(
+      etapas.map(({ espera, horario, motivo }) => [espera, horario, motivo]),
+      [
+        [null, "12/12/2026, 09:00:00", null],
+        [
+          "Espera desconhecida",
+          "Sem horário",
+          "Não foi possível ler o horário que este servidor registrou.",
+        ],
+        ["Espera desconhecida", "12/12/2026, 09:00:05", "A etapa anterior está sem horário."],
+      ],
+    );
+    assert.equal(total?.valor, "desconhecida");
+  });
+
+  it("o total com uma etapa de fora", () => {
+    const valores = [
+      "by a.test; 12 Dec 2026 12:00:00 +0000",
+      "by b.test; 12 Dec 2026 12:00:05 +0000",
+      "by c.test",
+    ];
+
+    assert.equal(
+      caminhoDe("pt", ...valores).total?.valor,
+      "5 s, sem contar 1 etapa de espera desconhecida",
+    );
+    assert.equal(
+      caminhoDe("en", ...valores).total?.valor,
+      "5 sec, not counting 1 step with an unknown wait",
+    );
+  });
+
+  // Rótulo, o segundo horário (o primeiro é 10/12, às 12:00:00) e a espera em cada idioma.
+  for (const [rotulo, segundo, pt, en] of [
+    ["no mesmo segundo", "10 Dec 2026 12:00:00", "menos de 1 s", "less than 1 sec"],
+    ["só segundos", "10 Dec 2026 12:00:59", "59 s", "59 sec"],
+    ["minuto exato", "10 Dec 2026 12:01:00", "1 min", "1 min"],
+    ["minutos e segundos", "10 Dec 2026 12:59:59", "59 min 59 s", "59 min 59 sec"],
+    ["hora, sem os segundos", "10 Dec 2026 13:02:03", "1 h 2 min", "1 hr 2 min"],
+    ["hora sem minutos", "10 Dec 2026 13:00:03", "1 h", "1 hr"],
+    ["um dia", "11 Dec 2026 12:00:00", "1 dia", "1 day"],
+    ["dias e horas", "12 Dec 2026 15:30:00", "2 dias 3 h", "2 days 3 hr"],
+  ]) {
+    it(`duração: ${rotulo}`, () => {
+      const valores = ["by a.test; 10 Dec 2026 12:00:00 +0000", `by b.test; ${segundo} +0000`];
+
+      assert.equal(caminhoDe("pt", ...valores).etapas[1]?.espera, `${pt} depois`);
+      assert.equal(caminhoDe("pt", ...valores).total?.valor, pt);
+      assert.equal(caminhoDe("en", ...valores).etapas[1]?.espera, `${en} later`);
+    });
+  }
+
+  it("100 etapas: as mais recentes, com o aviso e o total de todas", () => {
+    const com = (/** @type {number} */ quantas) =>
+      apresentar(
+        Array.from(
+          { length: quantas },
+          (_, i) =>
+            `Received: by s${quantas - i}.test; ${new Date(Date.UTC(2026, 11, 12, 0, 0, quantas - i)).toUTCString()}`,
+        ).join("\n"),
+      );
+
+    assert.equal(com(100).caminho.etapas.length, 100);
+    assert.equal(com(100).caminho.etapas[0]?.nome, "s1.test");
+    assert.deepEqual(com(100).avisos, []);
+
+    const { caminho, avisos } = com(1501);
+    assert.equal(caminho.etapas.length, 100);
+    assert.equal(caminho.etapas[0]?.nome, "s1402.test");
+    assert.equal(caminho.etapas.at(-1)?.nome, "s1501.test");
+    assert.equal(caminho.total?.valor, "25 min");
+    assert.deepEqual(avisos, ["Mostrando as 100 etapas mais recentes, de 1.501."]);
+    assert.deepEqual(com(101).avisos, ["Mostrando as 100 etapas mais recentes, de 101."]);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // LIMITES E TEXTO DE TERCEIROS
 // ---------------------------------------------------------------------------
 
@@ -728,6 +1047,23 @@ describe("texto de terceiros", () => {
     // A página tem de ser a mesma de um nome comum, só com o nome trocado. Contar não basta: a
     // troca some com o nome num lugar e o repete noutro.
     assert.equal(tudo(marcador), tudo("comum.test").replaceAll("comum.test", marcador));
+  });
+
+  it("os nomes das etapas: marcação, caractere invisível, marcador e tamanho", () => {
+    const direcao = String.fromCodePoint(0x202e);
+    const invisivel = String.fromCodePoint(0x200b);
+    for (const [nome, esperado] of [
+      ["<b>a</b>.test", "<b>a</b>.test"],
+      [`a${direcao}b\`.test`, "a�b�.test"],
+      [`a${invisivel}b.test`, "a�b.test"],
+      ["{ip}.{de}.test", "{ip}.{de}.test"],
+      ["a".repeat(501), `${"a".repeat(500)}…`],
+    ]) {
+      const [primeira] = apresentar(`Received: from ${nome} (192.0.2.1) by ${nome}`).caminho.etapas;
+
+      assert.equal(primeira?.nome, esperado);
+      assert.equal(primeira?.de, `recebeu de ${esperado} (192.0.2.1)`);
+    }
   });
 });
 
