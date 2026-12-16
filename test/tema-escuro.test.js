@@ -122,17 +122,16 @@ describe("tokens do tema escuro", () => {
     );
   });
 
-  it("nenhuma regra fora dos tokens fixa cor em hexadecimal, com a exceção do branco do botão", () => {
+  it("nenhuma regra fora dos tokens fixa cor em hexadecimal", () => {
     const resto = css
       .replace(corpoDa(css, ":root {"), "")
       .replace(corpoDa(css, "@media (prefers-color-scheme: dark) {"), "")
       .replace(/\/\*[\s\S]*?\*\//g, "");
     const fixas = [...resto.matchAll(/#[0-9a-f]{3,8}\b/gi)].map((achado) => achado[0]);
 
-    assert.ok(
-      fixas.every((cor) => cor.toLowerCase() === "#ffffff"),
-      `cor fixa fora dos tokens: ${fixas.filter((cor) => cor.toLowerCase() !== "#ffffff").join(", ")}`,
-    );
+    // Nem o texto do botão: ele é claro sobre a tinta do tema claro e escuro sobre a do tema
+    // escuro, por isso também é token (`--cor-sobre-marca`).
+    assert.deepEqual(fixas, []);
   });
 });
 
@@ -191,10 +190,10 @@ const PARES_DE_TEXTO = [
   ["selo-problema-texto", "cor-cartao"],
   ["selo-problema-texto", "cor-fundo"],
   ["selo-atencao-texto", "cor-fundo"],
+  // O texto do botão, do degrau atual e da etiqueta sobre a cor da marca, também no hover.
+  ["cor-sobre-marca", "cor-marca"],
+  ["cor-sobre-marca", "cor-marca-hover"],
 ];
-
-// O botão e a etiqueta têm texto branco sobre estes fundos.
-const FUNDOS_COM_TEXTO_BRANCO = ["cor-marca", "cor-marca-hover"];
 
 /**
  * Não texto: bordas de campo e foco, mínimo de 3:1 (WCAG 1.4.11).
@@ -233,13 +232,6 @@ for (const [tema, tokens] of /** @type {const} */ ([
       }
     });
 
-    it("texto branco sobre o botão e a etiqueta (também no hover): 4,5:1 ou mais", () => {
-      for (const fundo of FUNDOS_COM_TEXTO_BRANCO) {
-        const razao = contraste("#ffffff", cor(fundo));
-        assert.ok(razao >= 4.5, `branco sobre ${fundo}: ${razao.toFixed(2)}:1`);
-      }
-    });
-
     it("forma: 3:1 ou mais na borda do campo, no foco, na marca e no logo", () => {
       for (const [frente, fundo] of PARES_DE_FORMA) {
         const razao = contraste(cor(frente), cor(fundo));
@@ -275,14 +267,18 @@ describe("páginas e favicon aceitam os dois temas", () => {
     assert.match(css, /\.marca svg path\s*\{\s*fill: var\(--cor-logo\);/);
   });
 
-  it("o favicon troca de cor no tema escuro", async () => {
+  it("o favicon usa o latão do logo, o mesmo nos dois temas", async () => {
     const svg = await ler("favicon.svg");
 
-    assert.match(svg, /@media \(prefers-color-scheme: dark\)\s*\{\s*path\s*\{\s*fill:\s*#60a5fa;/);
-    assert.match(svg, /path\s*\{\s*fill:\s*#2563eb;/);
+    // O latão passa de 3:1 sobre o fundo claro e o escuro (o par cor-logo e cor-fundo, acima),
+    // então o favicon não precisa da própria @media.
+    assert.equal(CLARO.get("cor-logo"), "#9a7009");
+    assert.equal(ESCURO.get("cor-logo"), "#9a7009");
+    assert.match(svg, /<path fill="#9a7009"/);
+    assert.doesNotMatch(svg, /<style\b/);
   });
 
-  it("o hover do botão usa token próprio, e não o azul claro do texto no escuro", () => {
+  it("o hover do botão usa token próprio, e não a cor de link do tema", () => {
     const hover = corpoDa(css, ".botao:hover:not(:disabled) {");
 
     assert.match(hover, /var\(--cor-marca-hover\)/);

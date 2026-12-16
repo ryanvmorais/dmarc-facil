@@ -1,11 +1,11 @@
 /**
  * @file Testes do logo oficial: o SVG tem de seguir a construção da marca.
  *
- * O desenho vive num `<path>` só, com `fill-rule="evenodd"` (a forma externa, o olho e a
- * pupila são recortes). Sem `mask` nem `clipPath`: as CSPs e os leitores de e-mail não os
- * aceitam, e `evenodd` funciona em todo lugar. Quando o logo ganhar cópias (favicon, imagem
- * social), o caminho `d` de todas precisa ser idêntico ao do arquivo oficial; o teste das
- * cópias entra aqui, junto da primeira cópia.
+ * A chave com o D no anel vive num `<path>` só, preenchido pela regra padrão (`nonzero`): o furo
+ * do D é desenhado no sentido contrário, e a haste encosta no anel sem virar recorte, o que
+ * `evenodd` faria. Sem `mask` nem `clipPath`: as CSPs e os leitores de e-mail não os aceitam.
+ * As cópias (as páginas e o favicon) são conferidas por `test/pagina-estatica.test.js`; o título
+ * dos README usa o próprio arquivo oficial, solto, sem quadrado.
  */
 
 // @ts-check
@@ -24,27 +24,17 @@ const CAMINHO_LOGO = new URL(
   import.meta.url,
 );
 
-// O ícone do título do README: o mesmo desenho, em branco, num quadrado da cor da marca.
-const CAMINHO_ICONE = new URL(
-  "../docs/images/dmarc-facil-dmarc-spf-dkim-checker-icon.svg",
-  import.meta.url,
+// O título dos dois README mostra o logo oficial.
+const READMES = ["../README.md", "../README.en.md"].map(
+  (caminho) => new URL(caminho, import.meta.url),
 );
 
-/**
- * @param {URL} caminho - Um SVG que desenha o escudo.
- * @returns {Promise<string | undefined>} O `d` do caminho com `fill-rule="evenodd"`.
- */
-const lerDesenho = async (caminho) => {
-  const svg = await readFile(caminho, "utf8");
-  return svg.match(/<path\b[^>]*?fill-rule="evenodd"[^>]*?\sd="([^"]+)"/s)?.[1];
-};
-
 describe("logo oficial", () => {
-  it("usa um único <path> com fill-rule evenodd", async () => {
+  it("usa um único <path>, sem fill-rule evenodd", async () => {
     const svg = await readFile(CAMINHO_LOGO, "utf8");
 
     assert.equal(svg.match(/<path\b/g)?.length, 1);
-    assert.match(svg, /fill-rule="evenodd"/);
+    assert.doesNotMatch(svg, /fill-rule/);
   });
 
   it("não usa mask, clipPath nem script", async () => {
@@ -56,18 +46,19 @@ describe("logo oficial", () => {
   it("tem a cor da marca e o texto alternativo", async () => {
     const svg = await readFile(CAMINHO_LOGO, "utf8");
 
-    assert.match(svg, /fill="#2563eb"/);
+    assert.match(svg, /fill="#9a7009"/);
     assert.match(svg, /role="img"/);
     assert.match(svg, /aria-label="[^"]+"/);
     assert.match(svg, /<title>DMARC Fácil<\/title>/);
   });
 });
 
-describe("ícone do README", () => {
-  it("desenha o mesmo caminho do logo oficial", async () => {
-    const oficial = await lerDesenho(CAMINHO_LOGO);
+describe("título dos README", () => {
+  it("mostra o logo oficial, sem o ícone quadrado", async () => {
+    for (const caminho of READMES) {
+      const titulo = (await readFile(caminho, "utf8")).split("\n", 1)[0] ?? "";
 
-    assert.ok(oficial);
-    assert.equal(await lerDesenho(CAMINHO_ICONE), oficial);
+      assert.match(titulo, /src="docs\/images\/dmarc-facil-dmarc-spf-dkim-checker-logo\.svg"/);
+    }
   });
 });

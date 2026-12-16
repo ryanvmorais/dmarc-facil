@@ -204,7 +204,7 @@
 }
 
 .degrau-atual .degrau-numero {
-  color: #ffffff;
+  color: var(--cor-sobre-marca);
   background: var(--cor-marca);
 }
 
@@ -243,7 +243,7 @@
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--cor-sobre-marca);
   background: var(--cor-marca);
 }
 

@@ -864,9 +864,13 @@ describe("logo nas páginas", () => {
     }
   });
 
-  it("usa fill-rule como atributo (style= não passa na CSP)", async () => {
+  it("a cor do logo é atributo e o desenho não usa evenodd", async () => {
     for (const arquivo of PAGINAS) {
-      assert.match(await ler(arquivo), /<path[^>]*fill-rule="evenodd"/, arquivo);
+      const marca = /<a class="marca"[\s\S]*?<\/a>/.exec(await ler(arquivo))?.[0] ?? "";
+
+      // style= não passa na CSP; com evenodd, o trecho em que a haste encosta no anel viraria furo.
+      assert.match(marca, /<path\s+fill="#9a7009"/, arquivo);
+      assert.doesNotMatch(marca, /fill-rule|style=/, arquivo);
     }
   });
 });
