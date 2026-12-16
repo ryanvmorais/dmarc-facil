@@ -69,8 +69,8 @@ public/                  # o site: é o que vai para a hospedagem, sem build
   _headers               # cabeçalhos de segurança (/*), cache longo das fontes (/fonts/*) e a política das páginas de cabeçalho, que remove a herdada (`! Content-Security-Policy`); a plataforma o consome, não o publica
   robots.txt, sitemap.xml # descoberta; citam o endereço da rota do wrangler.json; o sitemap lista as quatro páginas, cada uma com os `xhtml:link` de idioma
   .well-known/security.txt # contato de segurança (RFC 9116): os avisos privados do GitHub; o Expires vale até um ano à frente, e o teste de descoberta falha a menos de 30 dias do fim
-  favicon.svg            # ícone da aba (troca de cor no tema escuro)
-  apple-touch-icon.png   # ícone de tela inicial (180 x 180, o logo em branco sobre o azul da marca)
+  favicon.svg            # ícone da aba (o latão do logo, o mesmo nos dois temas)
+  apple-touch-icon.png   # ícone de tela inicial (180 x 180, a chave em latão sobre branco)
   social-pt.png          # og:image do index (1280 x 640), a mesma da social preview do GitHub
   social-en.png, social-cabecalho-pt.png, social-cabecalho-en.png # o og:image das outras páginas; cada um igual, byte a byte, ao de docs/images/ (gerado do HTML ao lado pelo Chrome)
   css/pagina.css         # a folha comum, de todas as páginas (fontes, tokens claros e escuros, base, formulário, cartões, selos, rodapé, 404); fontes em fonts/ (OFL ao lado)
@@ -145,7 +145,7 @@ Camadas: a lógica de parsing (DMARC, SPF, DKIM) e de validação mora em módul
 
 - **Idioma do código, comentários, commits e specs: português** (projeto público e educativo). Strings visíveis, no idioma da página (`textos/pt/` e `textos/en/`; o português é a referência: texto novo começa por ele). Nomes técnicos universais (`DoH`, `TXT`, `DKIM`) ficam como são.
 - **Estilo dos arquivos:** siga o do restante do repositório: cabeçalho `@file` e JSDoc completo nas funções exportadas, `// @ts-check`, comentários que explicam o porquê, formatação pelo Prettier (`pnpm format`).
-- **Marca:** logo do escudo com olho aberto, azul `#2563eb`, `Sora` 800 no nome, `JetBrains Mono` no código. SVG oficial em `docs/images/`, um `<path>` só com `evenodd`; o teste `test/logo.test.js` o guarda. Fontes locais na página final, nunca CDN.
+- **Marca:** a chave com o D no anel, em latão `#9a7009` nos dois temas, e os botões em tinta que inverte com o tema (ADR-16 da spec 006); `Sora` 800 no nome, `JetBrains Mono` no código. SVG oficial em `docs/images/`, um `<path>` só, sem `evenodd` (a haste encosta no anel); o teste `test/logo.test.js` o guarda, e o título dos README usa o próprio SVG, solto. Fontes locais na página final, nunca CDN.
 - **Interface:** escada `none` → `quarantine` → `reject` com a etiqueta "Próximo passo" no degrau seguinte ao atual; o cartão de DMARC fica só com registro e selo. As decisões de layout estão na spec 006 (`specs/006-pagina/design.md`). Mudança de interface passa antes pela spec da página, não começa pelo código.
 - **DKIM:** nunca dizer "você não tem DKIM"; dizer "não encontrei nesses seletores" (o seletor é escolha do remetente e não dá para listar). 15 a 20 seletores comuns em arquivo de dados, com link da doc de cada provedor, mais campo livre.
 

@@ -1,10 +1,10 @@
 <!doctype html>
 <!--
-  Fonte da imagem social do GitHub (dmarc-facil-dmarc-spf-dkim-checker-social-preview.png, 1280 x 640).
+  Fonte da imagem social (dmarc-facil-dmarc-spf-dkim-checker-social-preview.png, 1280 x 640).
   Não vai para a hospedagem: serve só para refazer o PNG, que se envia em Settings > Social
-  preview (o GitHub não o lê do repositório). O texto sai exato e o logo é o mesmo do SVG oficial (o `d` do
-  <path> é conferido por test/imagem-social.test.js). Os textos da escada são os de
-  public/js/textos/pt/interface.js.
+  preview (o GitHub não o lê do repositório) e é copiado, byte a byte, para public/. O logo é o
+  mesmo do SVG oficial (o `d` do <path> é conferido por test/imagem-social.test.js), e os textos
+  são os de public/js/textos/pt/interface.js.
 
   Para refazer, a partir da raiz do repositório (Chrome instalado):
     chrome --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1280,640 \
@@ -25,6 +25,13 @@
         src: url("../../public/fonts/Sora-800-latin.woff2") format("woff2");
       }
 
+      @font-face {
+        font-family: "JetBrains Mono";
+        font-style: normal;
+        font-weight: 400;
+        src: url("../../public/fonts/JetBrainsMono-400-latin.woff2") format("woff2");
+      }
+
       * {
         box-sizing: border-box;
       }
@@ -37,223 +44,164 @@
         overflow: hidden;
       }
 
-      /* Margem de 80 px em volta: o GitHub e os chats cortam as bordas da imagem. */
+      /* Fundo neutro: o latão fica só na chave, como no site. */
       body {
-        display: flex;
-        align-items: center;
-        gap: 56px;
-        padding: 80px;
-        font-family:
-          system-ui,
-          -apple-system,
-          "Segoe UI",
-          Roboto,
-          sans-serif;
-        line-height: 1.4;
-        color: #0f172a;
-        background: #f8fafc;
+        position: relative;
+        background: #f3f4f6;
+        color: #16181d;
+        font-family: system-ui, "Segoe UI", sans-serif;
       }
 
-      .esquerda {
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        gap: 22px;
-        min-width: 0;
-      }
-
-      .escudo {
-        display: block;
-        fill: #2563eb;
-      }
-
-      .nome {
+      p {
         margin: 0;
-        font-family: "Sora", system-ui, sans-serif;
-        font-size: 66px;
-        font-weight: 800;
-        line-height: 1;
-        letter-spacing: -0.01em;
-        white-space: nowrap;
+        position: absolute;
       }
 
-      .frase {
-        margin: 0;
-        font-size: 31px;
-        line-height: 1.3;
-        color: #334155;
-      }
-
-      .pilulas {
+      .topo {
+        position: absolute;
+        left: 72px;
+        top: 56px;
         display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-top: 6px;
-      }
-
-      .pilula {
-        padding: 6px 14px;
-        font-size: 19px;
-        font-weight: 600;
-        white-space: nowrap;
-        color: #1d4ed8;
-        background: #eff6ff;
-        border: 1px solid #bfdbfe;
-        border-radius: 999px;
-      }
-
-      .direita {
-        flex: none;
-        width: 520px;
-        padding: 26px;
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-      }
-
-      .titulo-escada {
-        margin: 0 0 16px;
-        font-size: 22px;
-        font-weight: 700;
-      }
-
-      .escada {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-      }
-
-      .degrau {
-        display: flex;
-        align-items: flex-start;
         gap: 14px;
-        padding: 14px 16px;
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-      }
-
-      /* Como na página: o degrau atual tem borda cheia e o próximo, tracejada. */
-      .degrau-atual {
-        padding: 13px 15px;
-        background: #eff6ff;
-        border: 2px solid #2563eb;
-      }
-
-      .degrau-proximo {
-        padding: 13px 15px;
-        border: 2px dashed #2563eb;
-      }
-
-      .numero {
-        display: flex;
-        flex: none;
         align-items: center;
-        justify-content: center;
-        width: 34px;
-        height: 34px;
+        font:
+          800 30px/1 "Sora",
+          sans-serif;
+      }
+
+      .titulo {
+        left: 72px;
+        top: 140px;
+        width: 620px;
+        font:
+          800 52px/1.08 "Sora",
+          sans-serif;
+        letter-spacing: -0.5px;
+      }
+
+      .inteiro {
+        white-space: nowrap;
+      }
+
+      .sub {
+        left: 72px;
+        top: 356px;
+        width: 470px;
+        font-size: 24px;
+        line-height: 1.38;
+        color: #454d5a;
+      }
+
+      /* O título da escada, como legenda dela. */
+      .escada {
+        left: 72px;
+        top: 540px;
+        font-size: 22px;
+        font-weight: 600;
+        color: #2a3140;
+      }
+
+      /* Os três degraus do resultado viram uma escada; a chave marca o degrau atual. */
+      .degrau {
+        position: absolute;
+        bottom: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 22px;
+      }
+
+      .degrau b {
+        font:
+          700 24px/1.1 "JetBrains Mono",
+          monospace;
+      }
+
+      .degrau span {
         font-size: 18px;
-        font-weight: 700;
-        color: #334155;
-        background: #e2e8f0;
-        border-radius: 50%;
+        line-height: 1.3;
       }
 
-      .degrau-atual .numero {
+      .d1 {
+        left: 580px;
+        width: 220px;
+        height: 180px;
+        background: #d9dee6;
+        color: #2a3140;
+      }
+
+      .d2 {
+        left: 810px;
+        width: 220px;
+        height: 300px;
+        background: #1e293b;
         color: #ffffff;
-        background: #2563eb;
       }
 
-      .linha {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 10px;
-        align-items: center;
+      .d3 {
+        left: 1040px;
+        width: 260px;
+        height: 420px;
+        border: 3px dashed #1e293b;
+        border-right: 0;
+        border-bottom: 0;
+        color: #16181d;
       }
 
-      .degrau-titulo {
-        font-size: 20px;
+      .d2 .aqui {
         font-weight: 700;
       }
 
-      .degrau-resumo {
-        margin-top: 2px;
-        font-size: 17px;
-        line-height: 1.35;
-        color: #334155;
-      }
-
-      .etiqueta {
-        padding: 2px 12px;
-        font-size: 15px;
-        font-weight: 700;
-        color: #ffffff;
-        background: #2563eb;
+      .d3 .et {
+        align-self: flex-start;
+        font:
+          700 15px/1 system-ui,
+          sans-serif;
+        padding: 7px 12px;
         border-radius: 999px;
+        background: #1e293b;
+        color: #ffffff;
+      }
+
+      .chave-aqui {
+        position: absolute;
+        left: 20px;
+        top: -70px;
       }
     </style>
   </head>
   <body>
-    <!-- ============================================================
-         SEÇÃO: MARCA E FRASE (esquerda)
-         ============================================================ -->
-    <div class="esquerda">
-      <svg class="escudo" width="77" height="96" viewBox="2 1 40 50" aria-hidden="true">
+    <div class="topo">
+      <svg viewBox="2.5 4.5 20 15" width="56" height="42" aria-hidden="true">
         <path
-          fill-rule="evenodd"
-          d="M22 1Q32 8 42 9V26C42 39 33 46.5 22 51C11 46.5 2 39 2 26V9Q12 8 22 1ZM9 27Q22 18 35 27Q22 36 9 27ZM18.5 27a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0Z"
+          fill="#9a7009"
+          d="M4 4.5H8A7.5 7.5 0 0 1 8 19.5H4A1.5 1.5 0 0 1 2.5 18V6A1.5 1.5 0 0 1 4 4.5ZM5.5 7.5V16.5H8A4.5 4.5 0 0 0 8 7.5ZM14 10.5H22.5V16.8H20V13.5H19.4V18H16.6V13.5H14Z"
+        /></svg
+      ><span>DMARC Fácil</span>
+    </div>
+    <p class="titulo">
+      Alguém pode enviar <span class="inteiro">e-mail</span> em nome do seu domínio?
+    </p>
+    <p class="sub">
+      Digite o domínio e veja o que DMARC, SPF e DKIM dizem sobre ele e o que fazer agora.
+    </p>
+    <p class="escada">Em que degrau do DMARC você está</p>
+    <div class="degrau d1">
+      <b>p=none</b><span>Só monitora. Falsificação ainda chega à caixa de entrada.</span>
+    </div>
+    <div class="degrau d2">
+      <svg class="chave-aqui" viewBox="2.5 4.5 20 15" width="72" height="54" aria-hidden="true">
+        <path
+          fill="#9a7009"
+          d="M4 4.5H8A7.5 7.5 0 0 1 8 19.5H4A1.5 1.5 0 0 1 2.5 18V6A1.5 1.5 0 0 1 4 4.5ZM5.5 7.5V16.5H8A4.5 4.5 0 0 0 8 7.5ZM14 10.5H22.5V16.8H20V13.5H19.4V18H16.6V13.5H14Z"
         />
       </svg>
-      <p class="nome">DMARC Fácil</p>
-      <p class="frase">
-        Veja o que o DMARC, o SPF e o DKIM do seu domínio dizem e qual é o próximo passo.
-      </p>
-      <div class="pilulas">
-        <span class="pilula">Roda no navegador</span>
-        <span class="pilula">Sem conta</span>
-        <span class="pilula">Código aberto</span>
-      </div>
+      <b>p=quarantine</b><span class="aqui">você está aqui</span
+      ><span>Falsificação vai para o spam.</span>
     </div>
-    <!-- fim: MARCA E FRASE -->
-
-    <!-- ============================================================
-         SEÇÃO: ESCADA DO DMARC (direita)
-         Os mesmos três degraus e textos da página, com o degrau 2 como atual.
-         ============================================================ -->
-    <div class="direita">
-      <p class="titulo-escada">Em que degrau do DMARC você está</p>
-      <div class="escada">
-        <div class="degrau">
-          <span class="numero">1</span>
-          <div>
-            <div class="linha"><span class="degrau-titulo">p=none</span></div>
-            <div class="degrau-resumo">
-              Só monitora. Falsificação ainda chega à caixa de entrada.
-            </div>
-          </div>
-        </div>
-        <div class="degrau degrau-atual">
-          <span class="numero">2</span>
-          <div>
-            <div class="linha">
-              <span class="degrau-titulo">p=quarantine · você está aqui</span>
-            </div>
-            <div class="degrau-resumo">Falsificação vai para o spam.</div>
-          </div>
-        </div>
-        <div class="degrau degrau-proximo">
-          <span class="numero">3</span>
-          <div>
-            <div class="linha">
-              <span class="degrau-titulo">p=reject</span>
-              <span class="etiqueta">Próximo passo</span>
-            </div>
-            <div class="degrau-resumo">Falsificação é recusada. Proteção completa.</div>
-          </div>
-        </div>
-      </div>
+    <div class="degrau d3">
+      <b>p=reject</b><span class="et">Próximo passo</span
+      ><span>Falsificação é recusada. Proteção completa.</span>
     </div>
-    <!-- fim: ESCADA DO DMARC -->
   </body>
 </html>

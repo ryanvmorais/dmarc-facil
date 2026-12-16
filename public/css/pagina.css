@@ -89,7 +89,7 @@
 
 /* 2. Tokens
  * Definidos na spec 006 (ADR-3). Texto contra o fundo do cartão: 4,5:1 ou mais
- * (RF-07); o azul da marca contra o branco passa em 5,1:1.
+ * (RF-07); a tinta do botão contra o branco passa em 14,6:1.
  * O tema escuro segue o sistema (`prefers-color-scheme`), sem botão: só redefine estes mesmos
  * tokens, no bloco logo abaixo, então nenhuma regra do resto do arquivo conhece o tema. Por
  * isso cor que não varia com o tema também é token (o hover do botão, o botão desabilitado e
@@ -103,15 +103,16 @@
   --cor-texto: #0f172a;
   --cor-texto-2: #334155;
   --cor-texto-3: #475569;
-  --cor-marca: #2563eb;
-  --cor-marca-escura: #1d4ed8;
-  --cor-marca-fundo: #eff6ff;
+  --cor-marca: #1e293b;
+  --cor-marca-escura: #1e293b;
+  --cor-marca-fundo: #f1f5f9;
   --cor-codigo-fundo: #f1f5f9;
   --cor-campo-borda: #64748b;
-  --cor-foco: #1d4ed8;
-  --cor-marca-hover: #1d4ed8;
+  --cor-foco: #8f6808;
+  --cor-marca-hover: #0f172a;
+  --cor-sobre-marca: #ffffff;
   --cor-botao-desabilitado: #94a3b8;
-  --cor-logo: #2563eb;
+  --cor-logo: #9a7009;
 
   /* Selos e gravidades: texto e fundo de cada estado (ícone e palavra o distinguem). */
   --selo-ok-texto: #166534;
@@ -133,9 +134,10 @@
 }
 
 /* Tema escuro (spec 006). Mesmos nomes dos tokens claros; `test/tema-escuro.test.js`
- * exige que nenhum fique de fora e mede o contraste dos pares de texto e fundo. A marca
- * continua o azul `#2563eb` nos botões (branco sobre ele passa em 5,2:1); o azul claro
- * `--cor-marca-escura` é só para link e texto sobre o fundo escuro. */
+ * exige que nenhum fique de fora e mede o contraste dos pares de texto e fundo. O botão é
+ * tinta nos dois temas e inverte aqui: quase branco, com o texto escuro de
+ * `--cor-sobre-marca`. O latão fica só no logo e no anel de foco, para não se confundir com
+ * o âmbar dos selos de atenção. */
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
@@ -146,15 +148,16 @@
     --cor-texto: #f1f5f9;
     --cor-texto-2: #cbd5e1;
     --cor-texto-3: #94a3b8;
-    --cor-marca: #2563eb;
-    --cor-marca-escura: #93c5fd;
-    --cor-marca-fundo: #12254a;
+    --cor-marca: #e2e8f0;
+    --cor-marca-escura: #e2e8f0;
+    --cor-marca-fundo: #1e293b;
     --cor-codigo-fundo: #162036;
     --cor-campo-borda: #94a3b8;
-    --cor-foco: #93c5fd;
-    --cor-marca-hover: #1d4ed8;
+    --cor-foco: #e8c063;
+    --cor-marca-hover: #cbd5e1;
+    --cor-sobre-marca: #0b1220;
     --cor-botao-desabilitado: #475569;
-    --cor-logo: #60a5fa;
+    --cor-logo: #9a7009;
 
     --selo-ok-texto: #86efac;
     --selo-ok-fundo: #12301f;
@@ -353,8 +356,8 @@ a {
   text-decoration: none;
 }
 
-/* O logo é um <path> com `fill` de atributo (a CSP não aceita style=); esta regra o sobrepõe
- * para trocar o azul no tema escuro. O atributo fica como cor de reserva. */
+/* O logo é um <path> com `fill` de atributo (a CSP não aceita style=); esta regra o pinta com
+ * o token, que é o mesmo latão nos dois temas. O atributo fica como cor de reserva. */
 .marca svg path {
   fill: var(--cor-logo);
 }
@@ -455,7 +458,7 @@ a {
 /* A borda transparente não aparece no tema normal; no alto contraste do Windows, que apaga o
  * fundo, ela é pintada com a cor do sistema e o botão continua sendo um botão (WCAG 1.4.11). */
 .botao {
-  color: #ffffff;
+  color: var(--cor-sobre-marca);
   background: var(--cor-marca);
   border: 2px solid transparent;
 }

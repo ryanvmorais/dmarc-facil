@@ -1,13 +1,10 @@
 <!doctype html>
 <!--
-  Fonte da imagem social da análise de cabeçalho, de 1280 x 640:
-  dmarc-facil-email-header-analyzer-social-preview-en.png
-  É a versão de public/social-cabecalho-en.png (og:image de /en/email-header/).
-  Mesmo desenho da imagem em português, só com o texto traduzido.
-  Não vai para a hospedagem: serve só para refazer o PNG, que o teste compara, byte a byte, com a
-  cópia de public/. O logo é o mesmo do SVG oficial e os selos são os de
-  public/js/cabecalho/textos/en.js (test/imagem-social.test.js confere). O cabeçalho é fictício:
-  só domínios de documentação.
+  Fonte da imagem social em inglês (dmarc-facil-email-header-analyzer-social-preview-en.png, 1280 x 640).
+  Não vai para a hospedagem: serve só para refazer o PNG, que se envia em Settings > Social
+  preview (o GitHub não o lê do repositório) e é copiado, byte a byte, para public/. O logo é o
+  mesmo do SVG oficial (o `d` do <path> é conferido por test/imagem-social.test.js), e os textos
+  são os de public/js/textos/en/interface.js.
 
   Para refazer, a partir da raiz do repositório (Chrome instalado):
     chrome --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1280,640 \
@@ -47,226 +44,207 @@
         overflow: hidden;
       }
 
-      /* Margem de 80 px em volta: o GitHub e os chats cortam as bordas da imagem. */
+      /* Fundo neutro: o latão fica só na chave, como no site. */
       body {
-        display: flex;
-        align-items: center;
-        gap: 56px;
-        padding: 80px;
+        position: relative;
+        background: #f3f4f6;
+        color: #16181d;
         font-family: system-ui, "Segoe UI", sans-serif;
-        line-height: 1.4;
-        color: #0f172a;
-        background: #f8fafc;
       }
 
-      .esquerda {
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        gap: 22px;
-        min-width: 0;
-      }
-
-      .marca {
-        display: flex;
-        gap: 16px;
-        align-items: center;
+      p {
         margin: 0;
-        font-family: "Sora", system-ui, sans-serif;
-        font-size: 34px;
-        font-weight: 800;
-        line-height: 1;
+        position: absolute;
       }
 
-      .escudo {
-        fill: #2563eb;
-      }
-
-      .titulo {
-        margin: 0;
-        font-family: "Sora", system-ui, sans-serif;
-        font-size: 58px;
-        font-weight: 800;
-        line-height: 1.08;
-        letter-spacing: -0.01em;
-      }
-
-      .inteira {
-        white-space: nowrap;
-      }
-
-      .frase {
-        margin: 0;
-        font-size: 29px;
-        line-height: 1.3;
-        color: #334155;
-      }
-
-      .pilulas {
-        display: flex;
-        gap: 12px;
-        margin-top: 6px;
-      }
-
-      .pilula {
-        padding: 6px 14px;
-        font-size: 19px;
-        font-weight: 600;
-        white-space: nowrap;
-        color: #1d4ed8;
-        background: #eff6ff;
-        border: 1px solid #bfdbfe;
-        border-radius: 999px;
-      }
-
-      .direita {
-        flex: none;
-        width: 520px;
-      }
-
-      .texto-colado {
-        margin: 0 0 18px;
-        padding: 20px 22px;
-        font-family: "JetBrains Mono", monospace;
-        font-size: 17px;
-        line-height: 1.6;
-        color: #334155;
-        background: #eef2f7;
-        border-radius: 16px;
-      }
-
-      .cartao {
-        padding: 26px;
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-      }
-
-      .linha {
+      .topo {
+        position: absolute;
+        left: 72px;
+        top: 56px;
         display: flex;
         gap: 14px;
         align-items: center;
-        padding: 20px 0;
-        font-size: 22px;
-        border-top: 1px solid #e2e8f0;
+        font:
+          800 30px/1 "Sora",
+          sans-serif;
       }
 
-      .linha:first-child {
-        padding-top: 0;
-        border: 0;
+      .titulo {
+        left: 72px;
+        top: 140px;
+        width: 620px;
+        font:
+          800 52px/1.08 "Sora",
+          sans-serif;
+        letter-spacing: -0.5px;
       }
 
-      .linha:last-child {
-        padding-bottom: 0;
+      .inteiro {
+        white-space: nowrap;
       }
 
-      .metodo {
-        width: 88px;
-        font-weight: 700;
+      .titulo {
+        width: 820px;
       }
 
-      .selo {
-        display: inline-flex;
-        gap: 8px;
+      /* Os selos que a página mostra para o trecho colado, carimbados acima do caminho. */
+      .carimbos {
+        position: absolute;
+        left: 72px;
+        top: 300px;
+        display: flex;
+        gap: 24px;
+      }
+
+      .carimbo {
+        display: flex;
         align-items: center;
-        padding: 5px 14px;
-        font-size: 19px;
+        gap: 10px;
+        padding: 10px 16px;
+        border: 3px solid currentColor;
+        border-radius: 8px;
+        font-size: 22px;
         font-weight: 700;
-        border-radius: 999px;
+        background: #f3f4f6;
+      }
+
+      .carimbo:nth-child(1) {
+        transform: rotate(-3deg);
+      }
+
+      .carimbo:nth-child(2) {
+        transform: rotate(2deg);
+      }
+
+      .carimbo:nth-child(3) {
+        transform: rotate(-2deg);
+      }
+
+      .carimbo .metodo {
+        color: #16181d;
+      }
+
+      .carimbo code {
+        font:
+          400 20px/1 "JetBrains Mono",
+          monospace;
+        color: #16181d;
       }
 
       .selo-ok {
         color: #166534;
-        background: #dcfce7;
       }
 
       .selo-problema {
         color: #991b1b;
-        background: #fee2e2;
       }
 
       .icone {
         fill: none;
         stroke: currentColor;
-        stroke-width: 2;
+        stroke-width: 2.2;
         stroke-linecap: round;
         stroke-linejoin: round;
       }
 
-      .dominio {
-        font-family: "JetBrains Mono", monospace;
+      /* O caminho: de quem enviou até o servidor que registrou o resultado no texto. */
+      .rota {
+        position: absolute;
+        left: 120px;
+        width: 560px;
+        top: 470px;
+        border-top: 4px dashed #1e293b;
+      }
+
+      .no {
+        position: absolute;
+        top: 456px;
+        width: 38px;
+        height: 38px;
+        margin-left: -19px;
+        border-radius: 50%;
+        background: #1e293b;
+        border: 5px solid #f3f4f6;
+      }
+
+      .parada {
+        top: 510px;
+        width: 300px;
+        margin-left: -150px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .parada code {
+        font:
+          400 24px/1.2 "JetBrains Mono",
+          monospace;
+      }
+
+      .parada span {
         font-size: 18px;
-        color: #334155;
+        color: #454d5a;
+      }
+
+      .texto-colado {
+        position: absolute;
+        left: 700px;
+        top: 410px;
+        margin: 0;
+        padding: 18px 22px;
+        border: 1px solid #cfd4db;
+        border-radius: 12px;
+        background: #ffffff;
+        font:
+          400 17px/1.7 "JetBrains Mono",
+          monospace;
+        color: #16181d;
       }
     </style>
   </head>
   <body>
-    <!-- ============================================================
-         SEÇÃO: MARCA E PERGUNTA (esquerda)
-         ============================================================ -->
-    <div class="esquerda">
-      <p class="marca">
-        <svg class="escudo" width="46" height="58" viewBox="2 1 40 50" aria-hidden="true">
-          <path
-            fill-rule="evenodd"
-            d="M22 1Q32 8 42 9V26C42 39 33 46.5 22 51C11 46.5 2 39 2 26V9Q12 8 22 1ZM9 27Q22 18 35 27Q22 36 9 27ZM18.5 27a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0Z"
-          />
-        </svg>
-        DMARC Fácil
-      </p>
-      <p class="titulo">Where did this <span class="inteira">email</span> come from?</p>
-      <p class="frase">Paste the header and see what was recorded along the way.</p>
-      <div class="pilulas">
-        <span class="pilula">The text stays in your browser</span>
-        <span class="pilula">Open source</span>
+    <div class="topo">
+      <svg viewBox="2.5 4.5 20 15" width="56" height="42" aria-hidden="true">
+        <path
+          fill="#9a7009"
+          d="M4 4.5H8A7.5 7.5 0 0 1 8 19.5H4A1.5 1.5 0 0 1 2.5 18V6A1.5 1.5 0 0 1 4 4.5ZM5.5 7.5V16.5H8A4.5 4.5 0 0 0 8 7.5ZM14 10.5H22.5V16.8H20V13.5H19.4V18H16.6V13.5H14Z"
+        /></svg
+      ><span>DMARC Fácil</span>
+    </div>
+    <p class="titulo">
+      Where did this <span class="inteiro">email</span> come from and how did it get here?
+    </p>
+    <div class="carimbos">
+      <div class="carimbo selo-problema">
+        <span class="metodo">DMARC</span
+        ><svg class="icone" width="20" height="20" viewBox="0 0 14 14" aria-hidden="true">
+          <path d="M3.5 3.5l7 7M10.5 3.5l-7 7" /></svg
+        ><span>Failed</span><code>example.com</code>
+      </div>
+      <div class="carimbo selo-ok">
+        <span class="metodo">SPF</span
+        ><svg class="icone" width="20" height="20" viewBox="0 0 14 14" aria-hidden="true">
+          <path d="M3 7.5l2.5 2.5L11 4.5" /></svg
+        ><span>Passed</span><code>example.net</code>
+      </div>
+      <div class="carimbo selo-ok">
+        <span class="metodo">DKIM</span
+        ><svg class="icone" width="20" height="20" viewBox="0 0 14 14" aria-hidden="true">
+          <path d="M3 7.5l2.5 2.5L11 4.5" /></svg
+        ><span>Passed</span><code>example.net</code>
       </div>
     </div>
-    <!-- fim: MARCA E PERGUNTA -->
-
-    <!-- ============================================================
-         SEÇÃO: DO TEXTO AO RESULTADO (direita)
-         O trecho colado em cima e, embaixo, os selos que a página mostra para ele.
-         ============================================================ -->
-    <div class="direita">
-      <pre class="texto-colado">
+    <div class="rota"></div>
+    <i class="no" style="left: 120px"></i>
+    <i class="no" style="left: 560px"></i>
+    <p class="parada" style="left: 120px"><code>example.net</code><span>sent</span></p>
+    <p class="parada" style="left: 560px"><code>mx.example.org</code><span>recorded</span></p>
+    <pre class="texto-colado">
 Authentication-Results: mx.example.org;
  spf=pass smtp.mailfrom=example.net;
  dkim=pass header.d=example.net;
  dmarc=fail header.from=example.com</pre>
-      <div class="cartao">
-        <div class="linha">
-          <span class="metodo">DMARC</span>
-          <span class="selo selo-problema">
-            <svg class="icone" width="20" height="20" viewBox="0 0 14 14" aria-hidden="true">
-              <path d="M3.5 3.5l7 7M10.5 3.5l-7 7" />
-            </svg>
-            Failed
-          </span>
-          <span class="dominio">example.com</span>
-        </div>
-        <div class="linha">
-          <span class="metodo">SPF</span>
-          <span class="selo selo-ok">
-            <svg class="icone" width="20" height="20" viewBox="0 0 14 14" aria-hidden="true">
-              <path d="M2.5 7.5l3 3 6-7" />
-            </svg>
-            Passed
-          </span>
-          <span class="dominio">example.net</span>
-        </div>
-        <div class="linha">
-          <span class="metodo">DKIM</span>
-          <span class="selo selo-ok">
-            <svg class="icone" width="20" height="20" viewBox="0 0 14 14" aria-hidden="true">
-              <path d="M2.5 7.5l3 3 6-7" />
-            </svg>
-            Passed
-          </span>
-          <span class="dominio">example.net</span>
-        </div>
-      </div>
-    </div>
-    <!-- fim: DO TEXTO AO RESULTADO -->
   </body>
 </html>

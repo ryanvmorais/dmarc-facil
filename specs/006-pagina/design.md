@@ -35,7 +35,7 @@ Decisão de projeto de 2026-10-31, desenhada antes de qualquer HTML ou CSS:
 | Estados                 | 390 px        | Recusa do domínio, verificando, SPF com problema, DKIM não achado, falha de uma parte, domínio inexistente |
 | 404                     | 390 e 1280 px | Desenhada nas duas larguras                                                                                |
 
-O desenho usava Google Fonts e `style=""`; a página real não faz nenhuma das duas coisas (ADR-9 e ADR-10). Os tokens do desenho viram custom properties no CSS (azul `#2563eb`, fundo `#f8fafc`, cartão branco com borda `#e2e8f0` e raio 12 px, botão de 48 px com raio 10 px, selos com ícone).
+O desenho usava Google Fonts e `style=""`; a página real não faz nenhuma das duas coisas (ADR-9 e ADR-10). Os tokens do desenho viram custom properties no CSS (azul `#2563eb`, trocado pelo latão e pela tinta do ADR-16, fundo `#f8fafc`, cartão branco com borda `#e2e8f0` e raio 12 px, botão de 48 px com raio 10 px, selos com ícone).
 
 ## Componentes
 
@@ -261,6 +261,13 @@ urlHttps(texto) → string | null                       // só https vira href
 **Alternativas.** deixar como estava; só a linha, sem mover a tela; só mover a tela, sem a linha.
 **Porquê.** a 390 x 844 e a 1280 x 800, a verificação terminava sem nenhum selo à vista: um SPF com problema começava depois de duas telas de celular, abaixo do "Próximo passo" do DMARC. O leitor de tela já ouvia o resumo dos três (ADR-12). Só a linha mostra os selos, mas empurra o próximo passo para fora da tela; só a ida mostra um ou dois selos. Juntas, os três selos, o degrau atual e o próximo passo ficam na mesma tela.
 **Trade-off.** mover a tela tira do lugar quem já está lendo. Por isso a tela só vai se a página está na mesma posição do envio. Quando o domínio não existe, vale só a rolagem mínima do foco, porque o que falta corrigir é o campo, logo acima. A linha não é atalho para os cartões: `dom.js` só aceita `href` `https`, e afrouxar essa guarda não compensa.
+
+### ADR-16 — Marca em latão: a chave no logo, a tinta nos botões
+
+**Decisão.** o escudo com olho dá lugar a uma chave com o D no anel, um `<path>` só preenchido pela regra padrão (a haste encosta no anel, e `evenodd` abriria um furo ali), em latão `#9a7009` nos dois temas: passa de 3:1 sobre o fundo claro e o escuro, então o logo e o favicon não trocam de cor. O botão, o degrau atual, a etiqueta "Próximo passo" e os links usam tinta, que inverte com o tema: `#1e293b` com texto branco no claro, `#e2e8f0` com texto `#0b1220` no escuro (o texto sobre a marca é o token `--cor-sobre-marca`). O latão fica também no anel de foco: `#8f6808` no claro e `#e8c063` no escuro.
+**Alternativas.** latão também nos botões, no degrau atual e na etiqueta; botões em grafite médio (`#334155` no claro, `#64748b` no escuro).
+**Porquê.** os selos de atenção já são âmbar. Com o latão em tudo, o degrau "você está aqui" passava a parecer um aviso, e a página perdia a diferença entre a marca e o alerta. O grafite médio funcionava no claro, mas no escuro o botão cinza com texto branco parecia desativado. As três versões foram fotografadas na página no ar, nos dois temas, a 390 e a 1280 px, e nenhuma teve falha de contraste no axe.
+**Trade-off.** a marca aparece pouco na página: só no logo e no foco. É o preço de o âmbar continuar querendo dizer "atenção".
 
 ## Impacto
 
