@@ -78,10 +78,10 @@ describe("impessoalidade: o nome do mantenedor", () => {
 // ORIENTAÇÃO PARA O CLAUDE CODE
 // ---------------------------------------------------------------------------
 
-// Comandos de skills pessoais: quem clona o repositório não os tem.
-// As famílias (`atualizar-*`, `auditoria-*`) pegam também o comando que ainda não existe.
+// Comandos de skills pessoais: quem clona o repositório não os tem. As famílias (`atualizar-*`,
+// `auditoria-*`, `enxugar-*`) pegam também o comando que ainda não existe.
 const COMANDOS_PESSOAIS =
-  /(?<![\w/.-])\/(spec|idioma|stack|estilo-arquivos|fechar-sessao|atualizar-[a-z]+|revisar-dependabot|nova-interface|novo-projeto|preparar-release|qualidade(-python)?|limpar-branches|enxugar-memoria|auditoria-[a-z]+)(?![\w-])/;
+  /(?<![\w/.-])\/(spec|idioma|stack|estilo-arquivos|fechar-sessao|atualizar-[a-z]+|revisar-dependabot|nova-interface|novo-projeto|preparar-release|qualidade(-python)?|limpar-branches|enxugar-[a-z]+|retrospectiva|auditoria-[a-z]+)(?![\w-])/;
 
 // O que só existe na máquina do mantenedor: a pasta de usuário dele (no Windows ou no Linux;
 // `C:\Users\voce` de exemplo não conta), a configuração pessoal do Claude Code, a pasta de
@@ -125,6 +125,8 @@ describe("impessoalidade: os detectores acusam o que procuram", () => {
     "/qualidade-python",
     "/limpar-branches",
     "/enxugar-memoria",
+    "/enxugar-skill",
+    "/retrospectiva",
     "/auditoria-testes",
   ]) {
     it(`acusa ${comando}, solto ou entre crases`, () => {
