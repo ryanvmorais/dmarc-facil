@@ -1,4 +1,4 @@
-# <img align="absmiddle" alt="Logotipo do DMARC Fácil: uma chave com um D no anel" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-logo.svg" width="36"> DMARC Fácil
+# <img align="absmiddle" alt="Logotipo do DMARC Fácil: uma chave com um D no anel" src="docs/images/dmarc-facil-dmarc-spf-dkim-checker-title-logo.svg" width="36"> DMARC Fácil
 
 **Português (Brasil)** · [English](README.en.md)
 
