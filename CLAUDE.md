@@ -120,7 +120,7 @@ test/                    # testes com o runner nativo do Node (node:test); ajuda
 scripts/                 # scripts em Node (conferir-links-dkim.mjs: links dos provedores; conferir-hospedagem.mjs: o que está no ar)
 docs/                    # documentação do projeto
   stack.md               # mapa de cada tecnologia: o que faz, por que, o que estudar
-  images/                # logo oficial (SVG), as capturas usadas nos README e as fontes das imagens sociais (HTML e PNG)
+  images/                # logo oficial e logo do título dos README (SVG), as capturas usadas nos README e as fontes das imagens sociais (HTML e PNG)
 specs/                   # specs de cada marco (requirements, design, tasks)
 .githooks/pre-commit     # portão de qualidade local, o mesmo do CI
 .claude/                 # hooks do Claude Code (scripts em hooks/, ligados por settings.json)
